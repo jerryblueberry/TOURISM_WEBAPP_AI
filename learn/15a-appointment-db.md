@@ -75,7 +75,7 @@ Default seed example: Sun–Fri 10:00–17:00, 30‑minute slots, capacity 1, As
 ## Try it
 
 ```bash
-npx pnpm@9 db:push   # or migrate
+npx pnpm@9 db:deploy
 # seed rules, then:
 node -e "/* call listAvailableSlots for next 7 days */"
 ```

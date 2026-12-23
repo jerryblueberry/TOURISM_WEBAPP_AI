@@ -49,11 +49,10 @@ Wait until healthy:
 docker compose ps
 ```
 
-### 4) Schema + chatbot SQL + seed
+### 4) Database + seed
 
 ```bash
-npx pnpm@9 db:push
-docker compose exec -T db psql -U tourism -d tourism < backend/prisma/sql/chatbot_pgvector.sql
+npx pnpm@9 db:deploy
 npx pnpm@9 db:seed
 npx pnpm@9 db:seed-demo
 ```
@@ -90,6 +89,8 @@ docker compose up -d db
 npx pnpm@9 dev
 ```
 
+After a `git pull`, also run `npx pnpm@9 db:deploy`.
+
 That’s it. Skip seed/ingest unless you wiped the DB.
 
 **Stop:** `Ctrl+C` in the terminal, then optionally `docker compose stop db`.
@@ -110,7 +111,7 @@ docker compose up -d --force-recreate db
 ### Chatbot: `column "tsv" does not exist`
 
 ```bash
-docker compose exec -T db psql -U tourism -d tourism < backend/prisma/sql/chatbot_pgvector.sql
+npx pnpm@9 db:deploy
 npx pnpm@9 chatbot:ingest
 ```
 
@@ -157,7 +158,7 @@ More: [DEPLOY.md](./DEPLOY.md)
 ## Contact messages (public form → admin)
 
 - Public form: `/contact` → `POST /api/contact`. Admin inbox: `/admin/messages` (sidebar badge = unread).
-- After `db:push`, always re-run the `chatbot_pgvector.sql` command (push drops the generated `tsv` column).
+- Changing the database: see "Changing the database" in [DEPLOY.md](./DEPLOY.md).
 - Email (`backend/.env`, see `backend/.env.example`): `EMAIL_PROVIDER=console` (default, logs only) | `smtp` (Gmail App Password etc. via `EMAIL_HOST/PORT/SECURE/USER/PASS`) | `resend`. Set `INQUIRY_NOTIFY_EMAIL` for the team alert and `PUBLIC_SITE_URL` for the admin link. An explicit provider also sends from local dev; restart the API after changing `.env`.
 - Abuse limits: 5 requests/min per IP (burst), 5 messages/hour per IP and 5/day per email (DB-backed), honeypot + too-fast-submit + link-spam checks. Flagged messages land in the **Spam** tab.
 
@@ -177,8 +178,7 @@ draft: review the French text, then save as usual.
 # once
 npx pnpm@9 install && npx pnpm@9 env:setup
 docker compose up -d db
-npx pnpm@9 db:push
-docker compose exec -T db psql -U tourism -d tourism < backend/prisma/sql/chatbot_pgvector.sql
+npx pnpm@9 db:deploy
 npx pnpm@9 db:seed && npx pnpm@9 db:seed-demo
 npx pnpm@9 chatbot:ingest
 

@@ -46,9 +46,13 @@ jobs:
         working-directory: backend
         run: |
           pnpm exec prisma generate
-          pnpm exec prisma db push --skip-generate
-          pnpm exec prisma db execute --file prisma/sql/chatbot_pgvector.sql --schema prisma/schema.prisma
+          pnpm db:deploy
           node prisma/seed.js
+      - name: Every schema change has a migration
+        working-directory: backend
+        run: |
+          pnpm exec prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code \
+            || { echo "::error::schema.prisma changed without a migration. Run: pnpm db:migrate --name what_changed"; exit 1; }
       - name: Tests
         working-directory: backend
         run: pnpm test
@@ -89,10 +93,60 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
 
+  # Runs the exact images that will be released, with the production compose file and an empty database
+  smoke:
+    name: Try the release
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    env:
+      IMAGE_TAG: sha-${{ github.sha }}
+      DC: docker compose -f docker-compose.prod.yml --env-file .env.prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Start it
+        run: |
+          cat > .env.prod <<EOF
+          POSTGRES_PASSWORD=ci-only
+          JWT_SECRET=ci-only-secret-ci-only-secret-ci-only
+          SEED_ADMIN_PASSWORD=ci-only-password
+          PUBLIC_UPLOAD_URL=https://localhost/uploads
+          CORS_ORIGINS=https://localhost
+          NEXT_PUBLIC_API_URL=https://localhost/api
+          NEXT_PUBLIC_SITE_URL=https://localhost
+          SITE_ADDRESS=localhost
+          EOF
+          $DC pull --quiet db backend frontend caddy
+          $DC up -d --no-build --wait --wait-timeout 240 db backend frontend caddy
+          $DC exec -T backend node prisma/seed.js
+          $DC exec -T backend node scripts/seed-demo-content.js
+      - name: Open the main pages
+        run: |
+          for path in / /nepal /treks /contact /admin/login /api/health /api/countries /api/chatbot/status; do
+            curl -kfsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null -w "$path %{http_code} %{time_total}s\n" "https://localhost$path"
+          done
+      - name: Restarting does not change the database again
+        run: |
+          $DC restart backend
+          $DC up -d --no-build --wait --wait-timeout 120 backend
+          $DC logs backend | grep "No pending migrations"
+      - name: Logs
+        if: failure()
+        run: $DC logs --tail 100
+
   deploy:
     name: Deploy to the VPS
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [test, build]
+    needs: [test, build, smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Waits for approval (Settings > Environments > production)

@@ -900,7 +900,8 @@
       "title": "We accept"
     },
     "bottom": {
-      "copyright": "© {year} Yatra Himalaya. All rights reserved."
+      "copyright": "© {year} Yatra Himalaya. All rights reserved.",
+      "developedBy": "Developed by"
     }
   },
   "hero": {

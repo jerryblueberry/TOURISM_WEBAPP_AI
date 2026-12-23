@@ -53,22 +53,20 @@ Dev loop:
 
 ```bash
 docker compose up -d db          # Postgres only
-npx pnpm@9 db:push && npx pnpm@9 db:seed && npx pnpm@9 db:seed-demo
-# enable pgvector indexes (once per DB):
-psql "$DATABASE_URL" -f backend/prisma/sql/chatbot_pgvector.sql
+npx pnpm@9 db:deploy && npx pnpm@9 db:seed && npx pnpm@9 db:seed-demo
 npx pnpm@9 --filter @tourism/backend chatbot:ingest
 npx pnpm@9 dev
 # smoke: curl localhost:4000/api/chatbot/status
 ```
 
-Chatbot order of operations: **migrate/push → SQL pgvector indexes → seed → chatbot:ingest → smoke ask**. See [CHATBOT_MASTER_PLAN.md](./CHATBOT_MASTER_PLAN.md) and [learn/04-runbook.md](./learn/04-runbook.md).
+Chatbot order of operations: **db:deploy → seed → chatbot:ingest → smoke ask**. See [CHATBOT_MASTER_PLAN.md](./CHATBOT_MASTER_PLAN.md) and [learn/04-runbook.md](./learn/04-runbook.md).
 
 
 ---
 
 ## Production releases
 
-Push to `main` → GitHub runs the tests and builds both images → **approve** in GitHub (Actions → the run →
+Push to `main` → GitHub runs the tests, builds both images and tries them out → **approve** in GitHub (Actions → the run →
 *Review deployments*) → the VPS downloads the images and switches over. The VPS never builds anything.
 
 `docker/deploy.sh` backs up the database first and returns to the previous version if the new one is not healthy.
@@ -98,6 +96,30 @@ Values starting with `NEXT_PUBLIC_` are fixed when the image is built: change th
 
 Caddy gets and renews the HTTPS certificates. It sends `/api/*` to the backend, serves `/uploads/*` from the
 `uploads` volume, sends the rest to the frontend, and redirects `yatrahimalaya.com` to `www`.
+
+---
+
+## Changing the database
+
+`backend/prisma/migrations` is the only way the database structure changes, locally and in production. Never use
+`prisma db push`: it leaves no record, which is how two databases drift apart.
+
+1. Edit `backend/prisma/schema.prisma`.
+2. `npx pnpm@9 db:migrate --name what_changed` writes the migration and applies it locally. Read the SQL.
+3. Commit the schema and the migration together. GitHub rejects a schema change without a migration.
+4. After approval, the backend applies it on the VPS when it starts. The database is backed up first.
+
+Going back a version restores the code, not the database. So add new columns first, and remove or rename old ones
+in a later release, once nothing uses them.
+
+**Structure goes up, content comes down.** Edit live content in the live admin, and never upload the local database.
+To work with the live content locally:
+
+```bash
+npx pnpm@9 db:pull-production            # add --photos for uploaded photos
+```
+
+It asks first, saves your local database to `backups/`, and does not copy customer data or admin logins.
 
 ---
 

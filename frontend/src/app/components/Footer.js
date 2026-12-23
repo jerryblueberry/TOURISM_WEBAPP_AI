@@ -188,9 +188,20 @@ export default function Footer() {
           <LogoRow title={t('siteFooter.payment.title')} logos={PAYMENTS} />
         </div>
 
-        <p className="border-t border-[var(--yh-line)] py-6 pr-20 text-xs text-[var(--yh-muted)]">
-          {t('siteFooter.bottom.copyright', { year: new Date().getFullYear() })}
-        </p>
+        <div className="flex flex-col gap-2 border-t border-[var(--yh-line)] py-6 pr-20 text-xs text-[var(--yh-muted)] sm:flex-row sm:justify-between sm:gap-6">
+          <p>{t('siteFooter.bottom.copyright', { year: new Date().getFullYear() })}</p>
+          <p>
+            {t('siteFooter.bottom.developedBy')}{' '}
+            <a
+              href="https://www.aecustech.com.au/"
+              target="_blank"
+              rel="noopener"
+              className={`font-medium text-[var(--yh-ink-muted)] underline-offset-4 transition-colors hover:text-[var(--yh-copper)] hover:underline ${focusRing}`}
+            >
+              Aecustech
+            </a>
+          </p>
+        </div>
       </div>
     </footer>
   );

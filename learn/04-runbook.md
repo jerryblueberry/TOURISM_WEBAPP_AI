@@ -12,7 +12,7 @@ See also [`docs/CHATBOT_RAG.md`](../docs/CHATBOT_RAG.md).
 # from repo root
 npx pnpm@9 install
 docker compose up -d db   # or local Postgres
-npx pnpm@9 db:push
+npx pnpm@9 db:deploy
 npx pnpm@9 db:seed
 ```
 

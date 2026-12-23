@@ -9,7 +9,7 @@
     "build": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:push": "prisma db push",
+    "db:deploy": "sh scripts/migrate.sh",
     "db:seed": "node prisma/seed.js",
     "db:migrate-mongo": "node scripts/migrate-mongo-to-pg.js",
     "db:migrate-cloudinary": "node scripts/migrate-cloudinary-to-local.js",

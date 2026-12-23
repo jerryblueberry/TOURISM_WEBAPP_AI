@@ -900,7 +900,8 @@
       "title": "Moyens de paiement"
     },
     "bottom": {
-      "copyright": "© {year} Yatra Himalaya. Tous droits réservés."
+      "copyright": "© {year} Yatra Himalaya. Tous droits réservés.",
+      "developedBy": "Développé par"
     }
   },
   "hero": {

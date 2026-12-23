@@ -97,7 +97,7 @@ DB defaults: user/password/db = `tourism` · host `localhost:5435` (Compose maps
 ### Step 3 — Schema + seed
 
 ```bash
-npx pnpm@9 db:push
+npx pnpm@9 db:deploy
 npx pnpm@9 db:seed
 
 # demo regions/treks + seed images (recommended once):
@@ -110,10 +110,6 @@ npx pnpm@9 db:seed-demo
 ### Step 4 — Chatbot index (optional)
 
 ```bash
-# once per fresh DB — pgvector indexes
-psql "postgresql://tourism:tourism@localhost:5435/tourism" \
-  -f backend/prisma/sql/chatbot_pgvector.sql
-
 # needs GROQ_API_KEY in backend/.env for live answers
 npx pnpm@9 chatbot:ingest
 ```
@@ -207,7 +203,7 @@ npx pnpm@9 install
 
 # DB
 docker compose up -d db
-npx pnpm@9 db:push
+npx pnpm@9 db:deploy
 npx pnpm@9 db:seed
 npx pnpm@9 db:seed-demo
 
