@@ -1,0 +1,39 @@
+{
+  "name": "monorepo-tourism",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "env:setup": "bash scripts/setup-env.sh",
+    "run:help": "echo 'See PROJECT_RUN.md for local + production commands'",
+    "dev": "pnpm -r --parallel --filter @tourism/backend --filter @tourism/frontend dev",
+    "dev:backend": "pnpm --filter @tourism/backend dev",
+    "dev:frontend": "pnpm --filter @tourism/frontend dev",
+    "build": "pnpm -r --filter @tourism/shared --filter @tourism/backend --filter @tourism/frontend build",
+    "db:generate": "pnpm --filter @tourism/backend db:generate",
+    "db:migrate": "pnpm --filter @tourism/backend db:migrate",
+    "db:push": "pnpm --filter @tourism/backend db:push",
+    "db:seed": "pnpm --filter @tourism/backend db:seed",
+    "db:seed-demo": "pnpm --filter @tourism/backend db:seed-demo",
+    "db:migrate-mongo": "pnpm --filter @tourism/backend db:migrate-mongo",
+    "seed:images": "node backend/scripts/generate-seed-images.js",
+    "chatbot:ingest": "pnpm --filter @tourism/backend chatbot:ingest",
+    "appointments:seed-hours": "pnpm --filter @tourism/backend appointments:seed-hours",
+    "appointments:seed-demo": "pnpm --filter @tourism/backend appointments:seed-demo",
+    "media:seed-demo": "pnpm --filter @tourism/backend media:seed-demo",
+    "rentals:seed-demo": "pnpm --filter @tourism/backend rentals:seed-demo",
+    "backup": "bash scripts/backup.sh",
+    "docker:dev": "docker compose up -d --build",
+    "docker:prod": "docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build",
+    "docker:backup": "docker compose --profile backup run --rm backup",
+    "lint": "pnpm -r lint"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "pnpm": {
+    "overrides": {
+      "sharp": "0.34.5"
+    }
+  }
+}

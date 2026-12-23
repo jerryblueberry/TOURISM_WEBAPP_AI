@@ -1,0 +1,162 @@
+# Local / staging Docker stack.
+#
+#   bash scripts/setup-env.sh
+#   docker compose --env-file .env up -d --build
+#
+# App secrets for the API container come from backend/.env (JWT, GROQ, …).
+# Root .env is for Compose variable defaults + local tooling.
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tourism
+      POSTGRES_PASSWORD: tourism
+      POSTGRES_DB: tourism
+    # Dev only — host 5435 avoids clash with local Postgres / Docker ghost binds on 5432
+    ports:
+      - "5435:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tourism -d tourism"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: backend/.env
+        required: true
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://tourism:tourism@db:5432/tourism?schema=public
+      # Browser-facing URL (host). Files live on Docker volume `uploads` → /data/uploads
+      UPLOAD_DIR: /data/uploads
+      PUBLIC_UPLOAD_URL: http://localhost:4000/uploads
+      CORS_ORIGINS: http://localhost:3000
+      PORT: 4000
+      CHATBOT_VECTOR_DIR: /data/vectorstore
+      CHATBOT_VECTOR_BACKEND: pgvector
+      TRANSFORMERS_CACHE: /root/.cache/transformers
+    ports:
+      - "4000:4000"
+    volumes:
+      - uploads:/data/uploads
+      - vectorstore:/data/vectorstore
+      - transformers_cache:/root/.cache
+    networks:
+      - internal
+      - edge
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/healthz').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000/api
+        NEXT_PUBLIC_UPLOAD_URL: http://localhost:4000/uploads
+        NEXT_PUBLIC_SITE_URL: http://localhost:3000
+        API_URL: http://backend:4000/api
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api
+      NEXT_PUBLIC_UPLOAD_URL: http://localhost:4000/uploads
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      API_URL: http://backend:4000/api
+      # Same secret as the backend: the admin pages check the login token with it
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+    ports:
+      - "3000:3000"
+    networks:
+      - internal
+      - edge
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    profiles: ["proxy"]
+    depends_on:
+      - backend
+      - frontend
+    ports:
+      - "80:80"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edge
+
+  # One-shot backup: docker compose --profile backup run --rm backup
+  backup:
+    image: postgres:16-alpine
+    profiles: ["backup"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://tourism:tourism@db:5432/tourism
+      BACKUP_DIR: /backups
+      UPLOADS_DIR: /data/uploads
+      BACKUP_RETENTION_DAYS: "14"
+      BACKUP_ONCE: "1"
+    volumes:
+      - uploads:/data/uploads:ro
+      - ./backups:/backups
+      - ./docker/backup-entrypoint.sh:/backup-entrypoint.sh:ro
+    entrypoint: ["/bin/sh", "/backup-entrypoint.sh"]
+    networks:
+      - internal
+
+networks:
+  internal:
+    internal: false
+  edge:
+
+volumes:
+  pgdata:
+  uploads:
+  vectorstore:
+  transformers_cache:
+  caddy_data:
+  caddy_config:

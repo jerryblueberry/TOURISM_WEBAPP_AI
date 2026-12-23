@@ -1,0 +1,927 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+enum ContentStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum MembershipRole {
+  OWNER
+  EDITOR
+  SALES
+}
+
+enum InquiryStatus {
+  NEW
+  CONTACTED
+  QUOTED
+  DEPOSIT_PAID
+  CONFIRMED
+  CLOSED
+  SPAM
+}
+
+enum DepartureStatus {
+  OPEN
+  LIMITED
+  FULL
+  CANCELLED
+}
+
+enum MediaStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum AppointmentStatus {
+  REQUESTED
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+enum AppointmentSource {
+  CHAT
+  ADMIN
+  WEB_FORM
+}
+
+enum GearCategory {
+  CLOTHING
+  SLEEPING
+  FOOTWEAR
+  TREKKING
+  CLIMBING
+  ACCESSORY
+}
+
+enum RentalStatus {
+  REQUESTED
+  CONFIRMED
+  OUT
+  RETURNED
+  CANCELLED
+}
+
+enum RentalSource {
+  CHAT
+  ADMIN
+  WEB_FORM
+}
+
+enum StorageProvider {
+  LOCAL
+  CLOUDINARY
+}
+
+enum GalleryEntityType {
+  country
+  region
+  trek
+  tour
+  main
+  blog
+  travelStyle
+  travelInfo
+}
+
+enum TrekDifficulty {
+  EASY
+  MODERATE
+  CHALLENGING
+  STRENUOUS
+  EXTREME
+}
+
+/// Singleton company / site settings (Yatra Himalaya).
+model CompanySettings {
+  id                String   @id @default("company")
+  name              String
+  branding          Json     @default("{}")
+  features          Json     @default("{}")
+  defaultLang       String   @default("en")
+  defaultCurrency   String   @default("USD")
+  storageUsedBytes  BigInt   @default(0)
+  storageQuotaBytes BigInt   @default(5368709120)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Admin {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         MembershipRole @default(OWNER)
+  totpSecret   String?
+  totpEnabled  Boolean   @default(false)
+  isActive     Boolean   @default(true)
+  lastLogin    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model MediaAsset {
+  id                  String          @id @default(cuid())
+  storageProvider     StorageProvider @default(LOCAL)
+  status              MediaStatus     @default(PENDING)
+  path                String?
+  url                 String
+  externalUrl         String?
+  legacyCloudinaryUrl String?
+  publicId            String?
+  mimeType            String?
+  size                Int?
+  width               Int?
+  height              Int?
+  checksum            String?
+  variants            Json            @default("{}")
+  blurHash            String?
+  alt                 String?
+  folder              String          @default("general")
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  @@index([folder])
+  @@index([checksum])
+  @@index([status])
+}
+
+model Country {
+  id           String        @id @default(cuid())
+  legacyId     String?
+  name         String
+  slug         String        @unique
+  code         String?
+  image        String?
+  gallery      String[]      @default([])
+  content      Json          @default("{}")
+  meta         Json          @default("{}")
+  stats        Json          @default("{}")
+  translations Json          @default("{}")
+  status       ContentStatus @default(PUBLISHED)
+  visible      Boolean       @default(true)
+  featured     Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  regions Region[]
+  treks   Trek[]
+  tours   Tour[]
+
+  @@index([visible])
+  @@index([legacyId])
+}
+
+model Region {
+  id           String        @id @default(cuid())
+  legacyId     String?
+  countryId    String
+  name         String
+  slug         String        @unique
+  countryName  String?
+  image        String?
+  gallery      String[]      @default([])
+  content      Json          @default("{}")
+  meta         Json          @default("{}")
+  translations Json          @default("{}")
+  status       ContentStatus @default(PUBLISHED)
+  visible      Boolean       @default(true)
+  featured     Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  country Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  treks   Trek[]
+  tours   Tour[]
+
+  @@index([countryId])
+  @@index([legacyId])
+}
+
+model Trek {
+  id              String          @id @default(cuid())
+  legacyId        String?
+  countryId       String?
+  regionId        String?
+  galleryId       String?
+  title           String
+  slug            String          @unique
+  subtitle        String?
+  summary         String?         @db.Text
+  overview        String?         @db.Text
+  countryName     String?
+  regionName      String?
+  featuredImage   String?
+  featuredImageId String?
+  gallery         Json            @default("[]")
+  itineraryImages Json            @default("[]")
+  /// Legacy blob — dual-read until contract complete
+  content         Json            @default("{}")
+  pricing         Json            @default("{}")
+  itinerary       Json            @default("[]")
+  travelStyles    String[]        @default([])
+  categoryIds     String[]        @default([])
+  meta            Json            @default("{}")
+  /// Legacy locale blob — prefer ContentTranslation rows
+  translations    Json            @default("{}")
+  industry        Json            @default("{}")
+  difficulty      TrekDifficulty?
+  durationDays    Int?
+  maxAltitudeM    Int?
+  altitudeGainM   Int?
+  priceFrom       Float?
+  pricePrivate    Float?
+  currency        String          @default("USD")
+  bestMonths      Int[]           @default([])
+  groupSizeMin    Int?
+  groupSizeMax    Int?
+  status          ContentStatus   @default(PUBLISHED)
+  publishedAt     DateTime?
+  deletedAt       DateTime?
+  visible         Boolean         @default(true)
+  featured        Boolean         @default(false)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  country       Country?       @relation(fields: [countryId], references: [id], onDelete: SetNull)
+  region        Region?        @relation(fields: [regionId], references: [id], onDelete: SetNull)
+  tours         Tour[]
+  itineraryDays ItineraryDay[]
+  departures    Departure[]
+  faqs          Faq[]
+  reviews       Review[]
+  inquiries     Inquiry[]
+
+  @@index([visible])
+  @@index([countryId])
+  @@index([regionId])
+  @@index([status])
+  @@index([difficulty])
+  @@index([durationDays])
+  @@index([priceFrom])
+  @@index([legacyId])
+}
+
+/// Locale-specific prose only. Numbers/enums live on the entity row.
+model ContentTranslation {
+  id         String   @id @default(cuid())
+  entityType String
+  entityId   String
+  locale     String
+  field      String
+  value      String   @db.Text
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([entityType, entityId, locale, field])
+  @@index([entityType, entityId, locale])
+  @@index([locale])
+}
+
+model Tour {
+  id             String        @id @default(cuid())
+  legacyId       String?
+  countryId      String?
+  regionId       String?
+  trekId         String?
+  galleryId      String?
+  title          String
+  slug           String        @unique
+  type           String?
+  heroImage      String?
+  images         Json          @default("[]")
+  gallery        Json          @default("[]")
+  content        Json          @default("{}")
+  pricing        Json          @default("{}")
+  travelStyles   String[]      @default([])
+  relatedTourIds String[]      @default([])
+  settings       Json          @default("{}")
+  meta           Json          @default("{}")
+  translations   Json          @default("{}")
+  status         ContentStatus @default(PUBLISHED)
+  visible        Boolean       @default(true)
+  featured       Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  country Country? @relation(fields: [countryId], references: [id], onDelete: SetNull)
+  region  Region?  @relation(fields: [regionId], references: [id], onDelete: SetNull)
+  trek    Trek?    @relation(fields: [trekId], references: [id], onDelete: SetNull)
+
+  @@index([visible])
+  @@index([legacyId])
+}
+
+model Gallery {
+  id         String            @id @default(cuid())
+  legacyId   String?
+  entityType GalleryEntityType
+  entityId   String
+  title      String?
+  settings   Json              @default("{}")
+  status     ContentStatus     @default(PUBLISHED)
+  visible    Boolean           @default(true)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  images GalleryImage[]
+
+  @@index([entityType, entityId])
+  @@index([legacyId])
+}
+
+model GalleryImage {
+  id        String   @id @default(cuid())
+  galleryId String
+  url       String
+  publicId  String?
+  alt       String?
+  caption   String?
+  sortOrder Int      @default(0)
+  isPrimary Boolean  @default(false)
+  width     Int?
+  height    Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  gallery Gallery @relation(fields: [galleryId], references: [id], onDelete: Cascade)
+
+  @@index([galleryId])
+}
+
+model TravelStyle {
+  id           String        @id @default(cuid())
+  legacyId     String?
+  slug         String        @unique
+  name         String
+  hero         Json          @default("{}")
+  gallery      Json          @default("[]")
+  content      Json          @default("{}")
+  settings     Json          @default("{}")
+  analytics    Json          @default("{}")
+  translations Json          @default("{}")
+  status       ContentStatus @default(PUBLISHED)
+  visible      Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([legacyId])
+}
+
+model TravelInfo {
+  id            String        @id @default(cuid())
+  legacyId      String?
+  title         String
+  slug          String        @unique
+  category      String?
+  // Intro text and FAQs: { shortDescription, description, faqs[], links[] }
+  content       Json          @default("{}")
+  sections      Json          @default("[]")
+  // { importantNotes[], requirements[], documents[], costs[] }
+  practicalInfo Json          @default("{}")
+  // { heroImage }
+  media         Json          @default("{}")
+  // SEO: { seoTitle, seoDescription, keywords[], ogImage, canonicalUrl }
+  meta          Json          @default("{}")
+  // Countries the guide applies to (Country ids)
+  countryIds    String[]      @default([])
+  translations  Json          @default("{}")
+  featured      Boolean       @default(false)
+  showInMenu    Boolean       @default(true)
+  sortOrder     Int           @default(0)
+  status        ContentStatus @default(PUBLISHED)
+  visible       Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([legacyId])
+  @@index([status, visible])
+  @@index([category, sortOrder])
+}
+
+model Blog {
+  id                String        @id @default(cuid())
+  legacyId          String?
+  title             String
+  slug              String        @unique
+  category          String?
+  tags              String[]      @default([])
+  // Short intro shown on cards and used as the SEO description fallback
+  excerpt           String?
+  authorName        String?
+  // Derived on every save from the word count of the article
+  readingMinutes    Int           @default(1)
+  // { sections[{ heading, body, bullets[], image, imageAlt }], faqs[{ question, answer }], featuredImageAlt }
+  content           Json          @default("{}")
+  featuredImage     String?
+  images            Json          @default("[]")
+  relatedCountryIds String[]      @default([])
+  relatedRegionIds  String[]      @default([])
+  relatedTrekIds    String[]      @default([])
+  // SEO overrides: { seoTitle, seoDescription, keywords[], ogImage, canonicalUrl, noindex }
+  meta              Json          @default("{}")
+  translations      Json          @default("{}")
+  featured          Boolean       @default(false)
+  // Set when the post goes live; a future date on a SCHEDULED post is published by the scheduler
+  publishedAt       DateTime?
+  status            ContentStatus @default(DRAFT)
+  visible           Boolean       @default(true)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([legacyId])
+  @@index([status, visible, publishedAt])
+  @@index([category])
+}
+
+model Category {
+  id               String        @id @default(cuid())
+  legacyId         String?
+  slug             String        @unique
+  name             String?
+  type             String?
+  parentCategoryId String?
+  image            String?
+  content          Json          @default("{}")
+  countryIds       String[]      @default([])
+  regionIds        String[]      @default([])
+  trekIds          String[]      @default([])
+  status           ContentStatus @default(PUBLISHED)
+  visible          Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([legacyId])
+}
+
+model Activity {
+  id            String        @id @default(cuid())
+  legacyId      String?
+  slug          String        @unique
+  title         String?
+  activityType  String?
+  country       String?
+  region        String?
+  featuredImage String?
+  images        String[]      @default([])
+  travelStyles  String[]      @default([])
+  content       Json          @default("{}")
+  status        ContentStatus @default(PUBLISHED)
+  visible       Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([legacyId])
+}
+
+model MenuItem {
+  id          String   @id @default(cuid())
+  legacyId    String?
+  title       String
+  slug        String?
+  parentId    String?
+  type        String?
+  entityType  String?
+  entityId    String?
+  entityModel String?
+  href        String?
+  image       String?
+  sortOrder   Int      @default(0)
+  visible     Boolean  @default(true)
+  settings    Json     @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([parentId])
+  @@index([legacyId])
+}
+
+model StaffInvite {
+  id          String         @id @default(cuid())
+  email       String
+  role        MembershipRole @default(EDITOR)
+  token       String         @unique
+  invitedById String?
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime       @default(now())
+
+  @@index([email])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorType String
+  actorId   String?
+  action    String
+  meta      Json     @default("{}")
+  ip        String?
+  requestId String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId])
+}
+
+model ItineraryDay {
+  id            String   @id @default(cuid())
+  trekId        String
+  dayNumber     Int
+  title         String
+  description   String?  @db.Text
+  altitude      Int?
+  distanceKm    Float?
+  accommodation String?
+  meals         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  trek          Trek     @relation(fields: [trekId], references: [id], onDelete: Cascade)
+
+  @@unique([trekId, dayNumber])
+  @@index([trekId])
+}
+
+model Departure {
+  id        String          @id @default(cuid())
+  trekId    String
+  startDate DateTime
+  seats     Int             @default(0)
+  seatsLeft Int             @default(0)
+  price     Float?
+  currency  String          @default("USD")
+  status    DepartureStatus @default(OPEN)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  trek      Trek            @relation(fields: [trekId], references: [id], onDelete: Cascade)
+
+  @@index([trekId, startDate])
+}
+
+model Faq {
+  id        String   @id @default(cuid())
+  trekId    String?
+  question  String
+  answer    String   @db.Text
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  trek      Trek?    @relation(fields: [trekId], references: [id], onDelete: Cascade)
+
+  @@index([trekId])
+}
+
+model Review {
+  id        String    @id @default(cuid())
+  trekId    String?
+  author    String
+  rating    Int
+  body      String?   @db.Text
+  tripDate  DateTime?
+  photos    Json      @default("[]")
+  verified  Boolean   @default(false)
+  visible   Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  trek      Trek?     @relation(fields: [trekId], references: [id], onDelete: SetNull)
+
+  @@index([trekId])
+}
+
+model Inquiry {
+  id              String        @id @default(cuid())
+  trekId          String?
+  name            String
+  email           String
+  phone           String?
+  message         String?       @db.Text
+  status          InquiryStatus @default(NEW)
+  travelerCountry String?
+  landingPath     String?
+  referrer        String?
+  utmSource       String?
+  utmMedium       String?
+  utmCampaign     String?
+  whatsappClicked Boolean       @default(false)
+  consentAt       DateTime?
+  notes           Json          @default("[]")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  trek            Trek?         @relation(fields: [trekId], references: [id], onDelete: SetNull)
+  bookings        Booking[]
+  appointments    Appointment[]
+
+  @@index([status, createdAt])
+}
+
+enum ContactMessageStatus {
+  NEW
+  READ
+  REPLIED
+  ARCHIVED
+  SPAM
+}
+
+/// Public "Contact us" form submissions (separate from trek-specific Inquiry).
+model ContactMessage {
+  id          String               @id @default(cuid())
+  name        String
+  email       String
+  subject     String
+  message     String               @db.Text
+  status      ContactMessageStatus @default(NEW)
+  /// SHA-256(ip + secret): rate-limit + abuse review without storing raw IPs
+  ipHash      String?
+  userAgent   String?
+  locale      String?
+  landingPath String?
+  referrer    String?
+  /// Heuristic flags e.g. ["links:3","fast-submit"] — SPAM-status rows are hidden by default
+  spamSignals Json                 @default("[]")
+  notes       Json                 @default("[]")
+  readAt      DateTime?
+  repliedAt   DateTime?
+  consentAt   DateTime?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  @@index([status, createdAt])
+  @@index([email, createdAt])
+  @@index([ipHash, createdAt])
+}
+
+model AppointmentSlotRule {
+  id          String   @id @default(cuid())
+  /// 0=Sunday … 6=Saturday (Asia/Kathmandu calendar)
+  weekday     Int
+  startTime   String
+  endTime     String
+  slotMinutes Int      @default(30)
+  capacity    Int      @default(1)
+  timezone    String   @default("Asia/Kathmandu")
+  active      Boolean  @default(true)
+  label       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([weekday, active])
+}
+
+model AppointmentHold {
+  id           String   @id @default(cuid())
+  startsAt     DateTime
+  endsAt       DateTime
+  email        String
+  expiresAt    DateTime
+  chatSessionId String?
+  createdAt    DateTime @default(now())
+
+  @@index([startsAt, expiresAt])
+  @@index([expiresAt])
+}
+
+model Appointment {
+  id            String            @id @default(cuid())
+  name          String
+  email         String
+  phone         String
+  startsAt      DateTime
+  endsAt        DateTime
+  status        AppointmentStatus @default(REQUESTED)
+  source        AppointmentSource @default(CHAT)
+  inquiryId     String?
+  chatSessionId String?
+  notes         String?           @db.Text
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  inquiry       Inquiry?          @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
+
+  @@index([startsAt, status])
+  @@index([email, startsAt])
+  @@index([status, startsAt])
+}
+
+model Booking {
+  id        String        @id @default(cuid())
+  inquiryId String?
+  status    InquiryStatus @default(NEW)
+  amount    Float?
+  currency  String        @default("USD")
+  meta      Json          @default("{}")
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  inquiry   Inquiry?      @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+}
+
+model Redirect {
+  id         String   @id @default(cuid())
+  fromPath   String   @unique
+  toPath     String
+  statusCode Int      @default(301)
+  createdAt  DateTime @default(now())
+}
+
+model Page {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  title       String
+  body        Json          @default("{}")
+  meta        Json          @default("{}")
+  status      ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model ContentRevision {
+  id          String   @id @default(cuid())
+  entityType  String
+  entityId    String
+  snapshot    Json
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([entityType, entityId])
+}
+
+model FeatureFlag {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  enabled   Boolean  @default(false)
+  overrides Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// RAG knowledge chunks. Embedding column is vector(384) managed via SQL migration
+/// (Prisma Unsupported); use $queryRaw for similarity search.
+model KnowledgeChunk {
+  id          String   @id @default(cuid())
+  entityType  String
+  entityId    String
+  slug        String?
+  title       String
+  content     String   @db.Text
+  contentHash String
+  chunkIndex  Int      @map("chunk_index")
+  metadata    Json     @default("{}")
+  /// Unsupported("vector(384)") — created in SQL; not selected via Prisma Client by default
+  embedding   Unsupported("vector(384)")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([entityType, entityId])
+  @@index([slug])
+  @@index([contentHash])
+  @@map("KnowledgeChunk")
+}
+
+/// An answer the team wrote for the chatbot (Admin > Chatbot > Your answers). Indexed as entityType "custom".
+model KnowledgeEntry {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String   @db.Text
+  category  String   @default("General")
+  /// Optional page the assistant can point travellers to (shown as a source link)
+  href      String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([active, category])
+}
+
+model ChatSession {
+  id           String        @id @default(cuid())
+  anonymousId  String        @unique
+  summary      String?       @db.Text
+  trekSlug     String?
+  expiresAt    DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  messages     ChatMessage[]
+  feedback     ChatFeedback[]
+  logs         ChatLog[]
+
+  @@index([expiresAt])
+}
+
+model ChatMessage {
+  id        String      @id @default(cuid())
+  sessionId String
+  role      String
+  content   String      @db.Text
+  sources   Json        @default("[]")
+  meta      Json        @default("{}")
+  createdAt DateTime    @default(now())
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+}
+
+model ChatFeedback {
+  id        String      @id @default(cuid())
+  sessionId String
+  messageId String?
+  rating    Int
+  comment   String?
+  createdAt DateTime    @default(now())
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([rating, createdAt])
+}
+
+model ChatLog {
+  id            String       @id @default(cuid())
+  sessionId     String?
+  questionHash  String?
+  latencyMs     Int?
+  stageTimings  Json         @default("{}")
+  tokens        Int?
+  modelUsed     String?
+  retrievedIds  Json         @default("[]")
+  confidence    String?
+  errorCode     String?
+  createdAt     DateTime     @default(now())
+  session       ChatSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([errorCode, createdAt])
+}
+
+model GearItem {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  title       String
+  description String?      @db.Text
+  category    GearCategory @default(ACCESSORY)
+  sizes       Json         @default("[]")
+  dailyRate   Float
+  currency    String       @default("USD")
+  deposit     Float        @default(0)
+  stockQty    Int          @default(1)
+  imageUrl    String?
+  status      ContentStatus @default(PUBLISHED)
+  visible     Boolean      @default(true)
+  sortOrder   Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  lines       RentalLine[]
+
+  @@index([status, visible, sortOrder])
+  @@index([category])
+}
+
+model RentalRequest {
+  id             String       @id @default(cuid())
+  name           String
+  email          String
+  phone          String
+  pickupAt       DateTime
+  returnAt       DateTime
+  notes          String?      @db.Text
+  status         RentalStatus @default(REQUESTED)
+  source         RentalSource @default(WEB_FORM)
+  estimatedTotal Float?
+  currency       String       @default("USD")
+  chatSessionId  String?
+  inquiryId      String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  lines          RentalLine[]
+
+  @@index([email, createdAt])
+  @@index([status, pickupAt])
+}
+
+model RentalLine {
+  id        String        @id @default(cuid())
+  rentalId  String
+  gearId    String
+  qty       Int           @default(1)
+  size      String?
+  dailyRate Float
+  rental    RentalRequest @relation(fields: [rentalId], references: [id], onDelete: Cascade)
+  gear      GearItem      @relation(fields: [gearId], references: [id], onDelete: Restrict)
+
+  @@index([rentalId])
+  @@index([gearId])
+}

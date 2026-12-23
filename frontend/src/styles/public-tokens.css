@@ -1,0 +1,287 @@
+/**
+ * Yatra Himalaya — public marketing tokens
+ * Alpine slate night → glacier mist; copper accent sparingly.
+ */
+:root {
+  --yh-slate: #0b1220;
+  --yh-slate-mid: #152033;
+  --yh-slate-soft: #1e2d45;
+  --yh-mist: #dce6ef;
+  --yh-mist-deep: #c5d3e0;
+  --yh-snow: #f4f7fa;
+  --yh-ink: #0b1220;
+  --yh-ink-muted: #3d4f66;
+  --yh-muted: #506178;
+  --yh-line: rgba(11, 18, 32, 0.11);
+  --yh-copper: #b85c38;
+  --yh-copper-deep: #8f4529;
+  --yh-copper-soft: rgba(184, 92, 56, 0.14);
+
+  --yh-font-brand: var(--font-libre-baskerville), "Libre Baskerville", Georgia, serif;
+  --yh-font-ui: var(--font-figtree), "Figtree", system-ui, sans-serif;
+
+  --yh-radius-sm: 6px;
+  --yh-radius-md: 10px;
+  --yh-radius-lg: 14px;
+
+  --yh-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --yh-duration: 700ms;
+
+  --tenant-primary: var(--yh-slate);
+  --tenant-secondary: var(--yh-mist);
+  --tenant-accent: var(--yh-copper);
+  --tenant-font-heading: var(--yh-font-brand);
+  --tenant-font-body: var(--yh-font-ui);
+  --tenant-snow: var(--yh-snow);
+  --tenant-mist: var(--yh-mist);
+}
+
+.yh-public {
+  /* next/font defines --font-* on <body>, so the font tokens must be resolved here, not on :root */
+  --yh-font-brand: var(--font-libre-baskerville), "Libre Baskerville", Georgia, serif;
+  --yh-font-ui: var(--font-figtree), "Figtree", system-ui, sans-serif;
+  font-family: var(--yh-font-ui);
+  color: var(--yh-ink);
+  background: var(--yh-mist);
+}
+
+.yh-brand {
+  font-family: var(--yh-font-brand);
+}
+
+.yh-section {
+  background: linear-gradient(180deg, var(--yh-snow) 0%, var(--yh-mist) 100%);
+}
+
+.yh-section-slate {
+  background: linear-gradient(180deg, var(--yh-slate) 0%, var(--yh-slate-mid) 100%);
+  color: var(--yh-mist);
+}
+
+.yh-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.875rem 1.5rem;
+  background: var(--yh-copper);
+  color: #fff;
+  font-family: var(--yh-font-ui);
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+  border-radius: var(--yh-radius-md);
+  border: 1px solid transparent;
+  transition: background 200ms var(--yh-ease-out), transform 200ms var(--yh-ease-out);
+}
+
+.yh-cta-primary:hover {
+  background: var(--yh-copper-deep);
+}
+
+.yh-cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.875rem 1.5rem;
+  background: transparent;
+  color: #fff;
+  font-family: var(--yh-font-ui);
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+  border-radius: var(--yh-radius-md);
+  border: 1px solid rgba(220, 230, 239, 0.55);
+  transition: background 200ms var(--yh-ease-out), border-color 200ms var(--yh-ease-out);
+}
+
+.yh-cta-secondary:hover {
+  background: rgba(220, 230, 239, 0.12);
+  border-color: rgba(220, 230, 239, 0.85);
+}
+
+@keyframes yh-reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes yh-nav-settle {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.yh-hero-copy > * {
+  /* backwards, not both: a finished animation that is still held would stop .yh-glass from blurring the video */
+  animation: yh-reveal-up 0.85s var(--yh-ease-out) backwards;
+}
+
+.yh-hero-copy > *:nth-child(1) {
+  animation-delay: 0.12s;
+}
+.yh-hero-copy > *:nth-child(2) {
+  animation-delay: 0.24s;
+}
+.yh-hero-copy > *:nth-child(3) {
+  animation-delay: 0.36s;
+}
+.yh-hero-copy > *:nth-child(4) {
+  animation-delay: 0.48s;
+}
+
+/* Hero: shade behind the text, fading out towards the snow */
+.yh-hero-shade {
+  background: linear-gradient(
+    180deg,
+    rgb(var(--brand-slate-rgb, 11 18 32) / 0.5) 0%,
+    rgb(var(--brand-slate-rgb, 11 18 32) / 0.34) 50%,
+    rgb(var(--brand-slate-rgb, 11 18 32) / 0.12) 100%
+  );
+}
+
+.yh-hero-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.45);
+  text-underline-offset: 6px;
+  transition: text-decoration-color 0.2s;
+}
+.yh-hero-link:hover {
+  text-decoration-color: #fff;
+}
+.yh-hero-link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
+/* Glass surfaces on top of the hero video */
+.yh-glass {
+  background: rgb(var(--brand-slate-rgb, 11 18 32) / 0.32);
+  border: 1px solid rgb(255 255 255 / 0.38);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.yh-glass:hover,
+.yh-glass:focus-within {
+  background: rgb(var(--brand-slate-rgb, 11 18 32) / 0.46);
+  border-color: rgb(255 255 255 / 0.65);
+}
+.yh-glass.yh-glass-panel {
+  background: rgb(var(--brand-slate-rgb, 11 18 32) / 0.84);
+  border-color: rgb(255 255 255 / 0.2);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.3);
+  animation: yh-reveal-up 0.2s var(--yh-ease-out) backwards;
+}
+
+.yh-glass-panel * {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.35) transparent;
+}
+button.yh-glass:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Hero: phrases stacked in one grid cell, each visible for a fifth of the loop */
+.yh-rotate {
+  display: grid;
+  margin-top: 1rem;
+  font-size: clamp(1.25rem, 3vw, 1.875rem);
+  line-height: 1.35;
+  color: rgb(255 255 255 / 0.92);
+}
+.yh-rotate > span:not(.sr-only) {
+  grid-area: 1 / 1;
+  opacity: 0;
+  animation: yh-rotate linear infinite backwards;
+}
+.yh-rotate[data-paused] > span {
+  animation-play-state: paused;
+}
+@keyframes yh-rotate {
+  0% {
+    opacity: 0;
+    transform: translateY(0.5em);
+    animation-timing-function: ease-out;
+  }
+  3%,
+  17% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  20%,
+  100% {
+    opacity: 0;
+    transform: translateY(-0.5em);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yh-rotate > span:not(.sr-only) {
+    animation: none;
+  }
+  .yh-rotate > span:nth-child(2) {
+    opacity: 1;
+  }
+}
+
+/* Phones: a row of cards that runs to the screen edges and snaps while swiping. */
+@media (max-width: 639px) {
+  .yh-swipe {
+    margin-inline: -1rem;
+    padding: 4px 1rem;
+    scroll-padding-inline: 1rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .yh-swipe::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Cards rise in as they scroll into view. No JavaScript; browsers without support simply show them. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 640px) {
+    .yh-reveal > * {
+      animation: yh-reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+
+/* Navbar: trips fade in when another region is picked */
+@keyframes yh-menu-swap {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+}
+
+.yh-menu-swap {
+  animation: yh-menu-swap 0.2s var(--yh-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yh-menu-swap,
+  .yh-hero-copy > * {
+    animation: none !important;
+  }
+}

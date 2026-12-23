@@ -1,0 +1,11 @@
+ALTER TABLE "Blog"
+  ADD COLUMN IF NOT EXISTS "category" TEXT,
+  ADD COLUMN IF NOT EXISTS "tags" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  ADD COLUMN IF NOT EXISTS "excerpt" TEXT,
+  ADD COLUMN IF NOT EXISTS "authorName" TEXT,
+  ADD COLUMN IF NOT EXISTS "readingMinutes" INTEGER NOT NULL DEFAULT 1,
+  ADD COLUMN IF NOT EXISTS "translations" JSONB NOT NULL DEFAULT '{}',
+  ADD COLUMN IF NOT EXISTS "featured" BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS "publishedAt" TIMESTAMP(3);
+CREATE INDEX IF NOT EXISTS "Blog_status_visible_publishedAt_idx" ON "Blog"("status", "visible", "publishedAt");
+CREATE INDEX IF NOT EXISTS "Blog_category_idx" ON "Blog"("category");

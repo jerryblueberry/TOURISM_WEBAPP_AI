@@ -1,0 +1,55 @@
+# dependencies
+node_modules
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# next.js / build
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# env
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# uploads & data (persist via Docker volumes, never commit)
+data/uploads/**
+!data/uploads/.gitkeep
+!data/uploads/seed/
+!data/uploads/seed/**
+backend/data/vectorstore/**
+!backend/data/vectorstore/.gitkeep
+data/vectorstore/**
+!data/vectorstore/.gitkeep
+
+# misc
+.DS_Store
+*.pem
+.vercel
+coverage
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# IDE
+.idea
+.vscode
+backups/
+.env.prod
+
+# full-size source clips (kept locally, never deployed)
+media-originals/
+
+# local tool output
+.impeccable/
+.gitignore.tmp

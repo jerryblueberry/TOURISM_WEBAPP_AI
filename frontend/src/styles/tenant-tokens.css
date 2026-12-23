@@ -1,0 +1,45 @@
+:root {
+  --tenant-primary: #1e293b;
+  --tenant-secondary: #f8fafc;
+  --tenant-accent: #c2410c;
+  --tenant-font-heading: Georgia, "Times New Roman", serif;
+  --tenant-font-body: ui-sans-serif, system-ui, sans-serif;
+  --tenant-snow: #ffffff;
+  --tenant-mist: #e2e8f0;
+}
+
+.theme-surface {
+  background: var(--tenant-secondary);
+  color: var(--tenant-primary);
+  font-family: var(--tenant-font-body);
+}
+
+.theme-heading {
+  font-family: var(--tenant-font-heading);
+  color: var(--tenant-primary);
+}
+
+.theme-accent {
+  color: var(--tenant-accent);
+}
+
+.theme-cta {
+  background: var(--tenant-primary);
+  color: var(--tenant-snow);
+}
+
+.theme-cta-accent {
+  background: var(--tenant-accent);
+  color: var(--tenant-snow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

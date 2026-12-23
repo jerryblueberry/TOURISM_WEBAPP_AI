@@ -1,0 +1,13 @@
+# This file ensures the public directory is tracked by git
+# 
+# Favicon Files Checklist (Required for browser tabs and Google search):
+# ✅ favicon.ico - Main favicon (required for Google search results)
+# ✅ icon-16x16.png - Small icon for browser tabs
+# ✅ icon-32x32.png - Standard browser icon
+# ✅ icon-192x192.png - Android home screen icon
+# ✅ icon-512x512.png - High-res Android icon
+# ✅ apple-touch-icon.png - iOS home screen icon (180x180)
+# ✅ manifest.json - PWA manifest file
+#
+# Note: Since actual files exist, this .gitkeep file is optional
+# but serves as documentation/checklist for required favicon files.

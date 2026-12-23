@@ -1,0 +1,438 @@
+/**
+ * Admin design tokens — root approach for fonts, color, size, space.
+ * Override these CSS variables later for dynamic / per-tenant admin theming
+ * without rewriting components (components use semantic classes only).
+ */
+.admin-root {
+  /* Type */
+  --admin-font: var(--font-admin-sans), "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  --admin-font-mono: var(--font-admin-mono), ui-monospace, monospace;
+  --admin-text-xs: 0.75rem;
+  --admin-text-sm: 0.875rem;
+  --admin-text-md: 1rem;
+  --admin-text-lg: 1.125rem;
+  --admin-text-xl: 1.375rem;
+  --admin-text-2xl: 1.75rem;
+  --admin-leading: 1.5;
+  --admin-leading-tight: 1.25;
+
+  /* Color — warm brown brand palette (from the Yatra Himalaya logo).
+     Brand:  espresso #2f1f14 (sidebar) · logo brown #7a4a24 (actions) · tan #e3ba8f (highlight)
+     Neutrals are warm stone so cards, borders and text all sit in the same family. */
+  --admin-bg: #f7f3ee;
+  --admin-bg-elevated: #ffffff;
+  --admin-bg-muted: #efe8df;
+  --admin-fg: #2a1d12;
+  --admin-fg-secondary: #5c4a3a;
+  --admin-fg-muted: #7a6753; /* 5.3:1 on white — safe for small text */
+  --admin-border: #e5dbce;
+  --admin-border-strong: #cdbfae;
+
+  --admin-accent: #7a4a24;
+  --admin-accent-hover: #5f3a1b;
+  --admin-accent-subtle: #f4e6d6;
+  --admin-accent-fg: #ffffff; /* text on accent */
+
+  /* Sidebar (dark brown, high contrast) */
+  --admin-bg-sidebar: #2f1f14;
+  --admin-bg-sidebar-hover: rgb(255 255 255 / 0.08);
+  --admin-bg-sidebar-active: #e3ba8f; /* tan highlight, same as public footer */
+  --admin-fg-sidebar-active: #2f1f14;
+  --admin-fg-on-dark: #f6ece0;
+  --admin-fg-on-dark-muted: #cdb8a0; /* 7:1 on sidebar */
+  --admin-sidebar-border: rgb(255 255 255 / 0.12);
+
+  /* Status */
+  --admin-danger: #b42318;
+  --admin-danger-subtle: #fde8e6;
+  --admin-success: #1f6b3a;
+  --admin-success-subtle: #dff3e5;
+  --admin-warning: #a14a08;
+  --admin-warning-subtle: #fdeccf;
+  --admin-info: #1d5c8a;
+  --admin-info-subtle: #e0eefa;
+
+  /* Space */
+  --admin-space-1: 0.25rem;
+  --admin-space-2: 0.5rem;
+  --admin-space-3: 0.75rem;
+  --admin-space-4: 1rem;
+  --admin-space-5: 1.25rem;
+  --admin-space-6: 1.5rem;
+  --admin-space-8: 2rem;
+  --admin-radius: 0.625rem;
+  --admin-radius-lg: 0.875rem;
+  --admin-shadow: 0 1px 2px rgb(47 31 20 / 0.06), 0 4px 12px rgb(47 31 20 / 0.04);
+  --admin-shadow-lg: 0 12px 32px rgb(47 31 20 / 0.18);
+  --admin-focus: 0 0 0 2px rgb(122 74 36 / 0.45); /* keyboard focus on buttons/links */
+  --admin-focus-input: 0 0 0 2px rgb(122 74 36 / 0.14); /* soft halo on text fields (border does the work) */
+
+  /* Layout */
+  --admin-sidebar-w: 16rem;
+  --admin-content-max: 80rem;
+  --admin-topbar-h: 3.5rem;
+
+  color: var(--admin-fg);
+  background: var(--admin-bg);
+  font-family: var(--admin-font);
+  font-size: var(--admin-text-md);
+  line-height: var(--admin-leading);
+  -webkit-font-smoothing: antialiased;
+}
+
+.admin-root ::selection {
+  background: var(--admin-accent-subtle);
+  color: var(--admin-fg);
+}
+
+.admin-root :focus-visible {
+  outline: none;
+  box-shadow: var(--admin-focus);
+}
+.admin-root input:focus-visible,
+.admin-root select:focus-visible,
+.admin-root textarea:focus-visible {
+  box-shadow: var(--admin-focus-input);
+}
+
+/* Semantic utilities (usable with Tailwind arbitrary values or these classes) */
+.admin-surface {
+  background: var(--admin-bg-elevated);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-lg);
+  box-shadow: var(--admin-shadow);
+}
+
+.admin-label {
+  display: block;
+  font-size: var(--admin-text-sm);
+  font-weight: 600;
+  color: var(--admin-fg-secondary);
+  margin-bottom: var(--admin-space-2);
+}
+
+.admin-input {
+  width: 100%;
+  border: 1px solid var(--admin-border-strong);
+  border-radius: var(--admin-radius);
+  background: var(--admin-bg-elevated);
+  color: var(--admin-fg);
+  padding: 0.55rem 0.75rem;
+  font-size: var(--admin-text-sm);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+/* Same height for text inputs and selects so rows line up. */
+input.admin-input,
+select.admin-input {
+  min-height: 2.5rem;
+}
+
+select.admin-input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.25rem;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237a6a5e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+}
+
+.admin-input:hover {
+  border-color: var(--admin-fg-muted);
+}
+
+.admin-input:focus {
+  border-color: var(--admin-accent);
+  box-shadow: var(--admin-focus-input);
+  outline: none;
+}
+
+.admin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: var(--admin-radius);
+  font-size: var(--admin-text-sm);
+  font-weight: 600;
+  padding: 0.55rem 1rem;
+  white-space: nowrap;
+  transition: background 160ms ease, color 160ms ease, opacity 160ms ease;
+}
+
+.admin-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-btn-primary {
+  background: var(--admin-accent);
+  color: var(--admin-accent-fg);
+}
+
+.admin-btn-primary:hover:not(:disabled) {
+  background: var(--admin-accent-hover);
+}
+
+.admin-btn-secondary {
+  background: var(--admin-bg-elevated);
+  color: var(--admin-fg);
+  border: 1px solid var(--admin-border-strong);
+}
+
+.admin-btn-secondary:hover:not(:disabled) {
+  background: var(--admin-bg-muted);
+}
+
+.admin-btn-ghost {
+  background: transparent;
+  color: var(--admin-fg-secondary);
+}
+
+.admin-btn-ghost:hover:not(:disabled) {
+  background: var(--admin-bg-muted);
+  color: var(--admin-fg);
+}
+
+.admin-btn-danger {
+  background: var(--admin-danger-subtle);
+  color: var(--admin-danger);
+}
+
+.admin-btn-danger:hover:not(:disabled) {
+  background: var(--admin-danger);
+  color: #fff;
+}
+
+.admin-btn-danger-solid {
+  background: var(--admin-danger);
+  color: #fff;
+}
+
+.admin-btn-danger-solid:hover:not(:disabled) {
+  background: #8f1c12;
+}
+
+/* Sizes */
+.admin-btn-sm {
+  padding: 0.35rem 0.7rem;
+  font-size: var(--admin-text-xs);
+}
+
+.admin-btn-icon {
+  padding: 0.45rem;
+  line-height: 0;
+}
+
+.admin-callout {
+  background: var(--admin-accent-subtle);
+  border: 1px solid color-mix(in srgb, var(--admin-accent) 28%, transparent);
+  border-radius: var(--admin-radius-lg);
+  color: var(--admin-fg);
+}
+
+/*
+ * Bridge legacy Tailwind gray/blue form chrome into admin tokens.
+ * Prefer semantic classes on new work; this keeps the large trek editor coherent.
+ */
+.admin-root .admin-legacy-form .bg-white {
+  background-color: var(--admin-bg-elevated);
+}
+.admin-root .admin-legacy-form .bg-gray-50,
+.admin-root .admin-legacy-form .bg-gray-100 {
+  background-color: var(--admin-bg-muted);
+}
+.admin-root .admin-legacy-form .bg-blue-50,
+.admin-root .admin-legacy-form .bg-blue-50\/40,
+.admin-root .admin-legacy-form .bg-blue-100 {
+  background-color: var(--admin-accent-subtle);
+}
+.admin-root .admin-legacy-form .bg-green-50 {
+  background-color: var(--admin-success-subtle);
+}
+.admin-root .admin-legacy-form .text-gray-900,
+.admin-root .admin-legacy-form .text-gray-800 {
+  color: var(--admin-fg);
+}
+.admin-root .admin-legacy-form .text-gray-700,
+.admin-root .admin-legacy-form .text-gray-600 {
+  color: var(--admin-fg-secondary);
+}
+.admin-root .admin-legacy-form .text-gray-500,
+.admin-root .admin-legacy-form .text-gray-400 {
+  color: var(--admin-fg-muted);
+}
+.admin-root .admin-legacy-form .text-blue-600,
+.admin-root .admin-legacy-form .text-blue-700,
+.admin-root .admin-legacy-form .text-blue-800,
+.admin-root .admin-legacy-form .text-blue-900 {
+  color: var(--admin-accent);
+}
+.admin-root .admin-legacy-form .border-gray-100,
+.admin-root .admin-legacy-form .border-gray-200,
+.admin-root .admin-legacy-form .border-gray-300 {
+  border-color: var(--admin-border);
+}
+.admin-root .admin-legacy-form .border-blue-200,
+.admin-root .admin-legacy-form .border-blue-300,
+.admin-root .admin-legacy-form .border-blue-500 {
+  border-color: var(--admin-accent);
+}
+.admin-root .admin-legacy-form .bg-blue-600,
+.admin-root .admin-legacy-form .bg-blue-700,
+.admin-root .admin-legacy-form .from-blue-600,
+.admin-root .admin-legacy-form .to-blue-700 {
+  background-color: var(--admin-accent);
+  --tw-gradient-from: var(--admin-accent);
+  --tw-gradient-to: var(--admin-accent-hover);
+}
+.admin-root .admin-legacy-form input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.admin-root .admin-legacy-form select,
+.admin-root .admin-legacy-form textarea {
+  border-radius: var(--admin-radius);
+  border-color: var(--admin-border-strong);
+  background: var(--admin-bg-elevated);
+  color: var(--admin-fg);
+  font-size: var(--admin-text-sm);
+}
+.admin-root .admin-legacy-form input:focus,
+.admin-root .admin-legacy-form select:focus,
+.admin-root .admin-legacy-form textarea:focus {
+  border-color: var(--admin-accent);
+  box-shadow: var(--admin-focus-input);
+  outline: none;
+}
+
+/* ---------- Data table (desktop lists) ---------- */
+.admin-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--admin-text-sm);
+}
+
+.admin-table th {
+  position: sticky;
+  top: 0;
+  background: var(--admin-bg-muted);
+  color: var(--admin-fg-secondary);
+  font-size: var(--admin-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--admin-border);
+  white-space: nowrap;
+}
+
+.admin-table td {
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--admin-border);
+  vertical-align: middle;
+}
+
+.admin-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-table tbody tr {
+  transition: background 120ms ease;
+}
+
+.admin-table tbody tr:hover {
+  background: color-mix(in srgb, var(--admin-accent-subtle) 45%, transparent);
+}
+
+/* ---------- Toggle switch ---------- */
+.admin-switch {
+  position: relative;
+  width: 2.25rem;
+  height: 1.3rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--admin-border-strong);
+  transition: background 160ms ease;
+}
+
+.admin-switch::after {
+  content: '';
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  transition: transform 160ms ease;
+}
+
+.admin-switch[aria-checked='true'] {
+  background: var(--admin-success);
+}
+
+.admin-switch[aria-checked='true']::after {
+  transform: translateX(0.95rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-root *,
+  .admin-root *::before,
+  .admin-root *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Slim scrollbar for dark surfaces (admin sidebar). Track is invisible,
+   thumb is a soft tan that brightens on hover. */
+.admin-scroll-dark {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(227 186 143 / 0.28) transparent;
+  color-scheme: dark;
+  overscroll-behavior: contain;
+}
+.admin-scroll-dark:hover {
+  scrollbar-color: rgb(227 186 143 / 0.5) transparent;
+}
+.admin-scroll-dark::-webkit-scrollbar {
+  width: 6px;
+}
+.admin-scroll-dark::-webkit-scrollbar-track {
+  background: transparent;
+}
+.admin-scroll-dark::-webkit-scrollbar-thumb {
+  background: rgb(227 186 143 / 0.25);
+  border-radius: 999px;
+}
+.admin-scroll-dark:hover::-webkit-scrollbar-thumb {
+  background: rgb(227 186 143 / 0.5);
+}
+.admin-scroll-dark::-webkit-scrollbar-thumb:hover {
+  background: rgb(227 186 143 / 0.75);
+}
+
+/* Horizontally scrollable strip (form tabs) with the scrollbar hidden */
+.admin-scroll-x {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.admin-scroll-x::-webkit-scrollbar {
+  display: none;
+}
+/* Sticky offset for bars that pin under the mobile top bar */
+.admin-root {
+  --admin-sticky-top: var(--admin-topbar-h);
+}
+@media (min-width: 1024px) {
+  .admin-root {
+    --admin-sticky-top: 0px;
+  }
+}
+
+/* Multilingual forms hide fields per language; collapse the empty wrappers they leave behind. */
+.admin-root [role='tabpanel'] div:empty {
+  display: none;
+}

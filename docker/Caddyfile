@@ -1,0 +1,18 @@
+(security_headers) {
+  header {
+    X-Content-Type-Options nosniff
+  }
+}
+
+# Local / simple reverse proxy (HTTP only).
+# Production TLS: use docker/Caddyfile.prod via docker-compose.prod.yml.
+:80 {
+  import security_headers
+  @api path /api/* /uploads/*
+  handle @api {
+    reverse_proxy backend:4000
+  }
+  handle {
+    reverse_proxy frontend:3000
+  }
+}

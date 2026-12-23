@@ -1,0 +1,1721 @@
+{
+  "common": {
+    "filter": "Filter",
+    "sortBy": "Sort by",
+    "featured": "Featured",
+    "popular": "Popular",
+    "difficulty": {
+      "easy": "Easy",
+      "moderate": "Moderate",
+      "challenging": "Challenging",
+      "strenuous": "Strenuous",
+      "extreme": "Extreme"
+    },
+    "sort": {
+      "featured": "Featured First",
+      "name": "Name (A-Z)",
+      "duration": "Duration",
+      "price": "Price"
+    }
+  },
+  "navbar": {
+    "destinations": "Destinations",
+    "travelStyles": "Travel Styles",
+    "company": "Company",
+    "about": "About",
+    "resources": "Resources",
+    "travelInfo": "Travel Info",
+    "planTrip": "Plan Trip",
+    "whatsapp": "WhatsApp",
+    "gallery": "Gallery",
+    "contactUs": "Contact Us",
+    "language": "Language",
+    "follow": "Follow",
+    "callUs": "Call Us",
+    "emailUs": "Email Us",
+    "viewAll": "View All",
+    "browseAll": "Browse all",
+    "region": "region",
+    "regions": "regions",
+    "treks": "treks",
+    "trek": "trek",
+    "tours": "tours",
+    "tour": "tour",
+    "viewAllRegions": "View all {count} regions →",
+    "loading": "Loading...",
+    "error": "Error",
+    "noDestinations": "No destinations available",
+    "noData": "No data available",
+    "himalayaYatraOrg": "Himalaya Yatra",
+    "supportingCommunities": "Supporting Communities",
+    "learnMoreMission": "Learn more →",
+    "day": "day",
+    "days": "days",
+    "from": "From",
+    "exploreRegion": "Explore {name}",
+    "noTrips": "Trips for this region are coming soon.",
+    "difficulty": {
+      "easy": "Easy",
+      "moderate": "Moderate",
+      "challenging": "Challenging",
+      "strenuous": "Strenuous"
+    }
+  },
+  "menu": {
+    "aboutUs": "About Us",
+    "trustSafety": "Trust & Safety",
+    "planning": "Planning",
+    "support": "Support",
+    "ourStory": "Our Story",
+    "ourTeam": "Our Team",
+    "missionValues": "Mission & Values",
+    "safetyStandards": "Safety Standards",
+    "awardsRecognition": "Awards & Recognition",
+    "travelBlog": "Travel Blog",
+    "tripPlanningGuide": "Trip Planning Guide",
+    "weatherSeasons": "Weather & Seasons",
+    "faqs": "FAQs",
+    "contactUs": "Contact Us",
+    "companyInformation": "Company Information",
+    "legalDocuments": "Legal Documents",
+    "termsConditions": "Terms & Conditions"
+  },
+  "categories": {
+    "adventure": "Adventure",
+    "cultural": "Cultural",
+    "specialty": "Specialty"
+  },
+  "items": {
+    "trekkingHiking": "Trekking & Hiking",
+    "peakClimbing": "Peak Climbing",
+    "expedition": "Expedition",
+    "culturalTours": "Cultural Tours",
+    "pilgrimage": "Pilgrimage",
+    "photographyTours": "Photography Tours",
+    "luxuryTreks": "Luxury Treks",
+    "familyAdventures": "Family Adventures",
+    "customTours": "Custom Tours"
+  },
+  "descriptions": {
+    "trekkingHiking": "Multi-day mountain adventures",
+    "peakClimbing": "Technical mountain ascents",
+    "expedition": "Extended wilderness journeys designed for adventure seekers exploring remote and untouched landscapes.",
+    "culturalTours": "Immersive local experiences",
+    "pilgrimage": "Spiritual journey experiences",
+    "photographyTours": "Capture stunning landscapes",
+    "luxuryTreks": "Premium mountain experiences",
+    "familyAdventures": "Perfect for all ages",
+    "ourStory": "15+ years of Himalayan expertise",
+    "ourTeam": "Meet our expert mountain guides",
+    "missionValues": "Sustainable & responsible tourism",
+    "safetyStandards": "Our commitment to your safety",
+    "awardsRecognition": "Industry-leading excellence",
+    "travelBlog": "Latest stories & expert tips",
+    "tripPlanningGuide": "Complete planning checklist",
+    "weatherSeasons": "Best times to visit",
+    "faqs": "Common questions answered",
+    "contactUs": "Get in touch with our team",
+    "legalDocuments": "Company registration & certifications",
+    "bookingTerms": "Booking terms and policies",
+    "customTours": "Tailored experiences"
+  },
+  "country": {
+    "stats": {
+      "trekRoutes": "Trek Routes",
+      "regions": "Regions",
+      "views": "Views",
+      "maxAltitude": "Max Altitude",
+      "reviews": "reviews"
+    },
+    "sections": {
+      "aboutDestination": "About This Destination",
+      "keyHighlights": "Key Highlights",
+      "geography": "Geography",
+      "geographyDetailed": "Geography & Landscape",
+      "climateWeather": "Climate & Weather",
+      "travelInformation": "Travel Information",
+      "cultureSociety": "Culture & Society",
+      "demographicsCulture": "Demographics & Culture",
+      "culture": "Culture",
+      "history": "History",
+      "wildlifeNature": "Wildlife & Nature",
+      "adventureOpportunities": "Adventure Opportunities",
+      "travelTips": "Travel Tips",
+      "majorAttractions": "Major Attractions",
+      "trekkingInformation": "Trekking Information",
+      "exploreRegions": "Explore Regions in {country}",
+      "photoGallery": "Photo Gallery",
+      "whatTravelersSay": "What Travelers Say",
+      "frequentlyAskedQuestions": "Frequently Asked Questions",
+      "featuredAdventures": "Featured Adventures",
+      "featuredTreks": "Featured Treks",
+      "mostPopular": "Most Popular",
+      "exploreAllTreks": "Explore All {count} Treks in {country}"
+    },
+    "fields": {
+      "highestPeak": "Highest Peak:",
+      "maxElevation": "Max Elevation:",
+      "area": "Area:",
+      "population": "Population:",
+      "borders": "Borders:",
+      "bestMonthsToVisit": "Best Months to Visit",
+      "seasons": "Seasons",
+      "bestForTrekking": "Best for Trekking",
+      "visaDocumentation": "Visa & Documentation",
+      "visaRequired": "Visa Required:",
+      "visaTypes": "Visa Types:",
+      "duration": "Duration:",
+      "healthSafety": "Health & Safety",
+      "safetyLevel": "Safety Level:",
+      "requiredVaccinations": "Required Vaccinations:",
+      "emergencyNumbers": "Emergency Numbers:",
+      "currency": "Currency",
+      "languages": "Languages",
+      "callingCode": "Calling Code",
+      "trekkingLevel": "Trekking Level",
+      "generalDifficulty": "General difficulty",
+      "usefulLinks": "Useful Links",
+      "officialWebsite": "Official Website",
+      "tourismBoard": "Tourism Board",
+      "weatherInfo": "Weather Info",
+      "planYourTrip": "Plan Your Trip",
+      "browseAllTreks": "Browse All Treks",
+      "browseAllTours": "Browse All Tours",
+      "exploreRegions": "Explore Regions",
+      "exploreTreks": "Explore Treks",
+      "contactExpert": "Contact Expert",
+      "culturalHeritage": "Cultural Heritage",
+      "cuisine": "Cuisine",
+      "popularDishes": "Popular Dishes",
+      "traditions": "Traditions",
+      "festivalsEvents": "Festivals & Events",
+      "demographics": "Demographics",
+      "religion": "Religion",
+      "religions": "Religions",
+      "ethnicGroups": "Ethnic Groups",
+      "permitsRequired": "Permits Required",
+      "validFor": "Valid for:",
+      "equipmentGuide": "Equipment Guide",
+      "essential": "Essential",
+      "recommended": "Recommended",
+      "guideSupport": "Guide & Support",
+      "guideRequired": "Guide Required",
+      "insurance": "Insurance",
+      "insuranceCoverage": "Insurance Coverage",
+      "availableForRent": "Available for Rent",
+      "guideCertification": "Guide Certification",
+      "admission": "Admission",
+      "dietaryInformation": "Dietary Information",
+      "etiquette": "Etiquette",
+      "dressCode": "Dress Code",
+      "safetyConcerns": "Safety Concerns",
+      "healthRisks": "Health Risks",
+      "medicalFacilities": "Medical Facilities",
+      "travelWarnings": "Travel Warnings"
+    },
+    "values": {
+      "yes": "Yes",
+      "no": "No",
+      "required": "Required",
+      "recommended": "Recommended",
+      "safe": "Safe",
+      "more": "more",
+      "image": "image",
+      "images": "images",
+      "explore": "Explore {count} stunning {word} of {country}",
+      "treks": "treks"
+    },
+    "safetyLevels": {
+      "verySafe": "Very Safe",
+      "safe": "Safe",
+      "moderate": "Moderate",
+      "caution": "Caution Required",
+      "highRisk": "High Risk"
+    },
+    "ui": {
+      "nav": {
+        "overview": "Overview",
+        "places": "Places",
+        "trekking": "Trekking",
+        "climate": "Climate",
+        "travel": "Travel info",
+        "culture": "Culture",
+        "gallery": "Gallery",
+        "regions": "Regions",
+        "treks": "Treks",
+        "faq": "FAQ"
+      },
+      "onThisPage": "On this page",
+      "atAGlance": "At a glance",
+      "capital": "Capital",
+      "population": "Population",
+      "area": "Area",
+      "highestPoint": "Highest point",
+      "currency": "Currency",
+      "languages": "Languages",
+      "timezone": "Time zone",
+      "callingCode": "Calling code",
+      "bestTime": "Best time",
+      "safety": "Safety",
+      "trekDifficulty": "Trek difficulty",
+      "story": "The country in brief",
+      "history": "History",
+      "land": "Land and landscape",
+      "wildlife": "Wildlife and nature",
+      "adventure": "Adventure",
+      "tips": "Travel tips",
+      "places": "Places to visit",
+      "placesIntro": "The destinations most travellers build their trip around.",
+      "admission": "Admission",
+      "trekIntro": "Guides, insurance, permits and kit for trekking here.",
+      "guides": "Guides",
+      "insurance": "Insurance",
+      "difficulty": "Difficulty",
+      "required": "Required",
+      "recommended": "Recommended",
+      "optional": "Optional",
+      "cover": "Cover should include",
+      "permits": "Permits",
+      "permit": "Permit",
+      "cost": "Cost",
+      "validity": "Validity",
+      "packing": "What to pack",
+      "essential": "Essential",
+      "rentFromUs": "Rent from us",
+      "rentGear": "Browse gear rental",
+      "climateIntro": "When to go and what to expect.",
+      "bestMonths": "Best months",
+      "seasons": "Seasons",
+      "months": "Months",
+      "rainfall": "Rainfall",
+      "temperature": "Temperature",
+      "goodForTrekking": "Good for trekking",
+      "travelIntro": "Entry rules, safety and health in one place.",
+      "visaEntry": "Visa and entry",
+      "visaRequired": "Visa required",
+      "visaTypes": "Visa types",
+      "vaccinations": "Vaccinations",
+      "warnings": "Travel warnings",
+      "safetyPanel": "Safety",
+      "concerns": "Things to watch",
+      "healthPanel": "Health",
+      "healthRisks": "Health risks",
+      "medical": "Medical care",
+      "emergency": "Emergency numbers",
+      "cultureIntro": "Food, customs, festivals and the people.",
+      "food": "Food",
+      "cuisine": "Cuisine",
+      "dishes": "Popular dishes",
+      "dietary": "Dietary notes",
+      "traditions": "Traditions",
+      "etiquette": "Etiquette",
+      "dressCode": "Dress code",
+      "people": "People",
+      "religions": "Religions",
+      "ethnicGroups": "Ethnic groups",
+      "festivals": "Festivals",
+      "regionsTitle": "Regions of {country}",
+      "regionsIntro": "Each region has its own landscape, routes and season.",
+      "allRegions": "All regions",
+      "treksCount": "{count} treks",
+      "upTo": "up to {value} m",
+      "treksTitle": "Featured treks",
+      "treksIntro": "Popular routes our team runs from Kathmandu.",
+      "allTreks": "All {count} treks in {country}",
+      "days": "days",
+      "from": "From",
+      "viewTrek": "View trek",
+      "featured": "Featured",
+      "faqTitle": "Frequently asked questions",
+      "faqSubtitle": "Short answers to what travellers ask most.",
+      "faqMore": "Still have a question?",
+      "faqContact": "Contact our team",
+      "links": "Useful links",
+      "officialSite": "Official website",
+      "tourismBoard": "Tourism board",
+      "weather": "Weather",
+      "news": "News",
+      "wikipedia": "Wikipedia",
+      "ctaTitle": "Plan your {country} trip",
+      "ctaBody": "Talk to our Kathmandu team about routes, permits, guides and gear.",
+      "ctaInquiry": "Send an inquiry",
+      "ctaBrowse": "Browse treks",
+      "ctaCall": "Call us",
+      "travellers": "What travellers say",
+      "gallery": "Photo gallery",
+      "treksCountOne": "1 trek"
+    }
+  },
+  "region": {
+    "common": {
+      "home": "Home",
+      "trekkingParadise": "Trekking Paradise",
+      "trekRoutes": "Trek Routes",
+      "maxAltitude": "Max Altitude",
+      "bestSeason": "Best Season",
+      "adventures": "Adventures",
+      "exploreTreks": "Explore Treks",
+      "viewGallery": "View Gallery",
+      "aboutRegion": "About This Region",
+      "discover": "Discover {regionName}",
+      "keyHighlights": "Key Highlights",
+      "history": "History",
+      "geography": "Geography",
+      "wildlifeNature": "Wildlife & Nature",
+      "activities": "Activities",
+      "travelTips": "Travel Tips",
+      "photoGallery": "Photo Gallery",
+      "exploreLandscape": "Explore The Landscape",
+      "geographyTopography": "Geography & Topography",
+      "boundaries": "Boundaries",
+      "terrainTypes": "Terrain Types",
+      "ecosystems": "Ecosystems",
+      "geologicalFeatures": "Geological Features",
+      "climateWeather": "Climate & Weather",
+      "bestMonthsToVisit": "Best Months to Visit",
+      "summer": "Summer",
+      "winter": "Winter",
+      "spring": "Spring",
+      "autumn": "Autumn",
+      "minTemp": "Min Temp:",
+      "maxTemp": "Max Temp:",
+      "seasonalInformation": "Seasonal Information",
+      "treksIn": "Treks in {regionName}",
+      "discoverTreks": "Discover {count} amazing {word} waiting for your adventure",
+      "trek": "trek",
+      "treks": "treks",
+      "noTreksAvailable": "No Treks Available Yet",
+      "noTreksDescription": "We're working on adding amazing treks to this region. Contact us for custom trek arrangements.",
+      "contactCustomTreks": "Contact Us for Custom Treks",
+      "featured": "Featured",
+      "from": "From $",
+      "highlights": "Highlights:",
+      "more": "more",
+      "viewDetails": "View Details",
+      "image": "image",
+      "images": "images",
+      "exploreImages": "Explore {count} stunning {word} from {regionName}"
+    },
+    "cta": {
+      "startAdventure": "Start Your Adventure",
+      "readyToExplore": "Ready to Explore {regionName}?",
+      "expertGuidesDescription": "Our expert local guides are ready to help you plan the perfect trekking adventure in {regionName}. Join thousands of satisfied trekkers who have experienced the magic of this region.",
+      "planAdventure": "Plan your trip",
+      "whatsappUs": "Chat on WhatsApp",
+      "trekOptions": "Trek Options",
+      "yearsExperience": "Years Experience",
+      "happyTrekkers": "Happy Trekkers",
+      "heading": "Need help choosing a region?",
+      "description": "Each region has its own season, altitude and pace. Tell us your dates and experience, and we'll point you to the right one.",
+      "secureBooking": "Secure booking",
+      "bestPriceGuarantee": "Best price guarantee",
+      "support247": "24/7 support"
+    },
+    "page": {
+      "exploreAll": "Explore All Regions",
+      "heading": "Discover Amazing Regions",
+      "description": "Explore {count} incredible trekking regions across the Himalayas, each offering unique landscapes, cultures, and unforgettable adventures.",
+      "stats": {
+        "regions": "Regions",
+        "treks": "Treks",
+        "countries": "Countries",
+        "featured": "Featured"
+      },
+      "filters": {
+        "title": "Filters",
+        "allCountries": "All Countries",
+        "allAccessibility": "All Accessibility",
+        "easy": "Easy",
+        "moderate": "Moderate",
+        "difficult": "Difficult",
+        "extreme": "Extreme",
+        "featured": "Featured Only",
+        "sort": {
+          "name": "Name (A-Z)",
+          "treks": "Most Treks",
+          "altitude": "Highest Altitude",
+          "popularity": "Most Popular"
+        }
+      },
+      "noRegions": "No Regions Found",
+      "noRegionsDescription": "Try adjusting your filters to see more results."
+    },
+    "ui": {
+      "hero": {
+        "home": "Home",
+        "exploreTreks": "Explore treks",
+        "planTrip": "Plan this region",
+        "treks": "Trek routes",
+        "maxAltitude": "Max altitude",
+        "bestSeason": "Best season",
+        "breadcrumb": "Breadcrumb",
+        "facts": "Region facts"
+      },
+      "nav": {
+        "overview": "Overview",
+        "treks": "Treks",
+        "places": "Places",
+        "trekking": "Trekking",
+        "climate": "Climate",
+        "nature": "Nature",
+        "culture": "Culture",
+        "travel": "Getting there",
+        "gallery": "Gallery"
+      },
+      "onThisPage": "On this page",
+      "to": "to",
+      "about": "About {region}",
+      "highlights": "Highlights",
+      "atAGlance": "At a glance",
+      "country": "Country",
+      "altitude": "Altitude",
+      "average": "Average altitude",
+      "area": "Area",
+      "bestTime": "Best time",
+      "difficulty": "Trek difficulty",
+      "accessibility": "Accessibility",
+      "roadAccess": "Road access",
+      "crowds": "Crowds",
+      "history": "History",
+      "land": "Land and landscape",
+      "tips": "Travel tips",
+      "links": "Useful links",
+      "officialSite": "Official website",
+      "maps": "Maps",
+      "photos": "Photos",
+      "weather": "Weather",
+      "wikipedia": "Wikipedia",
+      "placesTitle": "Places to visit",
+      "placesIntro": "Landmarks, viewpoints and stops worth planning around.",
+      "treksTitle": "Treks in {region}",
+      "treksIntro": "Routes our team runs here, from first-timer friendly to expedition grade.",
+      "allTreks": "All treks in {country}",
+      "days": "days",
+      "from": "From",
+      "trekkingTitle": "Trekking and activities",
+      "trekkingIntro": "Trail conditions, guides, permits and safety in one place.",
+      "trailConditions": "Trail conditions",
+      "terrain": "Terrain",
+      "guides": "Guides",
+      "safety": "Safety",
+      "risks": "Risks",
+      "precautions": "Precautions",
+      "permits": "Permits",
+      "things": "Things to do",
+      "required": "Required",
+      "recommended": "Recommended",
+      "optional": "Optional",
+      "act": {
+        "trekking": "Trekking",
+        "climbing": "Climbing",
+        "cultural": "Cultural",
+        "adventure": "Adventure",
+        "relaxation": "Relaxation"
+      },
+      "climateTitle": "Climate and seasons",
+      "climateIntro": "When to go and what to expect.",
+      "bestMonths": "Best months",
+      "seasons": "Seasons",
+      "suitability": "Suitability",
+      "temperature": "Temperature by season",
+      "rainfall": "Rain and snow",
+      "annual": "Annual rainfall",
+      "monsoon": "Monsoon",
+      "dryPeriod": "Dry period",
+      "snowfall": "Snowfall",
+      "snowMonths": "Snow months",
+      "wind": "Wind",
+      "crowdsTitle": "Crowds through the year",
+      "peak": "Peak season",
+      "shoulder": "Shoulder season",
+      "low": "Low season",
+      "crowdLevel": "Crowd level",
+      "seasonNames": {
+        "spring": "Spring",
+        "summer": "Summer",
+        "autumn": "Autumn",
+        "winter": "Winter"
+      },
+      "natureTitle": "Nature and landscape",
+      "natureIntro": "Peaks, valleys, wildlife and protected areas.",
+      "features": "Natural features",
+      "peaks": "Peaks",
+      "lakes": "Lakes",
+      "glaciers": "Glaciers",
+      "passes": "Passes",
+      "valleys": "Valleys",
+      "landscape": "Landscape",
+      "ecosystems": "Ecosystems",
+      "geology": "Geological features",
+      "boundaries": "Boundaries",
+      "wildlife": "Wildlife",
+      "mammals": "Mammals",
+      "birds": "Birds",
+      "endemic": "Endemic species",
+      "endangered": "Endangered species",
+      "parks": "National parks",
+      "protected": "Protected areas",
+      "conservation": "Conservation",
+      "plants": "Plants",
+      "vegetation": "Vegetation",
+      "rarePlants": "Rare plants",
+      "medicinalPlants": "Medicinal plants",
+      "treeline": "Treeline",
+      "cultureTitle": "People and culture",
+      "cultureIntro": "Who lives here, what they believe and how to be a good guest.",
+      "people": "People",
+      "ethnicGroups": "Ethnic groups",
+      "languages": "Languages",
+      "religions": "Religions",
+      "traditions": "Traditions",
+      "festivals": "Festivals",
+      "sites": "Cultural sites",
+      "customs": "Local customs and etiquette",
+      "communities": "Villages and communities",
+      "travelTitle": "Getting there and staying",
+      "travelIntro": "Access points, travel times, accommodation and facilities.",
+      "accessPoints": "Access points",
+      "travelTime": "Travel time",
+      "fromCapital": "From the capital",
+      "fromAirport": "From the airport",
+      "fromRoadhead": "From the roadhead",
+      "publicTransport": "Public transport",
+      "transport": "Getting around",
+      "stay": "Where to stay",
+      "accommodation": "Accommodation",
+      "stayTypes": "Types",
+      "quality": "Quality",
+      "availability": "Availability",
+      "priceRange": "Price per night",
+      "budget": "Budget",
+      "midRange": "Mid-range",
+      "luxury": "Luxury",
+      "facilities": "Facilities",
+      "communication": "Communication",
+      "medical": "Medical",
+      "supplies": "Supplies",
+      "utilities": "Utilities",
+      "dining": "Food and drink",
+      "shopping": "Shopping",
+      "photography": "Photography",
+      "gallery": "Photo gallery",
+      "ctaTitle": "Plan your {region} trek",
+      "ctaBody": "Talk to our Kathmandu team about routes, permits, guides and gear.",
+      "ctaInquiry": "Send an inquiry",
+      "ctaBrowse": "Browse treks",
+      "ctaCall": "Call us",
+      "values": {
+        "easy": "Easy",
+        "moderate": "Moderate",
+        "challenging": "Challenging",
+        "strenuous": "Strenuous",
+        "difficult": "Difficult",
+        "excellent": "Excellent",
+        "good": "Good",
+        "fair": "Fair",
+        "poor": "Poor",
+        "none": "Trail only",
+        "safe": "Safe",
+        "caution": "Caution required",
+        "highRisk": "High risk",
+        "low": "Low",
+        "high": "High",
+        "veryHigh": "Very high"
+      }
+    }
+  },
+  "trek": {
+    "hero": {
+      "home": "Home",
+      "days": "Days",
+      "max": "Max:",
+      "from": "From",
+      "perPerson": "/person",
+      "allInclusive": "✓ All inclusive package",
+      "bookThisTrek": "Book This Trek",
+      "whatsapp": "WhatsApp"
+    },
+    "quickFacts": {
+      "trekOverview": "Trek Overview",
+      "essentialInfo": "Essential information about this amazing adventure",
+      "days": "Days",
+      "difficulty": "Difficulty",
+      "maxAltitude": "Max Altitude",
+      "groupSize": "Group Size",
+      "bestSeason": "Best Season",
+      "startingPrice": "Starting Price"
+    },
+    "sidebar": {
+      "bookThisTrek": "Book This Trek",
+      "startAdventure": "Start your adventure today",
+      "startingFrom": "Starting From",
+      "perPerson": "/person",
+      "allInclusive": "All inclusive package",
+      "upTo": "Up to",
+      "getQuoteBook": "Get Quote & Book",
+      "whatsappInquiry": "WhatsApp Inquiry",
+      "secureBooking": "Secure Booking",
+      "bestPrice": "Best Price",
+      "trekFacts": "Trek Facts",
+      "duration": "Duration",
+      "days": "days",
+      "people": "people",
+      "totalDistance": "Total Distance",
+      "km": "km",
+      "dailyWalking": "Daily Walking",
+      "hours": "hours",
+      "fitnessLevel": "Fitness Level",
+      "category": "Category",
+      "needHelp": "Need Help?",
+      "callUs": "Call Us",
+      "emailUs": "Email Us",
+      "quickResponse": "Quick response",
+      "trustIndicators": {
+        "expertGuides": "Expert Guides"
+      }
+    },
+    "content": {
+      "overview": "Overview",
+      "trekHighlights": "Trek Highlights",
+      "photoGallery": "Photo Gallery",
+      "exploreImages": "Explore {count} stunning {word} from this trek",
+      "image": "image",
+      "images": "images",
+      "routeMap": "Route Map",
+      "routeMapDescription": "Detailed route map showing the complete itinerary path",
+      "costInclusions": "What's included",
+      "priceIncludes": "Included",
+      "priceExcludes": "Not included",
+      "accommodationFacilities": "Accommodation & Facilities",
+      "accommodationDetails": "Accommodation Details",
+      "types": "Types:",
+      "standard": "Standard:",
+      "roomSharing": "Room Sharing:",
+      "availableFacilities": "Available Facilities",
+      "mealsDining": "Meals & Dining",
+      "mealInformation": "Meal Information",
+      "mealsIncluded": "Meals Included:",
+      "cuisineTypes": "Cuisine Types:",
+      "dietaryOptions": "Dietary Options:",
+      "additionalInformation": "Additional Information",
+      "waterAvailability": "Water Availability:",
+      "alcoholPolicy": "Alcohol Policy:",
+      "transportation": "Transportation",
+      "transportDetails": "Transport Details",
+      "startLocation": "Start Location:",
+      "endLocation": "End Location:",
+      "duration": "Duration:",
+      "includedTransport": "Included Transport",
+      "transportAvailableBooking": "Transport details available upon booking",
+      "vehicleTypes": "Vehicle Types:",
+      "healthSafety": "Health & Safety",
+      "healthRequirements": "Health Requirements",
+      "requiredVaccinations": "Required Vaccinations:",
+      "recommendedVaccinations": "Recommended Vaccinations:",
+      "medicalChecks": "Medical Checks:",
+      "altitudeSickness": "Altitude Sickness:",
+      "emergencyEvacuation": "Emergency Evacuation:",
+      "safetyInformation": "Safety Information",
+      "riskLevel": "Risk Level:",
+      "potentialHazards": "Potential Hazards:",
+      "safetyMeasures": "Safety Measures:",
+      "emergencyProcedures": "Emergency Procedures:",
+      "equipmentGear": "Equipment & Gear",
+      "providedEquipment": "Provided Equipment",
+      "requiredEquipment": "Required Equipment",
+      "recommended": "Recommended",
+      "availableForRent": "Available for Rent",
+      "detailedPackingList": "Detailed Packing List",
+      "downloadPackingGuide": "Download our comprehensive packing guide",
+      "downloadPDF": "Download PDF",
+      "challenges": "Challenges",
+      "rewards": "Rewards",
+      "culturalEnvironmental": "Cultural & Environmental",
+      "culturalInformation": "Cultural Information",
+      "localCommunities": "Local Communities:",
+      "languages": "Languages:",
+      "traditions": "Traditions:",
+      "culturalEtiquette": "Cultural Etiquette:",
+      "environmentalInformation": "Environmental Information",
+      "ecosystem": "Ecosystem:",
+      "wildlife": "Wildlife:",
+      "flora": "Flora:",
+      "conservation": "Conservation:",
+      "leaveNoTrace": "Leave No Trace:",
+      "weatherClimate": "Weather & Climate",
+      "weatherConditions": "Weather Conditions",
+      "seasonalInformation": "Seasonal Information",
+      "bestSeasons": "Best Seasons:",
+      "availableMonths": "Available Months:",
+      "offSeason": "Off Season:",
+      "guideSupport": "Guide & Support",
+      "guideServices": "Guide Services",
+      "guideIncluded": "Guide Included:",
+      "yes": "Yes",
+      "no": "No",
+      "required": "Required",
+      "optional": "Optional",
+      "guideQualifications": "Guide Qualifications:",
+      "guideRatio": "Guide Ratio:",
+      "porterServices": "Porter Services",
+      "porterIncluded": "Porter Included:",
+      "porterRatio": "Porter Ratio:",
+      "insurancePermits": "Insurance & Permits",
+      "insuranceInformation": "Insurance Information",
+      "insuranceRequired": "Insurance Required:",
+      "insuranceRecommended": "Insurance Recommended:",
+      "minimumCoverage": "Minimum Coverage:",
+      "recommendations": "Recommendations:",
+      "requiredPermits": "Required Permits",
+      "cost": "Cost:",
+      "issuer": "Issuer:",
+      "validity": "Validity:",
+      "requirements": "Requirements:",
+      "dayByDayItinerary": "Day-by-Day Itinerary",
+      "itineraryComingSoon": "Itinerary Coming Soon",
+      "contactForDetails": "Contact us for detailed schedule information.",
+      "day": "day",
+      "days": "days",
+      "total": "total",
+      "jumpToDay": "Jump to Day",
+      "showAllDays": "Show All {count} Days",
+      "showLessDays": "Show Less ({count} days)",
+      "moreDays": "{count} more",
+      "permit": "Permit",
+      "safetyBadge": "Safety & Compliance"
+    },
+    "related": {
+      "youMightAlsoLike": "You Might Also Like",
+      "discoverMore": "Discover more amazing trekking adventures in the region",
+      "days": "days",
+      "viewAllTreks": "View All Treks in {region}"
+    },
+    "faq": {
+      "frequentlyAskedQuestions": "Frequently Asked Questions",
+      "everythingYouNeed": "Everything you need to know about this trek"
+    },
+    "testimonials": {
+      "whatTrekkersSay": "What Our Trekkers Say",
+      "realExperiences": "Real experiences from adventurers who completed this trek"
+    },
+    "safetyEquipment": {
+      "safetyEquipment": "Safety & Equipment",
+      "everythingYouNeed": "Everything you need to know for a safe and comfortable trek",
+      "safetyGuidelines": "Safety Guidelines",
+      "requiredEquipment": "Required Equipment"
+    },
+    "weather": {
+      "weatherClimate": "Weather & Climate",
+      "whatToExpect": "What to expect during your trek"
+    },
+    "footer": {
+      "readyForAdventure": "Interested in this trek?",
+      "joinThousands": "Send us your dates for the {trekTitle}, or ask our guides anything about the route, fitness or gear.",
+      "bookThisTrekNow": "Book this trek",
+      "whatsappInquiry": "Ask on WhatsApp",
+      "secureBooking": "Secure booking",
+      "bestPriceGuarantee": "Best price guarantee",
+      "support247": "24/7 support"
+    },
+    "cta": {
+      "heading": "Plan your Himalayan trek with a local guide",
+      "description": "Tell us when you want to travel, how fit you are and what you'd like to see. Our guides in Kathmandu will help you choose the right route.",
+      "planAdventure": "Plan your trek",
+      "whatsappUs": "Chat on WhatsApp",
+      "trustIndicators": {
+        "support247": "24/7 support",
+        "expertGuides": "Expert local guides",
+        "bestPrice": "Best price guarantee"
+      }
+    },
+    "common": {
+      "featured": "Featured"
+    },
+    "page": {
+      "exploreAll": "Explore All Treks",
+      "heading": "Discover Amazing Treks",
+      "description": "Explore {count} incredible trekking adventures across the Himalayas, each offering unique experiences, breathtaking landscapes, and unforgettable memories.",
+      "stats": {
+        "treks": "Treks",
+        "regions": "Regions",
+        "countries": "Countries",
+        "featured": "Featured"
+      },
+      "filters": {
+        "title": "Filters",
+        "allCountries": "All Countries",
+        "allRegions": "All Regions",
+        "allDifficulty": "All Difficulty",
+        "easy": "Easy",
+        "moderate": "Moderate",
+        "hard": "Hard",
+        "extreme": "Extreme",
+        "featured": "Featured Only",
+        "sort": {
+          "name": "Name (A-Z)",
+          "duration": "Duration",
+          "altitude": "Highest Altitude",
+          "price": "Price",
+          "popularity": "Most Popular"
+        }
+      },
+      "pagination": {
+        "previous": "Previous",
+        "next": "Next",
+        "pageInfo": "Page {current} of {total}"
+      },
+      "resultsInfo": "Showing {start} - {end} of {total} treks",
+      "noTreks": "No Treks Found",
+      "noTreksDescription": "Try adjusting your filters to see more results.",
+      "featuredRegions": {
+        "heading": "Explore Amazing Regions",
+        "description": "Discover the regions where these incredible treks take place. Each region offers unique landscapes, cultures, and adventure opportunities.",
+        "exploreAllRegions": "Explore All Regions"
+      }
+    }
+  },
+  "siteFooter": {
+    "company": {
+      "tagline": "Leader of Himalayas",
+      "description": "Treks and tours in Nepal and the Himalayas, led by local guides from Kathmandu."
+    },
+    "quickLinks": {
+      "title": "Explore",
+      "allTreks": "All Treks"
+    },
+    "contact": {
+      "title": "Contact",
+      "address": "Tarkeshwar-11 (Ananda Tole), Kathmandu",
+      "country": "Nepal"
+    },
+    "agencies": {
+      "title": "Registered with",
+      "gon": "Government of Nepal - Tourism Board",
+      "ntb": "Nepal Tourism Board",
+      "taan": "Trekking Agencies' Association of Nepal",
+      "nma": "Nepal Mountaineering Association",
+      "hra": "Himalayan Rescue Association Nepal"
+    },
+    "payment": {
+      "title": "We accept"
+    },
+    "bottom": {
+      "copyright": "© {year} Yatra Himalaya. All rights reserved."
+    }
+  },
+  "hero": {
+    "tagline": "Leader of Himalayas",
+    "subheading": "Guided treks and tours in Nepal and Bhutan, planned from our Kathmandu office.",
+    "ctaDestinations": "Destinations",
+    "ctaTreks": "All treks",
+    "ctaTours": "All tours",
+    "rotatingWords": {
+      "explore": "Explore",
+      "experience": "Experience",
+      "enjoy": "Enjoy",
+      "discover": "Discover",
+      "adventure": "Adventure"
+    },
+    "rotatingRest": {
+      "explore": "the high mountain trails",
+      "experience": "life in the villages",
+      "enjoy": "quiet valleys and big views",
+      "discover": "Nepal and Bhutan",
+      "adventure": "at your own pace"
+    },
+    "searchPlaceholder": "Search treks, tours or places",
+    "play": "Play background video",
+    "pause": "Pause background video"
+  },
+  "search": {
+    "country": "Country",
+    "submit": "Search",
+    "popular": "Popular treks",
+    "results": "Results: {count}",
+    "failed": "Search isn't working right now.",
+    "noResults": "Nothing found. Try a region or trek name.",
+    "clear": "Clear search"
+  },
+  "home": {
+    "featuredDestinations": {
+      "heading": "Where we trek",
+      "description": "Choose a country to see its regions, treks and tours."
+    },
+    "featuredTreks": {
+      "badge": "Handcrafted Experiences",
+      "heading": "Featured Trek",
+      "headingHighlight": "Adventures",
+      "description": "Discover Nepal's most breathtaking trails, handpicked for unforgettable Himalayan journeys.",
+      "highlights": {
+        "localExperts": "100% Local Experts",
+        "trustedYears": "Trusted for 20+ Years",
+        "premiumService": "Premium Service Guaranteed"
+      },
+      "from": "From $",
+      "days": "days",
+      "viewDetails": "View Details",
+      "exploreAllTreks": "Explore All Treks"
+    },
+    "featuredRegions": {
+      "heading": "Mountain regions",
+      "description": "From the trails below Everest to the quieter valleys of Langtang and Manaslu.",
+      "exploreAllRegions": "See all regions",
+      "accessibility": {
+        "easy": "Easy",
+        "moderate": "Moderate",
+        "difficult": "Difficult",
+        "extreme": "Extreme",
+        "challenging": "Challenging",
+        "strenuous": "Strenuous"
+      },
+      "viewDetails": "View Details",
+      "treks": "treks"
+    },
+    "whyChooseUs": {
+      "heading": "Why trek with us",
+      "description": "We're a Kathmandu company, and the Himalayas are home. We plan each trip around the people walking it.",
+      "teamLink": "Meet our team",
+      "features": {
+        "localExpertise": {
+          "title": "Guides who know the trail",
+          "description": "Our guides are from Nepal. They know the routes, the villages and the people along the way."
+        },
+        "safetyFirst": {
+          "title": "Safety comes first",
+          "description": "Clear safety procedures, planning for emergencies and support day and night while you travel."
+        },
+        "rightRoute": {
+          "title": "A route that suits you",
+          "description": "Tell us your dates, fitness and experience, and we'll help you choose a trek you can enjoy."
+        },
+        "sustainableTourism": {
+          "title": "Good for local communities",
+          "description": "We work to support the communities we walk through and to look after the landscape."
+        }
+      }
+    },
+    "cta": {
+      "heading": "Plan your Himalayan trek with a local guide",
+      "description": "Tell us when you want to travel, how fit you are and what you'd like to see. Our guides in Kathmandu will help you choose the right route.",
+      "planAdventure": "Plan your trek",
+      "whatsappUs": "Chat on WhatsApp",
+      "trustIndicators": {
+        "support247": "24/7 support",
+        "expertGuides": "Expert local guides",
+        "bestPrice": "Best price guarantee"
+      }
+    },
+    "common": {
+      "featured": "Featured"
+    },
+    "page": {
+      "exploreAll": "Explore All Treks",
+      "heading": "Discover Amazing Treks",
+      "description": "Explore {count} incredible trekking adventures across the Himalayas, each offering unique experiences, breathtaking landscapes, and unforgettable memories.",
+      "stats": {
+        "treks": "Treks",
+        "regions": "Regions",
+        "countries": "Countries",
+        "featured": "Featured"
+      },
+      "filters": {
+        "title": "Filters",
+        "allCountries": "All Countries",
+        "allRegions": "All Regions",
+        "allDifficulty": "All Difficulty",
+        "easy": "Easy",
+        "moderate": "Moderate",
+        "hard": "Hard",
+        "extreme": "Extreme",
+        "featured": "Featured Only",
+        "sort": {
+          "name": "Name (A-Z)",
+          "duration": "Duration",
+          "altitude": "Highest Altitude",
+          "price": "Price",
+          "popularity": "Most Popular"
+        }
+      },
+      "pagination": {
+        "previous": "Previous",
+        "next": "Next",
+        "pageInfo": "Page {current} of {total}"
+      },
+      "resultsInfo": "Showing {start} - {end} of {total} treks",
+      "noTreks": "No Treks Found",
+      "noTreksDescription": "Try adjusting your filters to see more results.",
+      "featuredRegions": {
+        "heading": "Explore Amazing Regions",
+        "description": "Discover the regions where these incredible treks take place. Each region offers unique landscapes, cultures, and adventure opportunities.",
+        "exploreAllRegions": "Explore All Regions"
+      }
+    },
+    "showcaseTreks": {
+      "heading": "Featured treks",
+      "description": "A selection of our routes, from a few days to more than two weeks.",
+      "viewAll": "See all treks"
+    },
+    "showcaseTours": {
+      "heading": "Tours",
+      "allHeading": "All tours",
+      "description": "Shorter trips for culture, wildlife and city sights, with little or no trekking.",
+      "viewAll": "See all tours"
+    }
+  },
+  "travelStyle": {
+    "hero": {
+      "badge": "Discover Your Adventure Style",
+      "title": "Travel Styles",
+      "description": "Explore {allStylesCount} unique travel styles. Find the perfect adventure that matches your preferences and discover {filteredCount} amazing experiences."
+    },
+    "whyMatter": {
+      "title": "Why Travel Styles Matter",
+      "description": "Every adventurer is unique, and so should be their journey. Our travel styles help you find the perfect adventure that matches your preferences, fitness level, interests, and travel goals. Whether you seek cultural immersion, extreme challenges, or family-friendly experiences, there's a style crafted just for you.",
+      "feature1": {
+        "title": "Personalized Experiences",
+        "description": "Each travel style is designed to match specific interests, fitness levels, and adventure goals. Find experiences that resonate with your unique travel personality."
+      },
+      "feature2": {
+        "title": "Diverse Adventures",
+        "description": "From gentle cultural tours to extreme mountaineering expeditions, our styles cover the full spectrum of Himalayan adventures. There's something for every type of traveler."
+      },
+      "feature3": {
+        "title": "Expert Curation",
+        "description": "Our travel styles are carefully curated by Himalayan experts with decades of experience. Each style represents the best of what the mountains have to offer."
+      }
+    },
+    "howToChoose": {
+      "heading": "How to Choose Your Perfect Style",
+      "title": "How to Choose Your Perfect Style",
+      "card1": {
+        "title": "Know Yourself",
+        "description": "Assess your fitness level and interests honestly. Consider your experience with trekking, altitude tolerance, and what type of adventure excites you most. This self-awareness is the first step to finding your perfect travel style.",
+        "tip": "Tip: Start with easier styles if you're new to trekking"
+      },
+      "card2": {
+        "title": "Explore & Get Guidance",
+        "description": "Browse the treks in each style, check difficulty levels and highlights. If you're still unsure, our expert guides are here to help you find the perfect match based on your preferences and experience level.",
+        "tip": "Tip: Our experts can provide personalized recommendations"
+      },
+      "step1": {
+        "title": "Assess Your Fitness Level",
+        "description": "Be honest about your physical condition. Choose styles that match your endurance, strength, and altitude tolerance. Start with easier styles if you're new to trekking."
+      },
+      "step2": {
+        "title": "Consider Your Interests",
+        "description": "Are you drawn to cultural experiences, extreme challenges, or family-friendly adventures? Each style emphasizes different aspects of Himalayan travel."
+      },
+      "step3": {
+        "title": "Check Available Treks",
+        "description": "Browse the treks available in each style. Look at difficulty levels, durations, and highlights to find adventures that excite you."
+      },
+      "step4": {
+        "title": "Consult Our Experts",
+        "description": "Still unsure? Our expert guides are here to help. Contact us for personalized recommendations based on your preferences and experience level."
+      }
+    },
+    "benefits": {
+      "title": "Benefits of Choosing the Right Style",
+      "benefit1": {
+        "title": "Perfect Match for Your Goals",
+        "description": "When you choose a style that aligns with your interests and abilities, every moment of your journey becomes meaningful and enjoyable. No more compromising on experiences that don't suit you."
+      },
+      "benefit2": {
+        "title": "Safety & Comfort",
+        "description": "Each style is designed with appropriate safety measures and comfort levels. You'll be matched with guides, equipment, and routes that suit your chosen adventure style."
+      },
+      "benefit3": {
+        "title": "Better Planning",
+        "description": "Knowing your preferred style helps you plan better. You can prepare physically, mentally, and logistically for the type of adventure that awaits you."
+      },
+      "benefit4": {
+        "title": "Memorable Experiences",
+        "description": "The right style ensures you create memories that last a lifetime. Whether it's conquering a peak, immersing in local culture, or bonding with family, your adventure will be unforgettable."
+      }
+    },
+    "filters": {
+      "filterBy": "Filter:",
+      "allCategories": "All Categories",
+      "featured": "Featured",
+      "sortBy": "Sort:",
+      "default": "Default",
+      "mostTreks": "Most Treks",
+      "name": "Name",
+      "popularity": "Popularity"
+    },
+    "results": {
+      "showing": "Showing",
+      "of": "of",
+      "styles": "travel styles"
+    },
+    "pagination": {
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "noResults": "No travel styles found matching your filters.",
+    "common": {
+      "featured": "Featured",
+      "trek": "Trek",
+      "treks": "Treks",
+      "views": "views",
+      "explore": "Explore Style"
+    },
+    "cta": {
+      "heading": "Not sure which travel style suits you?",
+      "description": "Tell us what you enjoy and how much time you have. We'll suggest trips that fit.",
+      "planAdventure": "Ask our team",
+      "whatsappUs": "Chat on WhatsApp",
+      "trustIndicators": {
+        "support247": "24/7 support",
+        "expertGuides": "Expert local guides",
+        "bestPrice": "Best price guarantee"
+      }
+    }
+  },
+  "safety": {
+    "hero": {
+      "badge": "Safety & Health Information",
+      "heading": "Information on Altitude Sickness",
+      "description": "Essential safety information for high-altitude trekking and expeditions. Understanding altitude sickness, proper training, and recognizing warning signs can save lives."
+    },
+    "training": {
+      "title": "Physical Training for Trekking and Expeditioning",
+      "introParagraphs": [
+        "As surprising as it may seem, elite athletes are not necessarily the most successful. Many trained athletes have failed when they tried to climb or walk too fast in high altitude.",
+        "Being athletic (for example, having run a marathon) can help you in high-altitude conditions, but it's not enough. In the mountains, you need patience, perseverance, mental toughness, and a bit of luck. The cardinal rule is to respect the acclimatization stages. High-altitude climbing requires good cardiorespiratory fitness, endurance, and proper acclimatization.",
+        "Therefore, you must train well in advance, preferably over long distances (multi-day hikes, cycling, etc.). Don't forget interval training, as this increases your VO2 max. A good VO2 max will help you cope with the inevitable high levels of exertion."
+      ],
+      "highlights": [
+        "Train with long-distance activities (multi-day hikes, cycling)",
+        "Include interval training to increase VO2 max",
+        "Respect acclimatization stages - patience is key",
+        "Mental toughness and perseverance are essential"
+      ]
+    },
+    "ams": {
+      "title": "Acute Mountain Sickness (AMS)",
+      "description": "To understand this phenomenon, it's necessary to recall the two parameters that characterize altitude: air pressure decreases and oxygen becomes less available. The body doesn't respond well to these conditions, and although it can adapt by increasing ventilation and the number of red blood cells, it needs time to acclimatize."
+    },
+    "hape": {
+      "title": "High Altitude Pulmonary Edema (HAPE)",
+      "description": "This is one of the main complications of acute mountain sickness. It usually occurs near the beginning of a period spent at altitude, during acclimatization. Those who are unaware of the acclimatization steps are the first to experience it. Those who have already suffered from acute pulmonary edema are at high risk of recurrence.",
+      "note": "Be aware that edema develops overnight because breathing rate is reduced, and it is at sunrise when the effects of HAPE become evident. Never sleep alone at 4000m.",
+      "signsTitle": "Warning Signs and Symptoms:",
+      "signs": [
+        "The headaches do not disappear despite high doses of aspirin or paracetamol.",
+        "Fatigue is at its peak and when a person cannot catch their breath, even at rest, it triggers an alarm.",
+        "Certain behavioral disturbances may be associated with OPHA such as excessive sleepiness, lethargy, or alternatively, agitation with fever.",
+        "If no one has detected these warning signs, people soon suffocate and a cracking noise in the larynx from the back of the throat may become audible."
+      ],
+      "emergencyNote": "When the sputum produced during coughing resembles a kind of salmon mouse, the conditions become life-threatening and constitute an emergency."
+    },
+    "hace": {
+      "title": "High Altitude Cerebral Edema (HACE)",
+      "description": "Like pulmonary edema, this dreaded complication of altitude sickness (AMS) usually occurs at the beginning of a stay at altitude, during acclimatization. People who have already suffered from high-altitude acute pulmonary edema or high-altitude cerebral edema are more likely to be affected. Those who do not respect the acclimatization phase are the first to succumb. It is important to note that, like pulmonary edema, the illness develops at night and is fatal at dawn. Therefore, it cannot be stressed enough that one should never sleep alone above 4,000 meters.",
+      "note": "Note that cerebral edema can be associated with pulmonary edema; abnormal behavior accompanying pulmonary edema may in fact be attributable to cerebral edema.",
+      "signsTitle": "Like Pulmonary Edema, Cerebral Edema is the Acute Mountain Sickness that is Mistreated:",
+      "signs": [
+        "If the headaches do not disappear despite high doses of aspirin or paracetamol.",
+        "Fatigue is severe and the most worrying signs are balance problems and abnormal behavior: the subject is no longer coherent, delirious, suffers from hallucinations and becomes addressable or very drowsy.",
+        "Cerebral edema, which is slightly less common than pulmonary edema, is often more difficult to treat because the patient is not always cooperative.",
+        "OCHA is more insidious than OPHA because it sometimes occurs without an obvious prodromal period.",
+        "Without treatment, the patient falls into a coma. This is an extreme emergency as the situation becomes life-threatening."
+      ],
+      "actionsTitle": "Action to Take in Case of HACE:",
+      "actions": [
+        "Urgent descent is the best treatment",
+        "Oxygen if available",
+        "Place the patient on the hyperbaric chamber if available"
+      ]
+    },
+    "reminder": {
+      "title": "Critical Safety Reminder",
+      "description": "Never sleep alone above 4,000 meters. Always respect acclimatization stages and be aware of warning signs. When in doubt, descend immediately. Your safety is our priority."
+    }
+  },
+  "terms": {
+    "hero": {
+      "badge": "Formalities & Policies",
+      "heading": "Formalities & General Conditions",
+      "description": "Understand our reservation, payment, cancellation, refund, and confidentiality policies before confirming your Himalayan adventure."
+    },
+    "reservation": {
+      "title": "Reservation & Payment",
+      "paragraphs": [
+        "After the final communication of our conversation, we kindly request a confirmation email from you regarding the booking of the required services.",
+        "A deposit of approximately 25 to 30 percent of the trip cost is requested to secure advance reservations (hotels, domestic flights, permits, etc.). You may pay by Visa/Mastercard or transfer the funds to our bank account.",
+        "For Bhutan and Tibet tours, 50% of the total amount is required as an advance payment to confirm all logistics.",
+        "The remaining balance can be paid in cash upon your arrival in Kathmandu."
+      ],
+      "note": "Please note that Visa/Mastercard payments are subject to a 4% bank commission."
+    },
+    "cancellation": {
+      "title": "Cancellation Policy",
+      "intro": "In case of cancellation of the trip for personal reasons, the following percentage of the deposit will be deducted:",
+      "timeline": [
+        {
+          "label": "30+ days before arrival",
+          "value": "30% of the deposit"
+        },
+        {
+          "label": "20–30 days before arrival",
+          "value": "40% of the deposit"
+        },
+        {
+          "label": "10–20 days before arrival",
+          "value": "50% of the deposit"
+        },
+        {
+          "label": "Within 7 days of arrival",
+          "value": "100% of the deposit"
+        }
+      ]
+    },
+    "refund": {
+      "title": "Refund Policy",
+      "paragraphs": [
+        "Any trip that is interrupted or shortened, and any change of program at the request of the participants (accident, illness, altitude sickness, early return, shortened trek, etc.) will not give rise to any refund.",
+        "The same applies to any unused services or deviations from the confirmed itinerary."
+      ],
+      "note": "Expenses resulting from exceptional events (road closures, landslides, adverse weather, snow, etc.) that cannot be foreseen, along with related costs, remain the responsibility of the participants."
+    },
+    "confidentiality": {
+      "title": "Confidentiality & Copyright",
+      "paragraphs": [
+        "The content of this webpage belongs to Yatra Himalaya Adventure P. Ltd., and copying it in whole or in part is strictly prohibited.",
+        "Most of the images were created from our own sources, while some originate from other references such as travel magazine websites."
+      ],
+      "bulletTitle": "Image Usage & Copyright",
+      "bullets": [
+        "All photos are subject to copyright laws; please send written notification with details if you identify any copyrighted material.",
+        "Upon receiving a valid request, we will promptly remove any disputed photographs."
+      ]
+    }
+  },
+  "legal": {
+    "hero": {
+      "badge": "Verified Compliance",
+      "heading": "Legal Documents & Certifications",
+      "description": "Transparent operations backed by certified registrations, tourism licenses, and professional affiliations. Review the documents that protect every Himalayan journey."
+    },
+    "overview": {
+      "badge": "Our Promise",
+      "title": "Certified & Transparent Operations",
+      "paragraphs": [
+        "Yatra Himalaya Adventure P. Ltd. is fully licensed and registered with the Government of Nepal and leading tourism institutions. Every expedition we organize complies with national tourism regulations, ethical guidelines, and international safety standards.",
+        "We keep our documentation updated so you can verify our authenticity, accountability, and commitment to best practices before you travel with us."
+      ],
+      "highlights": [
+        "Registered with the Government of Nepal",
+        "Certified trekking & expedition operator",
+        "Recognized by premier tourism associations",
+        "Transparent financial & compliance records"
+      ]
+    },
+    "documents": {
+      "badge": "Official Records",
+      "title": "Official Legal Documents",
+      "description": "Every document is validated, current, and issued by the relevant authorities. Click to preview or request certified copies for your records.",
+      "viewLabel": "View",
+      "items": [
+        {
+          "key": "doc1",
+          "category": "Company License",
+          "title": "Company Registration Certificate",
+          "description": "Official registration certificate proving Yatra Himalaya Adventure P. Ltd. is legally incorporated under Nepalese law.",
+          "details": "Issued by Government of Nepal"
+        },
+        {
+          "key": "doc2",
+          "category": "Tourism License",
+          "title": "Department of Tourism Accreditation",
+          "description": "License authorizing us to operate trekking, tour, and expedition services across Nepal, Bhutan, and Tibet.",
+          "details": "Department of Tourism, Nepal"
+        },
+        {
+          "key": "doc3",
+          "category": "Association Membership",
+          "title": "TAAN Membership Certificate",
+          "description": "Active membership with the Trekking Agencies' Association of Nepal, validating ethical practices and safety standards.",
+          "details": "TAAN Certified Operator"
+        },
+        {
+          "key": "doc4",
+          "category": "Insurance & Safety",
+          "title": "Insurance & Liability Coverage",
+          "description": "Comprehensive insurance coverage for guides, staff, and clients as per industry-leading safety requirements.",
+          "details": "Full liability & staff insurance"
+        },
+        {
+          "key": "doc5",
+          "category": "Quality Assurance",
+          "title": "International Partnerships",
+          "description": "Certificates from allied partners and organizations recognizing our excellence in guiding and expedition logistics.",
+          "details": "Global partner endorsements"
+        },
+        {
+          "key": "doc6",
+          "category": "Compliance & Certification",
+          "title": "Additional Legal Document",
+          "description": "Supplementary certified document supporting our compliance and operational credentials.",
+          "details": "Official certification"
+        }
+      ]
+    },
+    "cta": {
+      "badge": "Need Verification?",
+      "heading": "Request Certified Copies Anytime",
+      "description": "We happily share notarized or digital copies of any document for embassy filings, corporate compliance, or personal assurance.",
+      "primaryButton": "Request Documents",
+      "secondaryButton": "Contact Our Team"
+    }
+  },
+  "contactPage": {
+    "hero": {
+      "badge": "Get In Touch",
+      "heading": "Contact Us",
+      "description": "We'd love to hear from you. Send us a message and we'll respond as soon as possible."
+    },
+    "form": {
+      "title": "Send Us a Message",
+      "fields": {
+        "name": "First and last name",
+        "email": "E-mail",
+        "subject": "Subject",
+        "message": "Your message"
+      },
+      "placeholders": {
+        "name": "Enter your full name",
+        "email": "Enter your email address",
+        "subject": "Enter message subject",
+        "message": "Enter your message"
+      },
+      "submit": "Send Message",
+      "submitting": "Sending...",
+      "success": "Thank you! Your message has been sent.",
+      "errors": {
+        "nameRequired": "Name is required",
+        "emailRequired": "Email is required",
+        "emailInvalid": "Please enter a valid email",
+        "subjectRequired": "Subject is required",
+        "messageRequired": "Message is required",
+        "messageMinLength": "Message must be at least 10 characters",
+        "rateLimited": "You have sent several messages recently. Please try again later.",
+        "generic": "Something went wrong. Please try again or email us directly.",
+        "network": "Network error. Please check your connection and try again."
+      },
+      "sendAnother": "Send another message"
+    },
+    "info": {
+      "title": "Company Information",
+      "associate": "Associate",
+      "associateName": "Ram Bahadur GURUNG (Suke)",
+      "address": "Address",
+      "addressLine1": "PO Box 10696, Tarkeshwar-11 (Ananda Tole)",
+      "addressLine2": "Kathmandu, Nepal",
+      "phone": "Phone",
+      "phoneTel": "Tel",
+      "phoneMobile": "Mobile",
+      "email": "Email",
+      "hours": "Business Hours",
+      "hoursText": "Monday - Saturday: 9:00 AM - 6:00 PM"
+    },
+    "map": {
+      "title": "Find Us on Map"
+    }
+  },
+  "team": {
+    "hero": {
+      "badge": "Who We Are",
+      "heading": "Meet the People Behind Yatra Himalaya",
+      "description": "A dedicated Himalayan family of guides, managers, and visionaries who have spent decades crafting safe, premium expeditions for travelers from around the world."
+    },
+    "intro": {
+      "title": "Rooted in the Himalayas, Driven by Service",
+      "paragraphs": [
+        "Our leadership team blends authentic mountain heritage with modern expedition standards. From porter beginnings to managing complex logistics, each member has earned their expertise on the trails.",
+        "We combine cultural fluency, multilingual communication, and meticulous planning to deliver journeys where safety, comfort, and community impact all move together."
+      ],
+      "highlights": [
+        "Decades of on-trail leadership across Nepal, Bhutan & Tibet",
+        "French & English speaking managers with global client support",
+        "Community-first mindset supporting remote mountain villages",
+        "Premium logistics, transparent operations, and safety-first planning"
+      ]
+    },
+    "grid": {
+      "badge": "Leadership",
+      "title": "Our Core Team",
+      "description": "Experienced mountaineers and multilingual managers who take personal ownership of every itinerary.",
+      "altFallback": "Team member"
+    },
+    "members": [
+      {
+        "key": "ram",
+        "name": "Ram Bahadur Gurung",
+        "title": "Managing Director",
+        "bio": "Founder of Yatra Himalaya Adventure and a veteran trekking & mountaineering guide originating from Singla village, Gorkha. Ram has led expeditions since 2002 after starting as a porter-sherpa in 1995 and remains deeply committed to community uplift through the Himalaya Yatra association.",
+        "stats": {
+          "experience": "30+ years Himalayan experience",
+          "languages": "Speaks Nepali, English, French (working)",
+          "focus": "High-altitude guiding & expedition leadership",
+          "origin": "From Singla, Gorkha (2,400m)"
+        },
+        "imageAlt": "Portrait of Ram Bahadur Gurung"
+      },
+      {
+        "key": "prakash",
+        "name": "Prakash Gurung",
+        "title": "Logistics & Sales Lead",
+        "bio": "Oversees logistics, sales, and French-speaking departures. With two years of experience guiding francophone trekkers, Prakash ensures smooth operations from booking to summit.",
+        "stats": {
+          "experience": "5+ years trek logistics",
+          "languages": "Fluent in French & English",
+          "focus": "Route logistics & francophone departures",
+          "origin": "Kathmandu operations hub"
+        },
+        "imageAlt": "Portrait of Prakash Gurung"
+      },
+      {
+        "key": "sushil",
+        "name": "Sushil Gurung",
+        "title": "Administrative Manager",
+        "bio": "Administrative manager fluent in French and English, managing our bilingual travelers since March 2020 while overseeing client care and documentation.",
+        "stats": {
+          "experience": "Management & admin since 2020",
+          "languages": "Fluent in French & English",
+          "focus": "Management & administration",
+          "origin": "Based in Kathmandu"
+        },
+        "imageAlt": "Portrait of Sushil Gurung"
+      }
+    ],
+    "guides": {
+      "badge": "Professional Guides",
+      "title": "Our Expert Guides",
+      "altFallback": "Guide",
+      "members": [
+        {
+          "name": "Arjun Gurung",
+          "title": "Professional Guide"
+        },
+        {
+          "name": "Indra Gurung",
+          "title": "Professional Guide"
+        }
+      ]
+    },
+    "cta": {
+      "badge": "Plan With Our Experts",
+      "heading": "Ready to Build Your Himalayan Story?",
+      "description": "Speak directly with the leaders who will craft your itinerary, assign your guides, and ensure every detail feels personal.",
+      "primaryButton": "Talk to Our Team",
+      "secondaryButton": "WhatsApp Us"
+    }
+  },
+  "tour": {
+    "hero": {
+      "home": "Home",
+      "tours": "Tours",
+      "days": "Days",
+      "nights": "Nights",
+      "bookNow": "Book Now",
+      "whatsapp": "WhatsApp",
+      "price": "Price"
+    },
+    "types": {
+      "cultural": "Cultural Tour",
+      "wildlife": "Wildlife",
+      "trek": "Trek",
+      "helicopter": "Helicopter Tour",
+      "honeymoon": "Honeymoon Package",
+      "lodge": "Lodge/Hotel Package",
+      "package": "Tour Package",
+      "tour": "Cultural Tour",
+      "safari": "Wildlife Safari",
+      "expedition": "Expedition",
+      "other": "Other"
+    },
+    "filters": {
+      "allTours": "All Tours",
+      "allRegions": "All Regions",
+      "allTypes": "All Types",
+      "allDifficulties": "All Difficulties"
+    },
+    "quickFacts": {
+      "duration": "Duration",
+      "difficulty": "Difficulty"
+    },
+    "content": {
+      "overview": "Overview",
+      "highlights": "Highlights",
+      "itinerary": "Itinerary",
+      "photoGallery": "Photo Gallery",
+      "exploreImages": "Explore {count} stunning {word} from this tour",
+      "image": "image",
+      "images": "images",
+      "included": "Included",
+      "excluded": "Not Included",
+      "day": "Day",
+      "days": "days",
+      "activities": "Activities",
+      "accommodation": "Accommodation"
+    },
+    "sidebar": {
+      "bookThisTour": "Book This Tour",
+      "startAdventure": "Start your adventure today",
+      "price": "Price",
+      "perPerson": "/person",
+      "perGroup": "/group",
+      "perPackage": "/package",
+      "duration": "Duration",
+      "days": "days",
+      "groupSize": "Group Size",
+      "people": "People",
+      "difficulty": "Difficulty",
+      "whatsappInquiry": "WhatsApp Inquiry",
+      "secureBooking": "Secure Booking",
+      "tourFacts": "Tour Facts",
+      "trustIndicators": {
+        "expertGuides": "Expert Guides"
+      }
+    },
+    "related": {
+      "relatedTours": "Related Tours",
+      "youMightAlsoLike": "You Might Also Like",
+      "discoverMore": "Discover more amazing tours and packages"
+    }
+  },
+  "travelInfo": {
+    "meta": {
+      "listTitle": "Travel Information & Guides",
+      "listDescription": "Visa guides, trekking permits, health advice, packing lists and practical tips for your Himalayan journey."
+    },
+    "list": {
+      "title": "Travel Information & Guides",
+      "subtitle": "Visas, permits, health, packing and everything else you need to plan your Himalayan trip with confidence.",
+      "filter": "Browse by topic",
+      "all": "All guides",
+      "guide": "guide",
+      "guides": "guides",
+      "emptyTitle": "No guides here yet",
+      "emptyText": "Travel guides will appear here as soon as they are published.",
+      "featured": "Featured",
+      "read": "Read guide",
+      "sections": "sections",
+      "home": "Home",
+      "clear": "Show all guides",
+      "showing": "Showing",
+      "ctaTitle": "Can't find what you're looking for?",
+      "ctaText": "Our Kathmandu team answers visa, permit and packing questions personally.",
+      "ctaButton": "Ask our team"
+    },
+    "detail": {
+      "home": "Home",
+      "travelInfo": "Travel Info",
+      "summary": "At a glance",
+      "onThisPage": "On this page",
+      "keyPoints": "Key points",
+      "practicalInfo": "Practical information",
+      "importantNotes": "Important notes",
+      "requirements": "Requirements",
+      "documents": "Documents to bring",
+      "costs": "Costs",
+      "usefulLinks": "Useful links",
+      "appliesTo": "Applies to",
+      "faqs": "Frequently asked questions",
+      "relatedGuides": "Related guides",
+      "needHelp": "Need help?",
+      "needHelpText": "Our team can answer questions about this guide and help plan your trip.",
+      "contactUs": "Contact us",
+      "category": "Category",
+      "lastUpdated": "Last updated",
+      "gallery": "Photos",
+      "introduction": "Overview"
+    },
+    "categories": {
+      "visa": "Visa",
+      "permits": "Permits",
+      "health": "Health",
+      "safety": "Safety",
+      "weather": "Weather",
+      "packing": "Packing",
+      "currency": "Currency & money",
+      "communication": "Communication",
+      "transportation": "Transportation",
+      "accommodation": "Accommodation",
+      "food": "Food & drink",
+      "culture": "Culture",
+      "etiquette": "Etiquette",
+      "emergency": "Emergency",
+      "insurance": "Insurance",
+      "equipment": "Equipment",
+      "guides": "Guides & porters",
+      "general": "General"
+    }
+  },
+  "blog": {
+    "meta": {
+      "listTitle": "Nepal Trekking Blog: Guides and Tips",
+      "listDescription": "Practical trekking guides, packing lists, permit advice and travel stories from the Yatra Himalaya team in Kathmandu."
+    },
+    "list": {
+      "title": "Travel Blog",
+      "subtitle": "Practical trekking guides, packing lists and stories from our team in Kathmandu.",
+      "filter": "Browse by topic",
+      "all": "All posts",
+      "featured": "Featured",
+      "readMore": "Read article",
+      "emptyTitle": "No posts here yet",
+      "emptyText": "New articles will appear here as soon as they are published.",
+      "clear": "Show all posts",
+      "minRead": "{minutes} min read",
+      "showing": "Showing {from}–{to} of {total}",
+      "prev": "Previous",
+      "next": "Next",
+      "latest": "Latest articles",
+      "ctaTitle": "Planning a trek?",
+      "ctaText": "Tell us your dates and fitness level and we will suggest the right route, permits and gear.",
+      "ctaButton": "Talk to our team",
+      "post": "post",
+      "posts": "posts"
+    },
+    "detail": {
+      "home": "Home",
+      "blog": "Blog",
+      "onThisPage": "In this article",
+      "by": "By",
+      "published": "Published",
+      "updated": "Updated",
+      "minRead": "{minutes} min read",
+      "faqs": "Frequently asked questions",
+      "relatedTreks": "Treks mentioned in this article",
+      "relatedPlaces": "Places",
+      "relatedPosts": "Keep reading",
+      "share": "Share",
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied",
+      "needHelp": "Ready to trek?",
+      "needHelpText": "Our Kathmandu team plans routes, permits and gear for you.",
+      "contactUs": "Plan my trek",
+      "defaultAuthor": "Yatra Himalaya team",
+      "viewTrek": "View trek",
+      "days": "days",
+      "tags": "Topics",
+      "allPosts": "All articles"
+    },
+    "categories": {
+      "trekking-guides": "Trekking guides",
+      "destination-guides": "Destination guides",
+      "travel-tips": "Travel tips",
+      "planning": "Trip planning",
+      "gear": "Gear & packing",
+      "safety": "Health & safety",
+      "culture": "Culture & heritage",
+      "food": "Food & cuisine",
+      "wildlife": "Wildlife & nature",
+      "photography": "Photography",
+      "stories": "Travel stories"
+    }
+  }
+}

@@ -1,0 +1,159 @@
+# Production stack (VPS). Does not publish Postgres/API/Next ports — only Caddy :80/:443.
+#
+#   bash scripts/setup-env.sh        # creates .env.prod from example if missing
+#   # edit .env.prod — set POSTGRES_PASSWORD, JWT_SECRET, SITE_ADDRESS, GROQ_API_KEY
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod exec backend node prisma/seed.js
+#
+# Best practice: prod containers load ONLY .env.prod (never backend/.env from local dev).
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tourism
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}
+      POSTGRES_DB: tourism
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tourism -d tourism"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env.prod
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://tourism:${POSTGRES_PASSWORD}@db:5432/tourism?schema=public
+      UPLOAD_DIR: /data/uploads
+      PUBLIC_UPLOAD_URL: ${PUBLIC_UPLOAD_URL:?set PUBLIC_UPLOAD_URL}
+      CORS_ORIGINS: ${CORS_ORIGINS:?set CORS_ORIGINS}
+      PORT: 4000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env.prod}
+      CHATBOT_VECTOR_DIR: /data/vectorstore
+      CHATBOT_VECTOR_BACKEND: pgvector
+      TRANSFORMERS_CACHE: /root/.cache/transformers
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+      GROQ_FALLBACK_MODEL: ${GROQ_FALLBACK_MODEL:-openai/gpt-oss-20b}
+      CHATBOT_MODE: ${CHATBOT_MODE:-rag}
+    volumes:
+      - uploads:/data/uploads
+      - vectorstore:/data/vectorstore
+      - transformers_cache:/root/.cache
+    networks:
+      - internal
+      - edge
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/healthz').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?set NEXT_PUBLIC_API_URL}
+        NEXT_PUBLIC_UPLOAD_URL: ${PUBLIC_UPLOAD_URL}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?set NEXT_PUBLIC_SITE_URL}
+        API_URL: http://backend:4000/api
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+      NEXT_PUBLIC_UPLOAD_URL: ${PUBLIC_UPLOAD_URL}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+      API_URL: http://backend:4000/api
+      # Same secret as the backend: the admin pages check the login token with it
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env.prod}
+    networks:
+      - internal
+      - edge
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - frontend
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    volumes:
+      - ./docker/Caddyfile.prod:/etc/caddy/Caddyfile:ro
+      - uploads:/srv/uploads:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edge
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://tourism:${POSTGRES_PASSWORD}@db:5432/tourism
+      BACKUP_DIR: /backups
+      UPLOADS_DIR: /data/uploads
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+    volumes:
+      - uploads:/data/uploads:ro
+      - ./backups:/backups
+      - ./docker/backup-entrypoint.sh:/backup-entrypoint.sh:ro
+    entrypoint: ["/bin/sh", "/backup-entrypoint.sh"]
+    networks:
+      - internal
+
+networks:
+  internal:
+  edge:
+
+volumes:
+  pgdata:
+  uploads:
+  vectorstore:
+  transformers_cache:
+  caddy_data:
+  caddy_config:

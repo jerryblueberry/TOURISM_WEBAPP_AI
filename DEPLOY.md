@@ -1,0 +1,208 @@
+# Production deploy guide (Docker)
+
+Single-company stack: **Postgres + Express API + Next.js + Caddy + automated backups**.
+
+| Service | Role | Persistence |
+|---------|------|-------------|
+| `db` | PostgreSQL 16 | volume `pgdata` |
+| `backend` | Express + Prisma + local uploads | volume `uploads` → `/data/uploads` |
+| `frontend` | Next.js | built image (stateless) |
+| `caddy` | reverse proxy / TLS | `caddy_data` |
+| `backup` | daily `pg_dump` + uploads tarball | host `./backups` |
+
+---
+
+## Local Docker (full stack)
+
+```bash
+cp -n backend/.env.example backend/.env
+docker compose up -d --build
+# db healthy → backend :4000/healthz → frontend :3000
+# optional Caddy on :80:
+docker compose --profile proxy up -d
+
+docker compose exec backend node prisma/seed.js
+docker compose exec backend node scripts/seed-demo-content.js
+```
+
+`docker compose config` should validate. Caddy is opt-in via `--profile proxy` so local runs do not need ports 80/443.
+
+## Local (no Docker for app, Docker optional for DB)
+
+`pnpm` is not required globally — use Corepack or `npx`:
+
+```bash
+# enable pnpm once (Node 20+)
+corepack enable && corepack prepare pnpm@9.15.9 --activate
+
+# OR always:
+npx pnpm@9 install
+```
+
+Seed demo content (images + regions/treks):
+
+```bash
+# from repo root
+node backend/scripts/generate-seed-images.js
+node backend/scripts/seed-demo-content.js
+# or:
+npx pnpm@9 db:seed-demo
+```
+
+Dev loop:
+
+```bash
+docker compose up -d db          # Postgres only
+npx pnpm@9 db:push && npx pnpm@9 db:seed && npx pnpm@9 db:seed-demo
+# enable pgvector indexes (once per DB):
+psql "$DATABASE_URL" -f backend/prisma/sql/chatbot_pgvector.sql
+npx pnpm@9 --filter @tourism/backend chatbot:ingest
+npx pnpm@9 dev
+# smoke: curl localhost:4000/api/chatbot/status
+```
+
+Chatbot order of operations: **migrate/push → SQL pgvector indexes → seed → chatbot:ingest → smoke ask**. See [CHATBOT_MASTER_PLAN.md](./CHATBOT_MASTER_PLAN.md) and [learn/04-runbook.md](./learn/04-runbook.md).
+
+
+---
+
+## VPS first deploy
+
+1. Install Docker Engine + Compose plugin on the VPS.
+2. Clone the repo; configure secrets:
+
+```bash
+cp backend/.env.example backend/.env
+# set JWT_SECRET, GROQ_API_KEY (optional), etc.
+
+cp .env.prod.example .env.prod
+# set POSTGRES_PASSWORD, PUBLIC_UPLOAD_URL, CORS_ORIGINS, NEXT_PUBLIC_*
+```
+
+3. Point DNS at the VPS; open ports **80/443** only.
+4. Start production stack:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+```
+
+5. Seed company + demo (first time only):
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod exec backend node prisma/seed.js
+docker compose -f docker-compose.prod.yml --env-file .env.prod exec backend node scripts/seed-demo-content.js
+docker compose -f docker-compose.prod.yml --env-file .env.prod exec backend node scripts/ingest-chatbot.js
+```
+
+Seed JPEGs under `data/uploads/seed/` are copied into the `uploads` volume on backend boot (never overwrites existing files).
+
+6. Caddy terminates TLS and routes:
+
+- site → `frontend:3000`
+- `/api/*` → `backend:4000`
+- `/uploads/*` → served by Caddy straight from the `uploads` volume (read-only mount, 1-year immutable cache)
+
+---
+
+## Updates (data-safe)
+
+```bash
+git pull
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+```
+
+Volumes `pgdata` and `uploads` are **not** wiped by rebuilds.
+
+---
+
+## Backups (automated)
+
+### Production (Compose sidecar)
+
+`docker-compose.prod.yml` runs `backup` every 24h (configurable via `BACKUP_INTERVAL_SECONDS`).
+
+Artifacts land on the host in `./backups/`:
+
+- `db-YYYY-MM-DD-HHMM.dump` — Postgres custom format
+- `uploads-YYYY-MM-DD-HHMM.tgz` — media volume
+
+Retention: `BACKUP_RETENTION_DAYS` (default 14).
+
+### Dev / one-shot
+
+```bash
+# host script
+export DATABASE_URL="postgresql://tourism:tourism@localhost:5432/tourism"
+./scripts/backup.sh
+
+# or Compose profile
+docker compose --profile backup run --rm backup
+```
+
+Optional GPG: set `BACKUP_GPG_RECIPIENT`. Off-site: sync `./backups` to S3/B2. Details: [docs/OPS_BACKUPS.md](./docs/OPS_BACKUPS.md).
+
+### Restore (staging first)
+
+```bash
+pg_restore -d "$DATABASE_URL" --clean --if-exists backups/db-....dump
+tar -xzf backups/uploads-....tgz -C /path/to/restore
+```
+
+---
+
+## Uploads (images and PDFs)
+
+Every admin upload goes through one pipeline (`backend/src/modules/media`): the file type is checked by its
+bytes, the image is compressed to WebP (quality 82, longest edge 2560px, EXIF/GPS removed) and written to
+`/data/uploads`. Typical camera photos end up 60-80% smaller with no visible loss. PDFs (trek documents) are
+stored untouched, limit 20 MB. The URL returned by the upload is final, so no background job changes it later.
+
+**Folder layout** (one place decides it: `mediaPaths.js`):
+
+```
+uploads/
+  countries/nepal/<uuid>.webp
+  regions/<slug>/<uuid>.webp
+  tours/<slug>/<uuid>.webp        tours/<slug>/seo/<uuid>.webp
+  treks/<slug>/<uuid>.webp        treks/<slug>/gallery/…   treks/<slug>/itinerary/…
+  travel-info/<slug>/…
+  documents/treks/<uuid>.pdf
+  <scope>/<yyyy-mm>/<uuid>.webp   (used when the entity has no slug yet)
+  seed/                           (demo images, never touched by cleanup)
+```
+
+Each trek, tour or country keeps its files in its own folder, so moving storage or removing a deleted item's
+files is a folder operation. The database table `MediaAsset` records every file with its `folder`.
+
+**Maintenance** (dry run by default, add `--apply` to change anything):
+
+```bash
+EXEC="docker compose -f docker-compose.prod.yml --env-file .env.prod exec backend node scripts/media-maintenance.js"
+$EXEC report                      # size per folder, files without a DB row, rows without a file
+$EXEC orphans --days=14           # uploads that nothing on the site points to any more
+$EXEC orphans --days=14 --strays --apply   # delete them (and stray files with no DB row)
+$EXEC optimize --apply            # re-compress older JPEG/WebP uploads in place (URLs unchanged)
+```
+
+Run `orphans` (dry run first) every few months. The nightly `backup` container already archives the volume.
+
+---
+
+## Volumes cheat sheet
+
+| Volume / path | Purpose |
+|---------------|---------|
+| `pgdata` | Database |
+| `uploads` | User + seed media (`/data/uploads`) |
+| `./backups` | Host-mounted dump archive |
+| `data/uploads/seed/` | Committed placeholder images for demo |
+
+---
+
+## Checklist before going live
+
+- [ ] Strong `JWT_SECRET` and `POSTGRES_PASSWORD`
+- [ ] `PUBLIC_UPLOAD_URL` / `CORS_ORIGINS` use HTTPS domain
+- [ ] DB port not published (prod compose)
+- [ ] Backup sidecar healthy; off-site sync configured
+- [ ] Monthly restore drill recorded (RTO ≤ 4h)

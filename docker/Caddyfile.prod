@@ -1,0 +1,27 @@
+(security_headers) {
+  header {
+    X-Content-Type-Options nosniff
+  }
+}
+
+# Production: set SITE_ADDRESS in .env.prod (e.g. yatrahimalaya.com)
+{$SITE_ADDRESS:localhost} {
+  import security_headers
+  encode gzip
+  # Uploads are served straight from the volume (no Node in the path). File names are UUIDs that never
+  # change, so browsers and CDNs may cache them for a year.
+  @uploads path /uploads/*
+  handle @uploads {
+    root * /srv
+    header Cache-Control "public, max-age=31536000, immutable"
+    header X-Content-Type-Options nosniff
+    file_server
+  }
+  @api path /api/*
+  handle @api {
+    reverse_proxy backend:4000
+  }
+  handle {
+    reverse_proxy frontend:3000
+  }
+}

@@ -1,0 +1,41 @@
+# Keeps Docker builds small and local settings out of the images.
+# Used by docker/Dockerfile.frontend and docker/Dockerfile.backend (both build from this folder).
+
+# Installed and built inside the image; copies from this computer are for another system
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/*.tsbuildinfo
+
+# Secrets and local settings: containers get theirs from docker compose
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+
+# Local data. The images only need the seed photos
+data/*
+!data/uploads
+data/uploads/*
+!data/uploads/seed
+backend/data
+backups
+media-originals
+
+# Not needed to run the site
+.git
+.github
+.vscode
+.idea
+.impeccable
+**/.playwright-mcp
+**/.DS_Store
+**/*.log
+**/*.test.js
+frontend/e2e
+apps
+docs
+eval
+learn
+*.md

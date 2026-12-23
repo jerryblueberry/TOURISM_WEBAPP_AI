@@ -1,0 +1,10 @@
+-- DEPRECATED — do not run.
+--
+-- This file previously defined multi-tenant RLS on a "tenantId" column.
+-- Yatra Himalaya is a single-company app; content tables no longer have tenantId.
+-- Applying the old policies will fail against the current Prisma schema.
+--
+-- For production isolation, prefer:
+--   - network controls (Compose internal network / Caddy only on 80/443)
+--   - least-privilege DB role for the app (SELECT/INSERT/UPDATE/DELETE, no DDL)
+--   - backups + restore drills (see docs/OPS_BACKUPS.md)

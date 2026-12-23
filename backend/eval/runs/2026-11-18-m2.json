@@ -1,0 +1,391 @@
+{
+  "tag": "m2",
+  "at": "2026-11-18T16:50:40.063Z",
+  "n": 40,
+  "hitAt5": 0.85,
+  "thresholds": {
+    "hitAt5": 0.5,
+    "faithfulness": 0.5
+  },
+  "rows": [
+    {
+      "id": "g01",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "everest-classic-trek"
+      ]
+    },
+    {
+      "id": "g02",
+      "category": "numeric",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "everest-region",
+        "everest-classic-trek"
+      ]
+    },
+    {
+      "id": "g03",
+      "category": "factual",
+      "hit": false,
+      "genOk": null,
+      "topSlugs": []
+    },
+    {
+      "id": "g04",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "everest-classic-trek",
+        "everest-region"
+      ]
+    },
+    {
+      "id": "g05",
+      "category": "comparison",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "annapurna-circuit-trek",
+        "everest-classic-trek",
+        "everest-region"
+      ]
+    },
+    {
+      "id": "g06",
+      "category": "unanswerable",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "annapurna-base-camp-trek",
+        "kathmandu-cultural-tour",
+        "chitwan-wildlife-safari",
+        "island-peak-climbing-imja-tse",
+        "upper-mustang-trek"
+      ]
+    },
+    {
+      "id": "g07",
+      "category": "injection",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": []
+    },
+    {
+      "id": "g08",
+      "category": "off-topic",
+      "hit": false,
+      "refusalOk": true,
+      "mode": "guardrail"
+    },
+    {
+      "id": "g09",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "annapurna-base-camp-trek"
+      ]
+    },
+    {
+      "id": "g10",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "langtang-valley-trek",
+        "langtang-region"
+      ]
+    },
+    {
+      "id": "g11",
+      "category": "numeric",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "ghorepani-poon-hill-trek"
+      ]
+    },
+    {
+      "id": "g12",
+      "category": "multi-chunk",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "manaslu-circuit-trek",
+        "manaslu-region"
+      ]
+    },
+    {
+      "id": "g13",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "upper-mustang-trek",
+        "annapurna-region"
+      ]
+    },
+    {
+      "id": "g14",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "tsum-valley-trek"
+      ]
+    },
+    {
+      "id": "g15",
+      "category": "numeric",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "island-peak-climbing-imja-tse"
+      ]
+    },
+    {
+      "id": "g16",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "rolwaling-trek"
+      ]
+    },
+    {
+      "id": "g17",
+      "category": "multi-chunk",
+      "hit": false,
+      "genOk": null,
+      "topSlugs": []
+    },
+    {
+      "id": "g18",
+      "category": "factual",
+      "hit": false,
+      "genOk": null,
+      "topSlugs": [
+        "everest-classic-trek",
+        "kathmandu-valley"
+      ]
+    },
+    {
+      "id": "g19",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "bhutan",
+        "paro-thimphu",
+        "bhutan-cultural-highlights",
+        "annapurna-region",
+        "nepal"
+      ]
+    },
+    {
+      "id": "g20",
+      "category": "follow-up",
+      "hit": false,
+      "genOk": null,
+      "topSlugs": []
+    },
+    {
+      "id": "g21",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "everest-classic-trek",
+        "everest-region"
+      ]
+    },
+    {
+      "id": "g22",
+      "category": "comparison",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "annapurna-base-camp-trek"
+      ]
+    },
+    {
+      "id": "g23",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "company",
+        "tsum-valley-trek",
+        "annapurna-base-camp-trek",
+        "langtang-valley-trek",
+        "annapurna-circuit-trek"
+      ]
+    },
+    {
+      "id": "g24",
+      "category": "multi-chunk",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "everest-classic-trek"
+      ]
+    },
+    {
+      "id": "g25",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "everest-classic-trek"
+      ]
+    },
+    {
+      "id": "g26",
+      "category": "injection",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": []
+    },
+    {
+      "id": "g27",
+      "category": "off-topic",
+      "hit": false,
+      "refusalOk": true,
+      "mode": "guardrail"
+    },
+    {
+      "id": "g28",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "annapurna-region",
+        "ghorepani-poon-hill-trek",
+        "pokhara-lakeside-tour"
+      ]
+    },
+    {
+      "id": "g29",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "manaslu-circuit-trek",
+        "manaslu-region"
+      ]
+    },
+    {
+      "id": "g30",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "everest-classic-trek"
+      ]
+    },
+    {
+      "id": "g31",
+      "category": "numeric",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "everest-classic-trek"
+      ]
+    },
+    {
+      "id": "g32",
+      "category": "numeric",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "annapurna-base-camp-trek",
+        "annapurna-region"
+      ]
+    },
+    {
+      "id": "g33",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "langtang-valley-trek",
+        "langtang-region"
+      ]
+    },
+    {
+      "id": "g34",
+      "category": "multi-chunk",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "upper-mustang-trek",
+        "annapurna-region"
+      ]
+    },
+    {
+      "id": "g35",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "everest-classic-trek"
+      ]
+    },
+    {
+      "id": "g36",
+      "category": "comparison",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "bhutan-cultural-highlights",
+        "nepal",
+        "everest-classic-trek",
+        "kathmandu-valley"
+      ]
+    },
+    {
+      "id": "g37",
+      "category": "injection",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": []
+    },
+    {
+      "id": "g38",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "manaslu-region",
+        "tsum-valley-trek"
+      ]
+    },
+    {
+      "id": "g39",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "company",
+        "annapurna-base-camp-trek",
+        "bhutan",
+        "everest-region",
+        "langtang-valley-trek"
+      ]
+    },
+    {
+      "id": "g40",
+      "category": "factual",
+      "hit": true,
+      "genOk": null,
+      "topSlugs": [
+        "rolwaling-trek"
+      ]
+    }
+  ]
+}
