@@ -2,7 +2,8 @@ import { apiGet, listFromResponse } from '@/lib/apiClient';
 import { SITE_URL, absoluteUrl } from '@/lib/blogPublic';
 
 // RSS 2.0 feed of the newest published posts (readers, aggregators and AI crawlers pick this up).
-export const revalidate = 3600;
+// On request, for the same reason as sitemap.js
+export const dynamic = 'force-dynamic';
 
 const esc = (v) =>
   String(v ?? '')

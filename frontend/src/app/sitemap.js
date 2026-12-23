@@ -8,6 +8,9 @@ import { apiGet, listFromResponse } from '@/lib/apiClient';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.yatrahimalaya.com';
 
+// Built on request: images are built without a database, so a pre-built copy would miss pages after each release
+export const dynamic = 'force-dynamic';
+
 export default async function sitemap() {
   try {
     await connectDB();

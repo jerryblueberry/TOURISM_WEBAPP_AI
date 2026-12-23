@@ -2,7 +2,8 @@ import { apiGet, listFromResponse, withMongoId } from '@/lib/apiClient';
 
 // Machine-readable site summary for AI assistants and LLM crawlers (https://llmstxt.org).
 // Built from the live database so it never drifts from the public pages.
-export const revalidate = 3600;
+// On request, for the same reason as sitemap.js
+export const dynamic = 'force-dynamic';
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.yatrahimalaya.com').replace(/\/$/, '');
 
