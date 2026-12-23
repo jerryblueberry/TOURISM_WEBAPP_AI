@@ -7,7 +7,7 @@ import { analyzeSeo, autoSeo, clip, effectiveSeo, SEO_LIMITS } from '@tourism/sh
 import { csrfHeadersAsync } from '@/lib/csrf';
 import { describeApiError } from '@/hooks/useEntityGallery';
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://yatrahimalaya.com').replace(/^https?:\/\//, '').replace(/\/$/, '');
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.yatrahimalaya.com').replace(/^https?:\/\//, '').replace(/\/$/, '');
 
 const TONE = {
   good: { icon: CheckCircle2, cls: 'text-[color:var(--admin-success)]' },

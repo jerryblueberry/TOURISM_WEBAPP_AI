@@ -538,14 +538,14 @@ export default async function TreksPage({ params, searchParams }) {
             "@type": "ItemList",
             "name": `${country.name} Trekking Adventures`,
             "description": `Complete list of trekking adventures in ${country.name}`,
-            "url": `https://yatrahimalaya.com/${country.slug}/treks`,
+            "url": `https://www.yatrahimalaya.com/${country.slug}/treks`,
             "numberOfItems": treks.length,
             "itemListElement": treks.map((trek, index) => ({
               "@type": "ListItem",
               "position": index + 1,
               "name": trek.title,
               "description": trek.description,
-              "url": `https://yatrahimalaya.com/${country.slug}/${trek.region}/${trek.slug}`,
+              "url": `https://www.yatrahimalaya.com/${country.slug}/${trek.region}/${trek.slug}`,
               "image": trek.featuredImage,
               "offers": trek.pricing?.priceFrom ? {
                 "@type": "Offer",

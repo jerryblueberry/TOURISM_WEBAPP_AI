@@ -111,7 +111,7 @@ export default function TourPageClient({
       "provider": {
         "@type": "TravelAgency",
         "name": "Yatra Himalaya",
-        "url": "https://yatrahimalaya.com"
+        "url": "https://www.yatrahimalaya.com"
       },
       "location": {
         "@type": "Place",

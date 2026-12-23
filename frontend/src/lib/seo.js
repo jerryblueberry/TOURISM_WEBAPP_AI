@@ -3,7 +3,7 @@
  * Optimized for ranking #1 for trekking company in Nepal
  */
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://yatrahimalaya.com';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.yatrahimalaya.com';
 const SITE_NAME = 'Yatra Himalaya';
 const DEFAULT_IMAGE = 'https://res.cloudinary.com/dgsphdhns/image/upload/w_1200,h_630,c_fill,q_auto,f_auto/v1762009430/u6k2kpz73rub2jknqgwn.jpg';
 

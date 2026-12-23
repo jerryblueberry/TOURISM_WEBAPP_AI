@@ -66,52 +66,38 @@ Chatbot order of operations: **migrate/push → SQL pgvector indexes → seed �
 
 ---
 
-## VPS first deploy
+## Production releases
 
-1. Install Docker Engine + Compose plugin on the VPS.
-2. Clone the repo; configure secrets:
+Push to `main` → GitHub runs the tests and builds both images → **approve** in GitHub (Actions → the run →
+*Review deployments*) → the VPS downloads the images and switches over. The VPS never builds anything.
 
-```bash
-cp backend/.env.example backend/.env
-# set JWT_SECRET, GROQ_API_KEY (optional), etc.
+`docker/deploy.sh` backs up the database first and returns to the previous version if the new one is not healthy.
 
-cp .env.prod.example .env.prod
-# set POSTGRES_PASSWORD, PUBLIC_UPLOAD_URL, CORS_ORIGINS, NEXT_PUBLIC_*
-```
+| On the VPS | |
+|---|---|
+| Folder | `~/apps/yatrahimalaya` |
+| Settings and passwords | `.env.prod` (chmod 600, never in git; names in `.env.prod.example`) |
+| Running / previous version | `.current-tag` / `.previous-tag` |
+| Backups | `backups/` (daily, plus one before each deploy) |
 
-3. Point DNS at the VPS; open ports **80/443** only.
-4. Start production stack:
-
-```bash
-docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
-```
-
-5. Seed company + demo (first time only):
+GitHub → Settings → Environments → `production` holds `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`.
 
 ```bash
-docker compose -f docker-compose.prod.yml --env-file .env.prod exec backend node prisma/seed.js
-docker compose -f docker-compose.prod.yml --env-file .env.prod exec backend node scripts/seed-demo-content.js
-docker compose -f docker-compose.prod.yml --env-file .env.prod exec backend node scripts/ingest-chatbot.js
+cd ~/apps/yatrahimalaya
+alias dc='IMAGE_TAG=$(cat .current-tag) docker compose -f docker-compose.prod.yml --env-file .env.prod'
+
+dc ps                                            # status
+dc logs -f --tail 100 backend                    # or frontend, caddy, db
+dc up -d --no-build                              # apply a changed .env.prod
+docker/deploy.sh "$(cat .previous-tag)"          # go back one version (code only, not the database)
+dc exec backend node scripts/ingest-chatbot.js   # rebuild the chatbot's knowledge
 ```
 
-Seed JPEGs under `data/uploads/seed/` are copied into the `uploads` volume on backend boot (never overwrites existing files).
+Values starting with `NEXT_PUBLIC_` are fixed when the image is built: change them in
+`.github/workflows/ci.yml`, not in `.env.prod`.
 
-6. Caddy terminates TLS and routes:
-
-- site → `frontend:3000`
-- `/api/*` → `backend:4000`
-- `/uploads/*` → served by Caddy straight from the `uploads` volume (read-only mount, 1-year immutable cache)
-
----
-
-## Updates (data-safe)
-
-```bash
-git pull
-docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
-```
-
-Volumes `pgdata` and `uploads` are **not** wiped by rebuilds.
+Caddy gets and renews the HTTPS certificates. It sends `/api/*` to the backend, serves `/uploads/*` from the
+`uploads` volume, sends the rest to the frontend, and redirects `yatrahimalaya.com` to `www`.
 
 ---
 

@@ -176,7 +176,7 @@ export default async function StylePage({ params, searchParams }) {
       '@type': 'TravelAction',
       name: translatedStyle.name,
       description: translatedStyle.description || translatedStyle.tagline || '',
-      url: `https://yatrahimalaya.com${styleUrl}`,
+      url: `https://www.yatrahimalaya.com${styleUrl}`,
       ...(translatedStyle.hero?.image?.url && {
         image: translatedStyle.hero.image.url,
       }),

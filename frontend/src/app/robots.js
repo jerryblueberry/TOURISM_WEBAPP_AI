@@ -1,4 +1,4 @@
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://yatrahimalaya.com';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.yatrahimalaya.com';
 const NOINDEX =
   process.env.NEXT_PUBLIC_NOINDEX === 'true' || process.env.VERCEL_ENV === 'preview';
 

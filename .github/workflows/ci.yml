@@ -1,4 +1,4 @@
-name: CI
+name: Test, build and deploy
 
 on:
   push:
@@ -9,9 +9,9 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+env:
+  IMAGE: ghcr.io/jerryblueberry/tourism_webapp_ai
+  SITE: https://www.yatrahimalaya.com
 
 jobs:
   test:
@@ -55,10 +55,13 @@ jobs:
       - name: Check structured data
         run: node scripts/validate-jsonld.js
 
-  docker:
-    name: Docker build (${{ matrix.app }})
+  build:
+    name: Build ${{ matrix.app }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -66,15 +69,65 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v6
         with:
           context: .
           file: docker/Dockerfile.${{ matrix.app }}
-          push: false
+          push: ${{ github.ref == 'refs/heads/main' }}
+          tags: ${{ env.IMAGE }}-${{ matrix.app }}:sha-${{ github.sha }}
           build-args: |
-            NEXT_PUBLIC_API_URL=http://localhost:4000/api
-            NEXT_PUBLIC_UPLOAD_URL=http://localhost:4000/uploads
-            NEXT_PUBLIC_SITE_URL=http://localhost:3000
+            NEXT_PUBLIC_API_URL=${{ env.SITE }}/api
+            NEXT_PUBLIC_UPLOAD_URL=${{ env.SITE }}/uploads
+            NEXT_PUBLIC_SITE_URL=${{ env.SITE }}
             API_URL=http://backend:4000/api
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+
+  deploy:
+    name: Deploy to the VPS
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Waits for approval (Settings > Environments > production)
+    environment:
+      name: production
+      url: https://www.yatrahimalaya.com
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    env:
+      TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+      TAG: sha-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Connect
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$KEY" > ~/.ssh/id_ed25519; printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts)
+      - name: Send the deployment files
+        run: tar cz docker-compose.prod.yml docker | ssh "$TARGET" 'mkdir -p ~/apps/yatrahimalaya && tar xz -C ~/apps/yatrahimalaya'
+      - name: Deploy
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$REGISTRY_TOKEN" | ssh "$TARGET" "docker login ghcr.io -u '${{ github.actor }}' --password-stdin" 
+          trap 'ssh "$TARGET" "docker logout ghcr.io" || true' EXIT
+          ssh "$TARGET" "bash ~/apps/yatrahimalaya/docker/deploy.sh '$TAG'"
+      - name: Check the public site
+        run: |
+          for path in / /nepal /treks /api/health /admin/login; do
+            curl -fsS --retry 10 --retry-delay 6 --retry-all-errors -o /dev/null -w "$path %{http_code} %{time_total}s\n" "$SITE$path"
+          done

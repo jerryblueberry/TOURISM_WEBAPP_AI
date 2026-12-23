@@ -28,6 +28,12 @@ const nextConfig = {
                 pathname: '/**',
             },
             {
+                protocol: 'https',
+                hostname: 'www.yatrahimalaya.com',
+                port: '',
+                pathname: '/uploads/**',
+            },
+            {
                 protocol: 'http',
                 hostname: 'localhost',
                 port: '4000',

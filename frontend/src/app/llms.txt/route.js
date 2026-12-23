@@ -4,7 +4,7 @@ import { apiGet, listFromResponse, withMongoId } from '@/lib/apiClient';
 // Built from the live database so it never drifts from the public pages.
 export const revalidate = 3600;
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://yatrahimalaya.com').replace(/\/$/, '');
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.yatrahimalaya.com').replace(/\/$/, '');
 
 const clean = (text, max = 180) => {
   const t = String(text || '').replace(/\s+/g, ' ').trim();

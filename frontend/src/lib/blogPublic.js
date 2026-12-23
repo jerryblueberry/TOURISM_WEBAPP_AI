@@ -1,6 +1,6 @@
 /** Small helpers shared by the public blog pages. */
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://yatrahimalaya.com').replace(/\/$/, '');
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.yatrahimalaya.com').replace(/\/$/, '');
 
 export const blogPath = (slug) => `/blog/${slug}`;
 

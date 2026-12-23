@@ -726,14 +726,14 @@ export default async function ToursPage({ params, searchParams }) {
             "@type": "ItemList",
             "name": `${country.name} Tours & Packages`,
             "description": `Complete list of tours and travel packages in ${country.name}`,
-            "url": `https://yatrahimalaya.com/${country.slug}/tours`,
+            "url": `https://www.yatrahimalaya.com/${country.slug}/tours`,
             "numberOfItems": tours.length,
             "itemListElement": tours.map((tour, index) => ({
               "@type": "ListItem",
               "position": index + 1,
               "name": tour.title,
               "description": tour.description,
-              "url": `https://yatrahimalaya.com/tours/${tour.slug}`,
+              "url": `https://www.yatrahimalaya.com/tours/${tour.slug}`,
               "image": tour.images?.[0]?.url || tour.heroImage?.url,
               "offers": tour.price?.amount ? {
                 "@type": "Offer",

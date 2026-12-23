@@ -144,7 +144,7 @@ export default function TrekPageClient({
             "provider": {
               "@type": "TravelAgency",
               "name": "Yatra Himalaya",
-              "url": "https://yatrahimalaya.com"
+              "url": "https://www.yatrahimalaya.com"
             }
           })
         }}

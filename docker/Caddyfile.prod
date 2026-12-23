@@ -1,13 +1,19 @@
 (security_headers) {
   header {
     X-Content-Type-Options nosniff
+    Strict-Transport-Security "max-age=31536000"
+    -Server
   }
 }
 
-# Production: set SITE_ADDRESS in .env.prod (e.g. yatrahimalaya.com)
+# Set both in .env.prod. www is the main address because browsers remember the old permanent redirect to it.
+{$REDIRECT_ADDRESS:http://redirect.localhost} {
+  redir https://{$SITE_ADDRESS:localhost}{uri} permanent
+}
+
 {$SITE_ADDRESS:localhost} {
   import security_headers
-  encode gzip
+  encode zstd gzip
   # Uploads are served straight from the volume (no Node in the path). File names are UUIDs that never
   # change, so browsers and CDNs may cache them for a year.
   @uploads path /uploads/*
@@ -16,6 +22,10 @@
     header Cache-Control "public, max-age=31536000, immutable"
     header X-Content-Type-Options nosniff
     file_server
+  }
+  # The only /api route that belongs to Next.js
+  handle /api/revalidate {
+    reverse_proxy frontend:3000
   }
   @api path /api/*
   handle @api {

@@ -142,7 +142,7 @@ export default async function TravelStylesPage({ searchParams }) {
     '@type': 'CollectionPage',
     name: 'Travel Styles',
     description: `Explore ${travelStyles.length} unique travel styles across the Himalayas`,
-    url: 'https://yatrahimalaya.com/travel-styles',
+    url: 'https://www.yatrahimalaya.com/travel-styles',
     mainEntity: {
       '@type': 'ItemList',
       numberOfItems: travelStyles.length,
@@ -153,7 +153,7 @@ export default async function TravelStylesPage({ searchParams }) {
           '@type': 'TravelAction',
           name: style.name,
           description: style.description || style.tagline,
-          url: `https://yatrahimalaya.com/styles/${style.slug}`,
+          url: `https://www.yatrahimalaya.com/styles/${style.slug}`,
         },
       })),
     },

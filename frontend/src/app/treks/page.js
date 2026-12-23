@@ -308,7 +308,7 @@ export default async function TreksPage({ searchParams }) {
     '@type': 'CollectionPage',
     name: 'Trekking Adventures',
     description: `Explore ${allTreks.length} incredible trekking adventures across the Himalayas`,
-    url: 'https://yatrahimalaya.com/treks',
+    url: 'https://www.yatrahimalaya.com/treks',
     mainEntity: {
       '@type': 'ItemList',
       numberOfItems: allTreks.length,
@@ -319,7 +319,7 @@ export default async function TreksPage({ searchParams }) {
           '@type': 'TouristTrip',
           name: trek.title,
           description: trek.description || trek.shortDescription,
-          url: `https://yatrahimalaya.com/${trek.country}/${trek.region}/${trek.slug}`,
+          url: `https://www.yatrahimalaya.com/${trek.country}/${trek.region}/${trek.slug}`,
           duration: trek.duration ? `P${trek.duration}D` : undefined,
           offers: trek.pricing?.priceFrom ? {
             '@type': 'Offer',

@@ -321,7 +321,7 @@ export default async function RegionsPage({ searchParams }) {
       '@type': 'CollectionPage',
       name: 'Trekking Regions',
       description: `Explore ${allRegions.length} incredible trekking regions across the Himalayas`,
-      url: 'https://yatrahimalaya.com/regions',
+      url: 'https://www.yatrahimalaya.com/regions',
       mainEntity: {
         '@type': 'ItemList',
         numberOfItems: allRegions.length,
@@ -332,7 +332,7 @@ export default async function RegionsPage({ searchParams }) {
             '@type': 'Place',
             name: region.name,
             description: region.description || region.shortDescription || '',
-            url: `https://yatrahimalaya.com/${region.country}/${region.slug}`
+            url: `https://www.yatrahimalaya.com/${region.country}/${region.slug}`
           }
         }))
       }

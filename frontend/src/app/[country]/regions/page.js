@@ -625,14 +625,14 @@ export default async function RegionsPage({ params, searchParams }) {
             "@type": "ItemList",
             "name": `${country.name} Regions`,
             "description": `Complete list of regions in ${country.name} for trekking and adventure`,
-            "url": `https://yatrahimalaya.com/${country.slug}/regions`,
+            "url": `https://www.yatrahimalaya.com/${country.slug}/regions`,
             "numberOfItems": regions.length,
             "itemListElement": regions.map((region, index) => ({
               "@type": "ListItem",
               "position": index + 1,
             "name": region.name,
             "description": region.description,
-            "url": `https://yatrahimalaya.com/${translatedCountry.slug || country.slug}/${region.slug}`,
+            "url": `https://www.yatrahimalaya.com/${translatedCountry.slug || country.slug}/${region.slug}`,
             "image": region.image
             }))
           })

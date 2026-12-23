@@ -6,7 +6,7 @@ import Trek from '@/models/Trek';
 import Tour from '@/models/Tour';
 import { apiGet, listFromResponse } from '@/lib/apiClient';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://yatrahimalaya.com';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.yatrahimalaya.com';
 
 export default async function sitemap() {
   try {

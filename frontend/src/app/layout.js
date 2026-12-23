@@ -81,7 +81,7 @@ const cormorantGaramond = Cormorant_Garamond({
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  metadataBase: new URL('https://yatrahimalaya.com'),
+  metadataBase: new URL('https://www.yatrahimalaya.com'),
   title: {
     default: "Trekking Nepal | Yatra Himalaya - Best Trekking Company",
     template: "%s | Yatra Himalaya"
@@ -134,7 +134,7 @@ export const metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://yatrahimalaya.com',
+    url: 'https://www.yatrahimalaya.com',
     siteName: 'Yatra Himalaya',
     title: 'Trekking Nepal | Yatra Himalaya - Leader of Himalayas',
     description: 'Yatra Himalaya - Your trusted partner for trekking in Nepal and the Himalayas. Expert guides, premium trekking experiences, and unforgettable adventures in Everest, Annapurna, Langtang, and more.',
@@ -155,10 +155,10 @@ export const metadata = {
     creator: '@yatrahimalaya',
   },
   alternates: {
-    canonical: 'https://yatrahimalaya.com',
+    canonical: 'https://www.yatrahimalaya.com',
     languages: {
-      'en': 'https://yatrahimalaya.com',
-      'fr': 'https://yatrahimalaya.com/fr',
+      'en': 'https://www.yatrahimalaya.com',
+      'fr': 'https://www.yatrahimalaya.com/fr',
     },
   },
   icons: {
