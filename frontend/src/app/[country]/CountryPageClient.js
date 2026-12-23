@@ -10,6 +10,8 @@ import {
   has, list, SectionHeader, Panel, BulletList, Tags, Fact, SubLabel, TrekCard,
 } from '@/app/components/yh/primitives';
 import useScrollSpy from '@/app/components/yh/useScrollSpy';
+import useCountrySections from './useCountrySections';
+import SectionLoader from './SectionLoader';
 
 // Heavy, below-the-fold components load lazily to keep first paint fast
 const GalleryDisplay = lazy(() => import('@/app/components/GalleryDisplay'));
@@ -88,6 +90,8 @@ function CountryStructuredDataLoader({ country, featuredTreks, popularTreks, res
 
 export default function CountryPageClient({
   country,
+  sections,
+  laterSections,
   regions,
   featuredTreks,
   popularTreks,
@@ -101,8 +105,13 @@ export default function CountryPageClient({
   const locale = language === 'fr' ? 'fr-FR' : 'en-US';
   const fmt = (n) => (n === undefined || n === null || n === '' || isNaN(Number(n)) ? n : Number(n).toLocaleString(locale));
 
-  // Already in the page's language (see page.js)
-  const c = country;
+  // Already in the page's language (see page.js); long sections arrive while scrolling
+  const { country: c, waiting, failed, load } = useCountrySections({
+    country,
+    slug: resolvedParams.country,
+    language,
+    later: laterSections,
+  });
   const slug = c.slug || resolvedParams.country;
   const content = c.content || {};
   const trekking = c.trekking || {};
@@ -299,7 +308,7 @@ export default function CountryPageClient({
   ));
 
   // Places to visit
-  if (attractions.length > 0) {
+  if (sections.includes('places')) {
     add('places', ui('nav.places'), () => (
       <>
         <SectionHeader title={ui('places')} intro={ui('placesIntro')} />
@@ -331,7 +340,7 @@ export default function CountryPageClient({
   }
 
   // Trekking essentials
-  if (guideState && (has(trekking.guides) || permits.length || has(equipment.essential))) {
+  if (sections.includes('trekking')) {
     add('trekking', ui('nav.trekking'), () => (
       <>
         <SectionHeader title={t('country.sections.trekkingInformation')} intro={ui('trekIntro')} />
@@ -415,7 +424,7 @@ export default function CountryPageClient({
   }
 
   // Climate
-  if (seasons.length > 0 || has(c.climate)) {
+  if (sections.includes('climate')) {
     add('climate', ui('nav.climate'), () => (
       <>
         <SectionHeader title={t('country.sections.climateWeather')} intro={ui('climateIntro')} />
@@ -474,9 +483,7 @@ export default function CountryPageClient({
   }
 
   // Travel info: visa, safety, health, emergency
-  const hasTravel =
-    has(c.visaRequired) || list(c.vaccinations).length || list(c.travelWarnings).length || list(safety.concerns).length || list(safety.healthRisks).length || emergency.length;
-  if (hasTravel) {
+  if (sections.includes('travel')) {
     add('travel', ui('nav.travel'), () => (
       <>
         <SectionHeader title={t('country.sections.travelInformation')} intro={ui('travelIntro')} />
@@ -560,10 +567,8 @@ export default function CountryPageClient({
 
   // Culture
   const food = culture.food || {};
-  const hasCulture =
-    has(food.cuisine) || list(culture.traditions).length || list(culture.etiquette).length || festivals.length || has(culture.dressCode) || list(c.religion).length || list(c.ethnicGroups).length;
   const hasFood = has(food.cuisine) || list(food.popularDishes).length > 0 || list(food.dietaryInfo).length > 0;
-  if (hasCulture) {
+  if (sections.includes('culture')) {
     add('culture', ui('nav.culture'), () => (
       <>
         <SectionHeader title={t('country.sections.cultureSociety')} intro={ui('cultureIntro')} />
@@ -728,7 +733,7 @@ export default function CountryPageClient({
   }
 
   // FAQ
-  if (faqs.length > 0) {
+  if (sections.includes('faq')) {
     add('faq', ui('nav.faq'), () => (
       <div className="grid gap-8 lg:grid-cols-12 lg:gap-14">
         <div className="lg:col-span-4">
@@ -801,7 +806,18 @@ export default function CountryPageClient({
             id={b.id}
             className={`scroll-mt-14 md:scroll-mt-24 ${i % 2 === 1 ? 'tone-white border-y border-[var(--yh-line)] bg-white' : ''}`}
           >
-            <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">{b.render()}</div>
+            <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+              {waiting(b.id) ? (
+                <SectionLoader
+                  onNear={() => load(b.id)}
+                  failed={failed[b.id]}
+                  loadingLabel={ui('sectionLoading')}
+                  retryLabel={ui('sectionRetry')}
+                />
+              ) : (
+                b.render()
+              )}
+            </div>
           </section>
         ))}
 

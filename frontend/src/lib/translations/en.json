@@ -233,6 +233,8 @@
       "highRisk": "High Risk"
     },
     "ui": {
+      "sectionLoading": "Loading section",
+      "sectionRetry": "Try again",
       "nav": {
         "overview": "Overview",
         "places": "Places",

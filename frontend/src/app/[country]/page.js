@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { apiGet, withMongoId, itemFromResponse, listFromResponse } from '@/lib/apiClient';
 import { getGalleryData } from '@/lib/menuHelper';
 import { getTranslatedCountry } from '@/lib/translationHelpers/country';
@@ -17,6 +17,7 @@ import {
   generateFAQSchema,
 } from '@/lib/seo';
 import StructuredData from '@/app/components/StructuredData';
+import { sectionData, shownSections, withSections } from '@/lib/countrySections';
 import CountryPageClient from './CountryPageClient';
 import RefreshOnLanguageChange from '@/app/components/RefreshOnLanguageChange';
 import CountryHeroServer from './CountryHeroServer';
@@ -99,17 +100,17 @@ export async function generateMetadata({ params }) {
   });
 }
 
-// What the page shows, in the visitor's language. Everything passed to the browser is also written into the HTML.
+// What the page opens with, in the visitor's language. Everything passed to the browser is also written into the
+// HTML, so the long sections (countrySections.js) are left out and fetched while scrolling.
 const COUNTRY_KEYS = [
   'slug', 'name', 'description', 'shortDescription', 'capital', 'population', 'area', 'topography', 'currency',
-  'language', 'timezone', 'callingCode', 'bestMonths', 'climate', 'seasons', 'visaRequired', 'visaTypes',
-  'vaccinations', 'travelWarnings', 'religion', 'ethnicGroups', 'trekking', 'safety', 'culture', 'externalLinks',
-  'testimonials',
+  'language', 'timezone', 'callingCode', 'bestMonths', 'externalLinks', 'testimonials',
 ];
-const CONTENT_KEYS = [
-  'overview', 'highlights', 'history', 'geography', 'wildlife', 'adventure', 'travelTips', 'attractions', 'faqs',
-  'testimonials',
-];
+const CONTENT_KEYS = ['overview', 'highlights', 'history', 'geography', 'wildlife', 'adventure', 'travelTips', 'testimonials'];
+
+// Search engines and AI assistants don't scroll, so they get the same page with every section already in it
+const CRAWLER = /bot|crawl|spider|slurp|externalhit|preview|gpt|claude|perplexity|google-|bingpreview/i;
+
 const pick = (source, keys) => Object.fromEntries(keys.filter((key) => source?.[key] != null).map((key) => [key, source[key]]));
 
 const cardIn = (translate, language) => (item) => {
@@ -147,11 +148,17 @@ export default async function CountryPage({ params }) {
   }
 
   const initialTranslatedCountry = getTranslatedCountry(country, language);
-  const serializedCountry = serializeForClient({
+  const sections = shownSections(initialTranslatedCountry);
+  const isCrawler = CRAWLER.test((await headers()).get('user-agent') || '');
+  const opening = {
     ...pick(initialTranslatedCountry, COUNTRY_KEYS),
     content: pick(initialTranslatedCountry.content, CONTENT_KEYS),
+    trekking: pick(initialTranslatedCountry.trekking, ['difficulty']),
     safetyLevel: country.safety?.level, // the untranslated value picks the label
-  });
+  };
+  const serializedCountry = serializeForClient(
+    isCrawler ? withSections(opening, sections.map((id) => sectionData(initialTranslatedCountry, id))) : opening
+  );
 
   // All at once: waiting for one before asking for the next made the page slow to start
   const countryId = country._id || country.id;
@@ -220,7 +227,10 @@ export default async function CountryPage({ params }) {
         language={language}
       />
       <CountryPageClient
+        key={language}
         country={serializedCountry}
+        sections={sections}
+        laterSections={isCrawler ? [] : sections}
         {...secondary}
         totalTreks={totalTreks}
         resolvedParams={resolvedParams}

@@ -233,6 +233,8 @@
       "highRisk": "Risque Élevé"
     },
     "ui": {
+      "sectionLoading": "Chargement de la section",
+      "sectionRetry": "Réessayer",
       "nav": {
         "overview": "Aperçu",
         "places": "Lieux",
