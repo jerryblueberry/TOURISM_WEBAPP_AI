@@ -1,3 +1,5 @@
+import { clearCdnPages } from './cdnCache.js';
+
 /**
  * The website keeps content in its cache so pages open fast. After any successful admin change this tells it
  * to drop that cache, so edits show on the next page view instead of when the cache expires (5 minutes).
@@ -17,6 +19,18 @@ async function refreshSite() {
   } catch (error) {
     console.warn('[site-cache] could not refresh the website:', error.message);
   }
+  clearCdnSoon();
+}
+
+// After the website's own cache, or Cloudflare would fetch the old page again. Saving often comes in bursts
+// (reordering, bulk edits) and Cloudflare limits how often it can be asked, so a burst is one request.
+let timer;
+function clearCdnSoon() {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    clearCdnPages().catch((error) => console.warn('[site-cache] could not clear Cloudflare:', error.message));
+  }, 1000);
+  timer.unref();
 }
 
 export function refreshSiteMiddleware(refresh = refreshSite) {

@@ -13,7 +13,9 @@ CURRENT="$(cat .current-tag 2>/dev/null || true)"
 dc() { IMAGE_TAG="$1" docker compose -f docker-compose.prod.yml --env-file .env.prod "${@:2}"; }
 
 start() {
-  dc "$1" up -d --no-build --remove-orphans --wait --wait-timeout 240
+  dc "$1" up -d --no-build --remove-orphans --wait --wait-timeout 240 || return 1
+  # Kept pages point at the previous version's files
+  dc "$1" exec -T backend node scripts/clear-cdn-pages.js || echo "==> Clear the Cloudflare cache by hand"
 }
 
 echo "==> Downloading $TAG"

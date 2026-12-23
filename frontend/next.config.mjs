@@ -1,3 +1,15 @@
+const PUBLIC_PAGES = '/((?!admin|api|_next|uploads)[^.]*)';
+const PERSONAL_COOKIES = [
+    { type: 'cookie', key: 'admin_token' },
+    { type: 'cookie', key: 'yh_theme_preview' },
+    { type: 'cookie', key: 'app-language', value: 'fr' },
+];
+const KEEP_AT_CLOUDFLARE = [
+    // Fresh for 10 minutes; for a day after that the kept page is still shown while a new one is fetched
+    { key: 'Cloudflare-CDN-Cache-Control', value: 'public, max-age=600, stale-while-revalidate=86400' },
+    { key: 'Cache-Tag', value: 'page' },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     // Image optimization - CDN optimized
@@ -110,6 +122,20 @@ const nextConfig = {
                         value: 'origin-when-cross-origin'
                     },
                 ],
+            },
+            // Public pages in English may be kept by Cloudflare close to visitors. They are cleared after every admin
+            // change and release (backend/src/lib/cdnCache.js). French, admins and theme previews always get a fresh page.
+            // Next's own page data (_rsc) is a different answer on the same path, so each kind needs its own marker.
+            {
+                source: PUBLIC_PAGES,
+                missing: [...PERSONAL_COOKIES, { type: 'header', key: 'rsc' }, { type: 'query', key: '_rsc' }],
+                headers: KEEP_AT_CLOUDFLARE,
+            },
+            {
+                source: PUBLIC_PAGES,
+                has: [{ type: 'header', key: 'rsc' }, { type: 'query', key: '_rsc' }],
+                missing: PERSONAL_COOKIES,
+                headers: KEEP_AT_CLOUDFLARE,
             },
             {
                 // Cache static assets aggressively

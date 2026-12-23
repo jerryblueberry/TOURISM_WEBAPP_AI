@@ -210,9 +210,6 @@ button.yh-glass:focus-visible {
   opacity: 0;
   animation: yh-rotate linear infinite backwards;
 }
-.yh-rotate[data-paused] > span {
-  animation-play-state: paused;
-}
 @keyframes yh-rotate {
   0% {
     opacity: 0;

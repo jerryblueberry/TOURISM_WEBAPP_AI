@@ -11,7 +11,7 @@ const TALL = '(max-width: 767px) and (orientation: portrait)';
  * requested only after the page has loaded, then fades in over its own first frame. Visitors on data saver or
  * who prefer reduced motion keep the still image.
  */
-export default function HeroVideo({ paused, onAvailable }) {
+export default function HeroVideo() {
   const video = useRef(null);
   const [src, setSrc] = useState(null);
   const [visible, setVisible] = useState(false);
@@ -41,9 +41,9 @@ export default function HeroVideo({ paused, onAvailable }) {
   useEffect(() => {
     const el = video.current;
     if (!el) return;
-    if (paused || !inView) el.pause();
+    if (!inView) el.pause();
     else el.play().catch(() => {}); // autoplay blocked: the still image stays
-  }, [src, paused, inView]);
+  }, [src, inView]);
 
   return (
     <div className="absolute inset-0 overflow-hidden" aria-hidden>
@@ -68,10 +68,7 @@ export default function HeroVideo({ paused, onAvailable }) {
           preload="auto"
           disablePictureInPicture
           tabIndex={-1}
-          onPlaying={() => {
-            setVisible(true);
-            onAvailable?.();
-          }}
+          onPlaying={() => setVisible(true)}
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${visible ? 'opacity-100' : 'opacity-0'}`}
         />
       )}
