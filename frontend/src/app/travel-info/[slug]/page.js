@@ -72,7 +72,7 @@ export default async function TravelInfoPage({ params }) {
 
   const [allRes, countriesRes, galleryRes] = await Promise.all([
     apiGet('/travel-info', { limit: 100 }),
-    guide.countryIds?.length ? apiGet('/countries', { limit: 100 }) : Promise.resolve(null),
+    guide.countryIds?.length ? apiGet('/countries', { limit: 100, view: 'card' }) : Promise.resolve(null),
     getGalleryData({ entityType: 'travelInfo', entityId: guide.id }),
   ]);
 

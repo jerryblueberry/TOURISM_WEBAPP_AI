@@ -6,7 +6,8 @@ import StylePageContentClient from './StylePageContentClient';
 import { getCachedTravelStyle, getCachedTreksByStyle, getCachedToursByStyle, getCachedRelatedStyles } from '@/lib/cache';
 import { getTranslatedTravelStyle } from '@/lib/translationHelpers/travelStyle';
 import { getLanguageFromCookies } from '@/lib/translationHelpers';
-import { 
+import {
+  DEFAULT_IMAGE,
   generateMetadata as generateSEOMetadata, 
   generateBreadcrumbSchema,
   generateCollectionPageSchema,
@@ -70,7 +71,7 @@ export async function generateMetadata({ params }) {
       title,
       description,
     keywords,
-    image: translatedStyle.seo?.ogImage?.url || translatedStyle.hero?.image?.url || 'https://res.cloudinary.com/dgsphdhns/image/upload/w_1200,h_630,c_fill,q_auto,f_auto/v1762009430/u6k2kpz73rub2jknqgwn.jpg',
+    image: translatedStyle.seo?.ogImage?.url || translatedStyle.hero?.image?.url || DEFAULT_IMAGE,
     url: `/styles/${resolvedParams.style}`,
       type: 'website',
     canonical: `/styles/${resolvedParams.style}`,

@@ -34,7 +34,7 @@ async function safeApiGet(path, query) {
 
 export async function generateStaticParams() {
   return withStaticParams(async () => {
-    const data = await apiGet('/treks', { limit: 100 });
+    const data = await apiGet('/treks', { limit: 100, view: 'card' });
     const treks = withMongoId(listFromResponse(data));
     return treks
       .map((trek) => ({
@@ -167,6 +167,7 @@ export default async function TrekPage({ params }) {
     apiGet('/treks', {
       regionId: trekData.regionId?._id || trekData.regionId?.id || trekData.regionId,
       limit: 20,
+      view: 'card',
     }),
   ]);
 

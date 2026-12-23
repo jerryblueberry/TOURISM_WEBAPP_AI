@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { apiGet, withMongoId, itemFromResponse, listFromResponse } from '@/lib/apiClient';
 import { getGalleryData } from '@/lib/menuHelper';
 import {
+  DEFAULT_IMAGE,
   generateMetadata as generateSEOMetadata,
   generateTourSchema,
   generateBreadcrumbSchema,
@@ -163,7 +164,7 @@ export default async function TourPage({ params }) {
     tour.seo?.ogImage?.url ||
     tour.heroImage?.url ||
     tour.images?.[0]?.url ||
-    'https://res.cloudinary.com/dgsphdhns/image/upload/w_1200,h_630,c_fill,q_auto,f_auto/v1762009430/u6k2kpz73rub2jknqgwn.jpg';
+    DEFAULT_IMAGE;
 
   const tourUrl = `/tours/${resolvedParams.slug}`;
   const breadcrumbs = [

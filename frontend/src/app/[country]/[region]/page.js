@@ -37,7 +37,7 @@ async function safeApiGet(path, query) {
 
 export async function generateStaticParams() {
   return withStaticParams(async () => {
-    const data = await apiGet('/regions', { limit: 100 });
+    const data = await apiGet('/regions', { limit: 100, view: 'card' });
     const regions = withMongoId(listFromResponse(data));
     return regions
       .map((region) => ({

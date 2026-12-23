@@ -36,7 +36,7 @@ const HomeCTASection = dynamic(
   }
 );
 
-import { generateMetadata as generateSEOMetadata, generateWebsiteSchema, generateOrganizationSchema, generateCollectionPageSchema, getKeywordsForContent } from '@/lib/seo';
+import { DEFAULT_IMAGE, generateMetadata as generateSEOMetadata, generateWebsiteSchema, generateOrganizationSchema, generateCollectionPageSchema, getKeywordsForContent } from '@/lib/seo';
 import StructuredData from '@/app/components/StructuredData';
 
 // Generate metadata for SEO - Production optimized for #1 ranking
@@ -61,7 +61,7 @@ export const metadata = generateSEOMetadata({
     'peak climbing nepal',
     'mountain expedition',
   ]),
-  image: 'https://res.cloudinary.com/dgsphdhns/image/upload/w_1200,h_630,c_fill,q_auto,f_auto/v1762009430/u6k2kpz73rub2jknqgwn.jpg',
+  image: DEFAULT_IMAGE,
   url: '/',
   type: 'website',
   canonical: '/',

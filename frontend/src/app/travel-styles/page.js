@@ -21,7 +21,7 @@ const hasStyle = (item, slug) =>
 async function loadStyles() {
   const [stylesRes, treksRes] = await Promise.all([
     apiGet('/travel-styles', { limit: 100 }).catch(() => null),
-    apiGet('/treks', { limit: 100 }).catch(() => null),
+    apiGet('/treks', { limit: 100, view: 'card' }).catch(() => null),
   ]);
   const styles = withMongoId(listFromResponse(stylesRes));
   const treks = withMongoId(listFromResponse(treksRes));

@@ -3,8 +3,11 @@ import { cookies } from 'next/headers';
 import { apiGet, withMongoId, itemFromResponse, listFromResponse } from '@/lib/apiClient';
 import { getGalleryData } from '@/lib/menuHelper';
 import { getTranslatedCountry } from '@/lib/translationHelpers/country';
+import { getTranslatedRegion } from '@/lib/translationHelpers/region';
+import { getTranslatedTrek } from '@/lib/translationHelpers/trek';
 import { getLanguageFromCookies } from '@/lib/translationHelpers';
 import {
+  DEFAULT_IMAGE,
   generateMetadata as generateSEOMetadata,
   getKeywordsForContent,
   generateSEOTitle,
@@ -15,6 +18,7 @@ import {
 } from '@/lib/seo';
 import StructuredData from '@/app/components/StructuredData';
 import CountryPageClient from './CountryPageClient';
+import RefreshOnLanguageChange from '@/app/components/RefreshOnLanguageChange';
 import CountryHeroServer from './CountryHeroServer';
 import CompactAppealingNavbar from "@/app/components/CompactAppealingNavbar";
 import { withStaticParams } from '@/lib/staticParams';
@@ -37,7 +41,7 @@ async function safeApiGet(path, query) {
 // Generate static params for SSG with caching
 export async function generateStaticParams() {
   return withStaticParams(async () => {
-    const data = await apiGet('/countries', { limit: 100 });
+    const data = await apiGet('/countries', { limit: 100, view: 'card' });
     const countries = withMongoId(listFromResponse(data));
     return countries.map((country) => ({ country: country.slug })).filter((row) => row.country);
   });
@@ -86,7 +90,7 @@ export async function generateMetadata({ params }) {
     title,
     description,
     keywords,
-    image: translatedCountry.meta?.ogImage || translatedCountry.image || 'https://res.cloudinary.com/dgsphdhns/image/upload/w_1200,h_630,c_fill,q_auto,f_auto/v1762009430/u6k2kpz73rub2jknqgwn.jpg',
+    image: translatedCountry.meta?.ogImage || translatedCountry.image || DEFAULT_IMAGE,
     url: `/${resolvedParams.country}`,
     type: 'website',
     canonical: `/${resolvedParams.country}`,
@@ -95,48 +99,36 @@ export async function generateMetadata({ params }) {
   });
 }
 
-function buildSecondaryData(regions, treks, galleryData) {
+// What the page shows, in the visitor's language. Everything passed to the browser is also written into the HTML.
+const COUNTRY_KEYS = [
+  'slug', 'name', 'description', 'shortDescription', 'capital', 'population', 'area', 'topography', 'currency',
+  'language', 'timezone', 'callingCode', 'bestMonths', 'climate', 'seasons', 'visaRequired', 'visaTypes',
+  'vaccinations', 'travelWarnings', 'religion', 'ethnicGroups', 'trekking', 'safety', 'culture', 'externalLinks',
+  'testimonials',
+];
+const CONTENT_KEYS = [
+  'overview', 'highlights', 'history', 'geography', 'wildlife', 'adventure', 'travelTips', 'attractions', 'faqs',
+  'testimonials',
+];
+const pick = (source, keys) => Object.fromEntries(keys.filter((key) => source?.[key] != null).map((key) => [key, source[key]]));
 
+const cardIn = (translate, language) => (item) => {
+  const { translations, ...card } = toCardFields(translate(item, language));
+  return card;
+};
+
+function buildSecondaryData(regions, treks, galleryData, language) {
   const featuredTreks = treks.filter((t) => t.featured === true).slice(0, 6);
   const popularTreks = treks
     .filter((t) => t.popular === true || t.featured === true)
     .slice(0, 3);
 
-  const trekStatsMap = {};
-  for (const trek of treks) {
-    const regionId =
-      trek.regionId?._id ||
-      trek.regionId?.id ||
-      trek.regionId ||
-      trek.regionRef?.id ||
-      null;
-    if (!regionId) continue;
-    const key = String(regionId);
-    if (!trekStatsMap[key]) {
-      trekStatsMap[key] = { totalTreks: 0, featuredCount: 0 };
-    }
-    trekStatsMap[key].totalTreks += 1;
-    if (trek.featured) trekStatsMap[key].featuredCount += 1;
-  }
-
-  const regionsWithStats = regions.map((region) => {
-    const regionId = String(region._id || region.id);
-    return {
-      ...region,
-      stats: {
-        ...region.stats,
-        totalTreks: trekStatsMap[regionId]?.totalTreks || 0,
-        featuredTreks: trekStatsMap[regionId]?.featuredCount || 0,
-      },
-    };
-  });
-
   const countryGallery = galleryData?.success ? galleryData.data[0] : null;
 
   return {
-    regions: serializeForClient(regionsWithStats.map(toCardFields)),
-    featuredTreks: serializeForClient(featuredTreks.map(toCardFields)),
-    popularTreks: serializeForClient(popularTreks.map(toCardFields)),
+    regions: serializeForClient(regions.map(cardIn(getTranslatedRegion, language))),
+    featuredTreks: serializeForClient(featuredTreks.map(cardIn(getTranslatedTrek, language))),
+    popularTreks: serializeForClient(popularTreks.map(cardIn(getTranslatedTrek, language))),
     countryGallery: serializeForClient(countryGallery),
   };
 }
@@ -155,20 +147,24 @@ export default async function CountryPage({ params }) {
   }
 
   const initialTranslatedCountry = getTranslatedCountry(country, language);
-  const serializedCountry = serializeForClient(country);
+  const serializedCountry = serializeForClient({
+    ...pick(initialTranslatedCountry, COUNTRY_KEYS),
+    content: pick(initialTranslatedCountry.content, CONTENT_KEYS),
+    safetyLevel: country.safety?.level, // the untranslated value picks the label
+  });
 
   // All at once: waiting for one before asking for the next made the page slow to start
   const countryId = country._id || country.id;
   const [regionsRes, treksRes, galleryData] = await Promise.all([
-    apiGet('/regions', { countryId, limit: 100 }),
-    apiGet('/treks', { countryId, limit: 100 }),
+    apiGet('/regions', { countryId, limit: 100, view: 'card' }),
+    apiGet('/treks', { countryId, limit: 100, view: 'card' }),
     getGalleryData({ entityType: 'country', entityId: countryId }),
   ]);
   const allRegions = withMongoId(listFromResponse(regionsRes));
   const treks = withMongoId(listFromResponse(treksRes)).filter((t) => t.visible !== false);
-  const totalTreks = treks.length;
-  const regionCount = allRegions.length;
-  const secondary = buildSecondaryData(allRegions, treks, galleryData);
+  const totalTreks = treksRes?.total ?? treks.length;
+  const regionCount = regionsRes?.total ?? allRegions.length;
+  const secondary = buildSecondaryData(allRegions, treks, galleryData, language);
 
   const countryUrl = `/${resolvedParams.country}`;
   const countryDescription =
@@ -214,6 +210,7 @@ export default async function CountryPage({ params }) {
   return (
     <>
       <StructuredData data={structuredDataSchemas} />
+      <RefreshOnLanguageChange language={language} />
       <CompactAppealingNavbar />
       <CountryHeroServer
         translatedCountry={initialTranslatedCountry}

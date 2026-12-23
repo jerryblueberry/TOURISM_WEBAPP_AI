@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { prisma } from './prisma.js';
 import { AppError, asyncHandler } from './errors.js';
 import { requireAuth, optionalAuth } from '../middleware/auth.js';
+import { toCard } from './cardView.js';
 
 /**
  * Creates CRUD routes for a Prisma model (single-company).
@@ -14,6 +15,8 @@ export function createCrudRouter(modelName, options = {}) {
     include = undefined,
     // Lighter `include` for the admin list (`?admin=true`): lists rarely need every child row
     adminListInclude = undefined,
+    // Prisma `include`/`omit` for `?view=card`, so heavy child rows and columns are not even read
+    cardQuery = undefined,
     // Allowed `?sort=` keys -> column, e.g. { title: 'title', price: 'priceFrom' } (with `?dir=asc|desc`)
     sortable = {},
     mapCreate = (body) => body,
@@ -101,10 +104,13 @@ export function createCrudRouter(modelName, options = {}) {
         ? [{ [sortColumn]: String(req.query.dir).toLowerCase() === 'desc' ? 'desc' : 'asc' }, { id: 'asc' }]
         : orderBy;
 
+      const cardView = req.query.view === 'card' && !adminView;
+
       const [items, total] = await Promise.all([
         prisma[modelName].findMany({
           where,
           include: adminView && adminListInclude ? adminListInclude : include,
+          ...(cardView ? cardQuery : {}),
           orderBy: sortedBy,
           skip,
           take: limit,
@@ -113,7 +119,12 @@ export function createCrudRouter(modelName, options = {}) {
         prisma[modelName].count({ where }),
       ]);
 
-      res.json(listPayload(items, total, page, limit));
+      const payload = listPayload(items, total, page, limit);
+      if (cardView) {
+        payload.items = payload.items.map(toCard);
+        delete payload.data; // the same list again, only kept for older admin screens
+      }
+      res.json(payload);
     })
   );
 

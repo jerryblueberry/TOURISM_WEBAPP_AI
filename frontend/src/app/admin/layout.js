@@ -1,22 +1,25 @@
-import { Source_Sans_3, IBM_Plex_Mono } from 'next/font/google';
+// Fonts are kept in the project: fetching them from Google sometimes failed and broke the build
+import localFont from "next/font/local";
 import { getCurrentAdmin } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import AdminShell from '@/components/admin/AdminShell';
 import '../../styles/admin-tokens.css';
 
-const adminSans = Source_Sans_3({
-  subsets: ['latin'],
+const adminSans = localFont({
+  src: '../assets/fonts/source-sans-3.woff2',
   variable: '--font-admin-sans',
   display: 'swap',
-  weight: ['400', '600', '700'],
+  weight: '400 700',
 });
 
-const adminMono = IBM_Plex_Mono({
-  subsets: ['latin'],
+const adminMono = localFont({
+  src: [
+    { path: '../assets/fonts/ibm-plex-mono-400.woff2', weight: '400' },
+    { path: '../assets/fonts/ibm-plex-mono-500.woff2', weight: '500' },
+  ],
   variable: '--font-admin-mono',
   display: 'swap',
-  weight: ['400', '500'],
 });
 
 export const metadata = {

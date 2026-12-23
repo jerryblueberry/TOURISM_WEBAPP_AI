@@ -86,9 +86,9 @@ async function loadPlaces(post) {
   if (!wantTreks.length && !wantRegions.length && !wantCountries.length) return { treks: [], places: [] };
 
   const [treksRes, regionsRes, countriesRes] = await Promise.all([
-    wantTreks.length ? apiGet('/treks', { limit: 100 }).catch(() => null) : null,
-    wantRegions.length ? apiGet('/regions', { limit: 100 }).catch(() => null) : null,
-    wantCountries.length ? apiGet('/countries', { limit: 100 }).catch(() => null) : null,
+    wantTreks.length ? apiGet('/treks', { limit: 100, view: 'card' }).catch(() => null) : null,
+    wantRegions.length ? apiGet('/regions', { limit: 100, view: 'card' }).catch(() => null) : null,
+    wantCountries.length ? apiGet('/countries', { limit: 100, view: 'card' }).catch(() => null) : null,
   ]);
   // withMongoId turns `country` / `region` into URL slugs, which is exactly what the links need.
   const treks = withMongoId(listFromResponse(treksRes))

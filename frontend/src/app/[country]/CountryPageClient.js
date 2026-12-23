@@ -4,13 +4,10 @@ import StructuredData from '@/app/components/StructuredData';
 import { generateCollectionPageSchema } from '@/lib/seo';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useTranslatedContent } from '@/hooks/useTranslatedContent';
 import { useTranslation } from '@/hooks/useTranslation';
-import { getTranslatedRegion } from '@/lib/translationHelpers/region';
-import { getTranslatedTrek } from '@/lib/translationHelpers/trek';
 import { useLanguage } from '@/app/contexts/LanguageContext';
 import {
-  has, list, SectionHeader, Panel, BulletList, Tags, Fact, SubLabel, CardSkeleton, TrekCard,
+  has, list, SectionHeader, Panel, BulletList, Tags, Fact, SubLabel, TrekCard,
 } from '@/app/components/yh/primitives';
 import useScrollSpy from '@/app/components/yh/useScrollSpy';
 
@@ -99,36 +96,22 @@ export default function CountryPageClient({
   resolvedParams,
 }) {
   const { language } = useLanguage();
-  const translatedCountry = useTranslatedContent(country, 'country');
   const { t } = useTranslation();
   const ui = (key, params) => t(`country.ui.${key}`, params);
   const locale = language === 'fr' ? 'fr-FR' : 'en-US';
   const fmt = (n) => (n === undefined || n === null || n === '' || isNaN(Number(n)) ? n : Number(n).toLocaleString(locale));
 
-  const translatedRegions = useMemo(
-    () => (Array.isArray(regions) ? regions.map((r) => getTranslatedRegion(r, language)) : []),
-    [regions, language]
-  );
-  const translatedFeaturedTreks = useMemo(
-    () => (Array.isArray(featuredTreks) ? featuredTreks.map((tr) => getTranslatedTrek(tr, language)) : []),
-    [featuredTreks, language]
-  );
-  const translatedPopularTreks = useMemo(
-    () => (Array.isArray(popularTreks) ? popularTreks.map((tr) => getTranslatedTrek(tr, language)) : []),
-    [popularTreks, language]
-  );
-
-  const c = translatedCountry;
+  // Already in the page's language (see page.js)
+  const c = country;
   const slug = c.slug || resolvedParams.country;
   const content = c.content || {};
   const trekking = c.trekking || {};
   const safety = c.safety || {};
   const culture = c.culture || {};
   const links = c.externalLinks || {};
-  const regionsLoading = regions === undefined || regions === null;
 
   // The enum comes from the untranslated record (translations may hold a localized label instead)
-  const rawSafetyLevel = country?.safety?.level || safety.level;
+  const rawSafetyLevel = c.safetyLevel || safety.level;
   const safetyLevel = (level) => {
     if (!level) return t('country.values.safe');
     const key = String(level).replace(/[-_\s]+(\w)/g, (_, ch) => ch.toUpperCase());
@@ -138,7 +121,7 @@ export default function CountryPageClient({
 
   const featuredList = useMemo(() => {
     const seen = new Set();
-    return [...translatedFeaturedTreks, ...translatedPopularTreks]
+    return [...(featuredTreks || []), ...(popularTreks || [])]
       .filter((tr) => {
         const key = tr._id || tr.slug;
         if (!key || seen.has(key)) return false;
@@ -146,7 +129,7 @@ export default function CountryPageClient({
         return true;
       })
       .slice(0, 6);
-  }, [translatedFeaturedTreks, translatedPopularTreks]);
+  }, [featuredTreks, popularTreks]);
 
   /* ----------------------------- Derived values ---------------------------- */
 
@@ -674,33 +657,29 @@ export default function CountryPageClient({
   }
 
   // Regions
-  if (regionsLoading || translatedRegions.length > 0) {
+  if (regions?.length > 0) {
     add('regions', ui('nav.regions'), () => (
       <>
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-10">
           <SectionHeader className="!mb-0" title={ui('regionsTitle', { country: c.name })} intro={ui('regionsIntro')} />
-          {translatedRegions.length > 6 && (
+          {regions.length > 6 && (
             <Link href={`/${slug}/regions`} className="text-sm font-semibold text-[var(--yh-copper-deep)] underline underline-offset-4">
               {ui('allRegions')}
             </Link>
           )}
         </div>
-        {regionsLoading ? (
-          <CardSkeleton />
-        ) : (
-          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {translatedRegions.slice(0, 6).map((r, i) => (
-              <li key={r._id || r.slug || i}>
-                <RegionCard
-                  region={r}
-                  href={`/${slug}/${r.slug}`}
-                  trekLabel={r.stats?.totalTreks === 1 ? ui('treksCountOne') : ui('treksCount', { count: r.stats?.totalTreks })}
-                  altitudeLabel={ui('upTo', { value: r.altitude?.max ? fmt(r.altitude.max) : '' })}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
+        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {regions.slice(0, 6).map((r, i) => (
+            <li key={r._id || r.slug || i}>
+              <RegionCard
+                region={r}
+                href={`/${slug}/${r.slug}`}
+                trekLabel={r.stats?.totalTreks === 1 ? ui('treksCountOne') : ui('treksCount', { count: r.stats?.totalTreks })}
+                altitudeLabel={ui('upTo', { value: r.altitude?.max ? fmt(r.altitude.max) : '' })}
+              />
+            </li>
+          ))}
+        </ul>
       </>
     ));
   }
@@ -853,8 +832,8 @@ export default function CountryPageClient({
 
       <CountryStructuredDataLoader
         country={c}
-        featuredTreks={translatedFeaturedTreks}
-        popularTreks={translatedPopularTreks}
+        featuredTreks={featuredTreks}
+        popularTreks={popularTreks}
         resolvedParams={resolvedParams}
       />
 

@@ -1,3 +1,4 @@
+import { DEFAULT_IMAGE } from '@/lib/seo';
 import CompactAppealingNavbar from "@/app/components/CompactAppealingNavbar";
 import Footer from "@/app/components/Footer";
 import ContactPageClient from "./ContactPageClient";
@@ -12,7 +13,7 @@ export const metadata = {
     url: "/contact",
     images: [
       {
-        url: "https://res.cloudinary.com/dgsphdhns/image/upload/w_1200,h_630,c_fill,q_auto,f_auto/v1762009430/u6k2kpz73rub2jknqgwn.jpg",
+        url: DEFAULT_IMAGE,
         width: 1200,
         height: 630,
         alt: "Yatra Himalaya - Trekking Nepal and Himalayas",

@@ -1,4 +1,5 @@
-import { Figtree, Libre_Baskerville, Inter, Poppins, Cormorant_Garamond } from "next/font/google";
+// Fonts are kept in the project: fetching them from Google sometimes failed and broke the build
+import localFont from "next/font/local";
 import "./globals.css";
 import "../styles/tenant-tokens.css";
 import "../styles/public-tokens.css";
@@ -6,11 +7,9 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { NavigationProvider } from "./contexts/NavigationContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
-import { generateOrganizationSchema, generateWebsiteSchema } from "@/lib/seo";
+import { DEFAULT_IMAGE, generateOrganizationSchema, generateWebsiteSchema } from "@/lib/seo";
 import { getLanguageFromCookies } from "@/lib/translationHelpers";
 import GoogleAnalytics from "./components/GoogleAnalytics";
-import { Analytics } from "@vercel/analytics/next"
-import { SpeedInsights } from "@vercel/speed-insights/next"
 import RealtimeUpdateListener from "@/components/RealtimeUpdateListener";
 import ThemePreviewBanner from "@/components/ThemePreviewBanner";
 import { THEME_PREVIEW_COOKIE } from "@/lib/themePreview";
@@ -23,56 +22,56 @@ import ChatWidget from "@/components/chat/ChatWidget";
 import RouteProgress from "@/components/RouteProgress";
 import ScrollToTop from "@/components/ScrollToTop";
 
-const figtree = Figtree({
+const figtree = localFont({
+  src: './assets/fonts/figtree.woff2',
   variable: "--font-figtree",
-  subsets: ["latin"],
   display: "swap",
   // Not preloaded: which pair is used depends on Admin > Theme
   preload: false,
-  weight: ["400", "500", "600", "700"],
-  adjustFontFallback: true,
+  weight: '400 700',
   fallback: ["system-ui", "arial"],
 });
 
-const libreBaskerville = Libre_Baskerville({
+const libreBaskerville = localFont({
+  src: './assets/fonts/libre-baskerville.woff2',
   variable: "--font-libre-baskerville",
-  subsets: ["latin"],
   display: "swap",
   // Not preloaded: which pair is used depends on Admin > Theme
   preload: false,
-  weight: ["400", "700"],
-  adjustFontFallback: true,
+  weight: '400 700',
+  adjustFontFallback: "Times New Roman",
   fallback: ["Georgia", "serif"],
 });
 
 /* Legacy font vars kept for admin / older surfaces */
-const inter = Inter({
+const inter = localFont({
+  src: './assets/fonts/inter.woff2',
   variable: "--font-inter",
-  subsets: ["latin"],
   display: "swap",
   preload: false,
-  weight: ["400", "600", "700"],
-  adjustFontFallback: true,
+  weight: '400 700',
   fallback: ['system-ui', 'arial'],
 });
 
-const poppins = Poppins({
+const poppins = localFont({
+  src: [
+    { path: './assets/fonts/poppins-400.woff2', weight: '400' },
+    { path: './assets/fonts/poppins-600.woff2', weight: '600' },
+    { path: './assets/fonts/poppins-700.woff2', weight: '700' },
+  ],
   variable: "--font-poppins",
-  subsets: ["latin"],
   display: "swap",
   preload: false,
-  weight: ["400", "600", "700"],
-  adjustFontFallback: true,
   fallback: ['system-ui', 'arial'],
 });
 
-const cormorantGaramond = Cormorant_Garamond({
+const cormorantGaramond = localFont({
+  src: './assets/fonts/cormorant-garamond.woff2',
   variable: "--font-cormorant",
-  subsets: ["latin", "cyrillic"],
   display: "swap",
   preload: false,
-  weight: ["400", "600", "700"],
-  adjustFontFallback: true,
+  weight: '400 700',
+  adjustFontFallback: "Times New Roman",
   fallback: ['Garamond', 'Georgia', 'serif'],
 });
 
@@ -140,7 +139,7 @@ export const metadata = {
     description: 'Yatra Himalaya - Your trusted partner for trekking in Nepal and the Himalayas. Expert guides, premium trekking experiences, and unforgettable adventures in Everest, Annapurna, Langtang, and more.',
     images: [
       {
-        url: 'https://res.cloudinary.com/dgsphdhns/image/upload/w_1200,h_630,c_fill,q_auto,f_auto/v1762009430/u6k2kpz73rub2jknqgwn.jpg',
+        url: DEFAULT_IMAGE,
         width: 1200,
         height: 630,
         alt: 'Yatra Himalaya - Trekking Nepal and Himalayas',
@@ -151,7 +150,7 @@ export const metadata = {
     card: 'summary_large_image',
     title: 'Trekking Nepal | Yatra Himalaya - Leader of Himalayas',
     description: 'Yatra Himalaya - Your trusted partner for trekking in Nepal and the Himalayas. Expert guides, premium trekking experiences.',
-    images: ['https://res.cloudinary.com/dgsphdhns/image/upload/w_1200,h_630,c_fill,q_auto,f_auto/v1762009430/u6k2kpz73rub2jknqgwn.jpg'],
+    images: [DEFAULT_IMAGE],
     creator: '@yatrahimalaya',
   },
   alternates: {
@@ -257,16 +256,6 @@ export default async function RootLayout({ children }) {
         {/* Defer analytics to improve FCP - Load after page is interactive */}
         <Suspense fallback={null}>
           <GoogleAnalytics />
-        </Suspense>
-        
-        {/* Vercel Analytics - Load after FCP */}
-        <Suspense fallback={null}>
-          <Analytics />
-        </Suspense>
-        
-        {/* Vercel Speed Insights - Load after FCP */}
-        <Suspense fallback={null}>
-          <SpeedInsights />
         </Suspense>
         
         {/* Route-change progress bar (public + admin) */}

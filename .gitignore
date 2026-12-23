@@ -53,3 +53,6 @@ media-originals/
 # local tool output
 .impeccable/
 .gitignore.tmp
+
+# Test browser output
+.playwright-mcp/

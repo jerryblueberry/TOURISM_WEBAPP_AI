@@ -206,6 +206,13 @@ router.use(
       region: { select: { id: true, name: true, slug: true } },
       _count: { select: { itineraryDays: true, tours: true } },
     },
+    cardQuery: {
+      include: {
+        country: { select: { id: true, name: true, slug: true } },
+        region: { select: { id: true, name: true, slug: true } },
+      },
+      omit: { itinerary: true, itineraryImages: true, gallery: true, industry: true, meta: true },
+    },
     queryFilters: {
       difficulty: (v) => ({ difficulty: String(v).toUpperCase() }),
       travelStyle: (v) => ({ travelStyles: { has: v } }),

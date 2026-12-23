@@ -84,95 +84,50 @@ export function HeroSkeleton() {
   );
 }
 
-export function CountryPageSkeleton() {
+// Same shape as the real country and region pages, so nothing jumps when the content arrives
+function PlacePageSkeleton() {
   return (
-    <>
-      <NavbarSkeleton />
-      <HeroSkeleton />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-8">
-            {/* Overview Section */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 animate-pulse">
-              <div className="h-7 bg-gray-200 rounded w-1/3 mb-4"></div>
-              <div className="space-y-3">
-                <div className="h-4 bg-gray-200 rounded w-full"></div>
-                <div className="h-4 bg-gray-200 rounded w-5/6"></div>
-                <div className="h-4 bg-gray-200 rounded w-4/6"></div>
-                <div className="h-4 bg-gray-200 rounded w-full"></div>
-              </div>
-            </div>
-            
-            {/* Info Cards Grid */}
-            <div className="grid md:grid-cols-2 gap-8">
-              {[1, 2].map((i) => (
-                <div key={i} className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 animate-pulse">
-                  <div className="h-6 bg-gray-200 rounded w-1/2 mb-4"></div>
-                  <div className="space-y-3">
-                    <div className="h-4 bg-gray-200 rounded w-full"></div>
-                    <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-                    <div className="h-4 bg-gray-200 rounded w-5/6"></div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-          
-          {/* Sidebar */}
-          <div className="space-y-6">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 animate-pulse">
-                <div className="h-24 bg-gradient-to-br from-gray-200 to-gray-100 rounded-lg mb-4"></div>
-                <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-              </div>
-            ))}
-          </div>
+    <div role="status" aria-busy="true">
+      {/* The real menu is fixed over the page: a dark contact strip (from tablet up) and a white bar */}
+      <div className="fixed inset-x-0 top-0 z-50">
+        <div className="hidden h-8 bg-[var(--yh-slate)] md:block" />
+        <div className="flex h-16 items-center bg-white px-4 sm:px-6 md:h-20 lg:px-8">
+          <div className="h-12 w-12 animate-pulse rounded-full bg-[var(--yh-mist)] motion-reduce:animate-none md:h-16 md:w-16" />
+          <div className="ml-3 h-5 w-36 animate-pulse rounded bg-[var(--yh-mist)] motion-reduce:animate-none" />
         </div>
-        
-        {/* Regions/Treks Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mt-16">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <SkeletonCard key={i} />
+      </div>
+      <div className="h-16 md:h-24" />
+      <div className="flex min-h-[76vh] flex-col items-center justify-center gap-5 bg-[var(--yh-slate)] sm:min-h-[80vh]">
+        <span className="h-11 w-11 animate-spin rounded-full border-[3px] border-white/20 border-t-[var(--yh-copper)] motion-reduce:animate-none" />
+        <span className="text-sm font-medium text-white/80">Yatra Himalaya</span>
+        <span className="sr-only">Loading…</span>
+      </div>
+      <div className="border-b border-[var(--yh-line)] bg-white">
+        <div className="mx-auto grid max-w-7xl animate-pulse grid-cols-3 divide-x divide-[var(--yh-line)] motion-reduce:animate-none sm:px-6 lg:px-8">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="space-y-2 px-4 py-4 sm:px-6 sm:py-5">
+              <div className="h-7 w-12 rounded bg-[var(--yh-mist)]" />
+              <div className="h-4 w-20 rounded bg-[var(--yh-mist)]" />
+            </div>
           ))}
         </div>
       </div>
-    </>
+      <div className="bg-[var(--yh-snow)]">
+        <div className="mx-auto max-w-7xl animate-pulse px-4 py-14 motion-reduce:animate-none sm:px-6 sm:py-20 lg:px-8">
+          <div className="h-8 w-64 max-w-full rounded bg-[var(--yh-mist)]" />
+          <div className="mt-6 max-w-3xl space-y-3">
+            <div className="h-4 rounded bg-[var(--yh-mist)]" />
+            <div className="h-4 rounded bg-[var(--yh-mist)]" />
+            <div className="h-4 w-2/3 rounded bg-[var(--yh-mist)]" />
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
-export function RegionPageSkeleton() {
-  return (
-    <>
-      <NavbarSkeleton />
-      <HeroSkeleton />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        {/* Content Sections */}
-        <div className="grid md:grid-cols-2 gap-8 mb-16">
-          {[1, 2].map((i) => (
-            <div key={i} className="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 animate-pulse">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 bg-gray-200 rounded-2xl"></div>
-                <div className="h-8 bg-gray-200 rounded w-1/3"></div>
-              </div>
-              <div className="space-y-3">
-                <div className="h-4 bg-gray-200 rounded w-full"></div>
-                <div className="h-4 bg-gray-200 rounded w-5/6"></div>
-                <div className="h-4 bg-gray-200 rounded w-4/6"></div>
-              </div>
-            </div>
-          ))}
-        </div>
-        
-        {/* Treks Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <SkeletonCard key={i} />
-          ))}
-        </div>
-      </div>
-    </>
-  );
-}
+export const CountryPageSkeleton = PlacePageSkeleton;
+export const RegionPageSkeleton = PlacePageSkeleton;
 
 export function TrekPageSkeleton() {
   return (

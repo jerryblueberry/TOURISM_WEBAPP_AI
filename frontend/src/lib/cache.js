@@ -153,7 +153,7 @@ export async function getCachedFeaturedRegions(limit = 6) {
 
   return cachedQuery(
     async () => {
-      const data = await apiGet('/regions', { featured: 'true', limit });
+      const data = await apiGet('/regions', { featured: 'true', limit, view: 'card' });
       return serializeBatch(withMongoId(data.items || []));
     },
     `featured-regions-${limit}`,
@@ -173,7 +173,7 @@ export async function getCachedFeaturedTreks(limit = 6) {
 
   return cachedQuery(
     async () => {
-      const data = await apiGet('/treks', { featured: 'true', limit });
+      const data = await apiGet('/treks', { featured: 'true', limit, view: 'card' });
       return serializeBatch(withMongoId(data.items || []));
     },
     `featured-treks-${limit}`,
@@ -346,7 +346,7 @@ export async function getCachedTreksByStyle(styleSlug, options = {}) {
 
   return cachedQuery(
     async () => {
-      const data = await apiGet('/treks', { page: 1, limit: 100 });
+      const data = await apiGet('/treks', { page: 1, limit: 100, view: 'card' });
       let all = withMongoId(listFromResponse(data)).filter(
         (t) => hasTravelStyle(t, styleSlug) && t.visible !== false
       );
@@ -518,7 +518,7 @@ export async function getCachedRelatedStyles(currentSlug, category, limit = 12) 
     async () => {
       const [stylesRes, treksRes, toursRes] = await Promise.all([
         apiGet('/travel-styles', { page: 1, limit: 100 }),
-        apiGet('/treks', { page: 1, limit: 100 }),
+        apiGet('/treks', { page: 1, limit: 100, view: 'card' }),
         apiGet('/tours', { page: 1, limit: 100 }),
       ]);
 
@@ -610,7 +610,7 @@ export async function getCachedRegionTreks(countrySlug, regionSlug) {
         regionId = undefined;
       }
 
-      const query = { page: 1, limit: 100 };
+      const query = { page: 1, limit: 100, view: 'card' };
       if (regionId) query.regionId = regionId;
 
       const data = await apiGet('/treks', query);

@@ -82,7 +82,7 @@ export default function GalleryUpload({
    */
   const compressImage = (file, onProgress) => {
     return new Promise((resolve, reject) => {
-      // For HEIC/HEIF files, skip compression (Cloudinary will handle conversion)
+      // For HEIC/HEIF files, skip compression (the server will handle conversion)
       const fileName = file.name.toLowerCase();
       const isHeic = fileName.endsWith('.heic') || fileName.endsWith('.heif');
       const isHeicMime = file.type === 'image/heic' || 
@@ -95,7 +95,7 @@ export default function GalleryUpload({
       const isAVIF = fileName.endsWith('.avif') || file.type === 'image/avif';
       
       if (isHeic || isHeicMime) {
-        // HEIC files will be converted by Cloudinary
+        // HEIC files will be converted by the server
         if (onProgress) onProgress(100);
         resolve(file);
         return;
@@ -458,7 +458,7 @@ export default function GalleryUpload({
 
   const removeImage = async (publicId) => {
     try {
-      // Delete from Cloudinary first
+      // Delete from the server first
       try {
         const { csrfHeadersAsync } = await import('@/lib/csrf');
         const cloudinaryResponse = await fetch('/api/upload', {
@@ -470,11 +470,11 @@ export default function GalleryUpload({
 
         const cloudinaryResult = await cloudinaryResponse.json();
         if (!cloudinaryResult.success) {
-          console.warn('Cloudinary deletion warning:', cloudinaryResult.error);
+          console.warn('Photo deletion warning:', cloudinaryResult.error);
           // Continue anyway - the image might already be deleted
         }
       } catch (cloudinaryError) {
-        console.warn('Cloudinary deletion error:', cloudinaryError);
+        console.warn('Photo deletion error:', cloudinaryError);
         // Continue anyway
       }
 

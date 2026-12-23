@@ -82,7 +82,7 @@ export default function ImageUpload({
    */
   const compressImage = (file) => {
     return new Promise((resolve, reject) => {
-      // For HEIC files, skip compression (Cloudinary will handle conversion)
+      // For HEIC files, skip compression (the server will handle conversion)
       const fileName = file.name.toLowerCase();
       const isHeic = fileName.endsWith('.heic') || fileName.endsWith('.heif');
       const isHeicMime = file.type === 'image/heic' || 
@@ -91,7 +91,7 @@ export default function ImageUpload({
                          file.type === 'image/heif-sequence';
       
       if (isHeic || isHeicMime) {
-        // HEIC files will be converted by Cloudinary, just check size
+        // HEIC files will be converted by the server, just check size
         if (file.size > maxSize) {
           reject(new Error(`HEIC file size must be less than ${maxSize / (1024 * 1024)}MB`));
           return;
