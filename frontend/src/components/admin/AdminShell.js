@@ -1,5 +1,6 @@
 'use client';
 
+import LOGO_URL from '@/app/assets/brand/logo.webp';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
@@ -29,8 +30,6 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import useAdminData from '@/hooks/useAdminData';
-
-const LOGO_URL = 'https://res.cloudinary.com/dgsphdhns/image/upload/w_96,h_96,c_fill,q_auto,f_auto/v1755618092/download_x4xbxz.jpg';
 
 /**
  * Sidebar structure. Keep groups short; put what staff open daily at the top.

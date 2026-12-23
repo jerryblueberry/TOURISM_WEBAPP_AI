@@ -115,7 +115,6 @@ export default function OptimizedGallery({ images = [], title = "Gallery", class
                     sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
                     className="object-cover transition-transform duration-300 group-hover:scale-110"
                     loading={index < 4 ? "eager" : "lazy"}
-                    quality={75}
                   />
                 ) : (
                   <div className="absolute inset-0 bg-gray-300 animate-pulse" />
@@ -231,7 +230,6 @@ export default function OptimizedGallery({ images = [], title = "Gallery", class
                       fill
                       className="object-cover"
                       sizes="64px"
-                      quality={50}
                     />
                   </button>
                 );

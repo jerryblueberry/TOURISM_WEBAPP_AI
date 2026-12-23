@@ -7,6 +7,8 @@ import { useNavigation } from '../contexts/NavigationContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTranslation } from '../../hooks/useTranslation';
 import { getTranslatedTravelStyle } from '../../lib/translationHelpers/travelStyle';
+import LOGO from "@/app/assets/brand/logo.webp";
+import CHARITY_LOGO from "@/app/assets/brand/charity.webp";
 import NavLink from './NavLink';
 import LoadingButton from './LoadingButton';
 import { DropdownPanel, Collapse, PanelSkeleton, DestinationsPanel, LinksPanel, badgeLabel } from './NavDropdowns';
@@ -123,7 +125,6 @@ const DynamicIcon = ({ icon, className }) => {
 };
 
 const CHARITY_URL = 'https://www.himalayayatra.org/';
-const CHARITY_LOGO = 'https://res.cloudinary.com/dgsphdhns/image/upload/v1764561563/himalayaorg_img_c1wohl.jpg';
 
 /**
  * Partner charity, last item on the right of the bar.
@@ -967,7 +968,7 @@ const socialLinks = [
             <Link href="/" className="flex items-center gap-2 sm:gap-2.5 lg:gap-3 group min-w-0 flex-shrink-0">
               <div className="relative w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-lg overflow-hidden flex-shrink-0">
                 <Image 
-                  src="https://res.cloudinary.com/dgsphdhns/image/upload/v1755618092/download_x4xbxz.jpg"
+                  src={LOGO}
                   width={64}
                   height={64}
                   alt="Yatra Himalaya"
@@ -1190,7 +1191,7 @@ const socialLinks = [
           <Link href="/" className="flex min-w-0 items-center gap-2.5" onClick={handleMobileMenuClose}>
             <span className="h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-white">
               <Image
-                src="https://res.cloudinary.com/dgsphdhns/image/upload/v1755618092/download_x4xbxz.jpg"
+                src={LOGO}
                 width={36}
                 height={36}
                 alt="Yatra Himalaya"

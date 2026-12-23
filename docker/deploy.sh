@@ -44,15 +44,30 @@ dc "$TAG" exec -T caddy caddy reload --config /etc/caddy/site/Caddyfile.prod --a
 # Creates the first admin and company record; leaves existing ones unchanged
 dc "$TAG" exec -T backend node prisma/seed.js
 
-echo "==> Opening every page once so the first visitor does not wait"
+echo "==> Opening every page and photo size once so the first visitor does not wait"
 dc "$TAG" exec -T frontend node -e "
 const base = 'http://127.0.0.1:3000';
+const stopAt = Date.now() + 5 * 60 * 1000;
 (async () => {
   const xml = await (await fetch(base + '/sitemap.xml')).text();
   const paths = [...xml.matchAll(/<loc>([^<]+)/g)].map((m) => new URL(m[1]).pathname);
+  const photos = new Set();
   let failed = 0;
-  for (const path of paths) { const r = await fetch(base + path); await r.text(); if (!r.ok) { failed++; console.log(r.status, path); } }
-  console.log(paths.length + ' pages opened, ' + failed + ' failed');
+  const open = async (path) => {
+    const r = await fetch(base + path, { headers: { accept: 'image/webp,*/*' } });
+    const body = await r.arrayBuffer();
+    if (!r.ok) { failed++; console.log(r.status, path); }
+    return body;
+  };
+  for (const path of paths) {
+    const html = Buffer.from(await open(path)).toString();
+    for (const m of html.matchAll(/\/_next\/image\?url=[^\s\x22\\\\]+/g)) if (m[0].includes('q=')) photos.add(m[0].replaceAll('&amp;', '&'));
+  }
+  // Two at a time: resizing is heavy and visitors are on the site
+  const queue = [...photos];
+  const worker = async () => { while (queue.length && Date.now() < stopAt) await open(queue.shift()); };
+  await Promise.all([worker(), worker()]);
+  console.log(paths.length + ' pages and ' + (photos.size - queue.length) + ' of ' + photos.size + ' photo sizes ready, ' + failed + ' failed');
 })().catch((e) => console.log('warm-up skipped:', e.message));
 "
 

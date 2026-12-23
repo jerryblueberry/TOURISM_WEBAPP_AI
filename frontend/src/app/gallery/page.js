@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { Camera, Grid, ArrowRight, Image as ImageIcon, MapPin } from 'lucide-react';
 import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
@@ -45,12 +46,12 @@ function GalleryCard({ gallery }) {
     >
       <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
         {gallery.cover?.url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Image
             src={gallery.cover.url}
             alt={gallery.cover.alt || gallery.title}
-            loading="lazy"
-            className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="object-cover group-hover:scale-110 transition-transform duration-500"
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Camera, Grid, Calendar, MapPin, ExternalLink, Image as ImageIcon } from 'lucide-react';
 import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
@@ -180,12 +181,12 @@ export default async function GalleryDetailPage({ params }) {
                 >
                   <div className="relative aspect-[4/3] bg-slate-100">
                     {g.cover?.url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <Image
                         src={g.cover.url}
                         alt={g.cover.alt || g.title}
-                        loading="lazy"
-                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                     ) : (
                       <div className="absolute inset-0 flex items-center justify-center">

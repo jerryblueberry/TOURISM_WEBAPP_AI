@@ -7,6 +7,7 @@ import { SITE_CONTACT } from '@/lib/siteContact';
 import { useFooterData } from '../contexts/FooterContext';
 import { TiktokIcon, WhatsAppIcon } from './BrandIcons';
 
+import LOGO from '@/app/assets/brand/logo.webp';
 import GONLogo from '@/app/assets/footerImages/GON.webp';
 import NTBLogo from '@/app/assets/footerImages/NTB.webp';
 import TAANLogo from '@/app/assets/footerImages/TAAN.webp';
@@ -18,8 +19,6 @@ import PayPalLogo from '@/app/assets/paymentImages/paypal nopng.png';
 import ApplePayLogo from '@/app/assets/paymentImages/apple pay.png';
 import GooglePayLogo from '@/app/assets/paymentImages/google pay.png';
 import ClickToPayLogo from '@/app/assets/paymentImages/clickTOPay.png';
-
-const LOGO = 'https://res.cloudinary.com/dgsphdhns/image/upload/v1755618092/download_x4xbxz.jpg';
 
 const AGENCIES = [
   { src: GONLogo, altKey: 'siteFooter.agencies.gon' },

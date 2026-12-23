@@ -1,6 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import ram from "@/app/assets/team/ram.webp";
+import prakash from "@/app/assets/team/prakash.webp";
+import sushil from "@/app/assets/team/sushil.webp";
+import arjun from "@/app/assets/team/arjun.webp";
+import indra from "@/app/assets/team/indra.webp";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   Users,
@@ -13,17 +18,8 @@ import {
   Sparkles,
 } from "lucide-react";
 
-const imageMap = {
-  ram: "https://res.cloudinary.com/dgsphdhns/image/upload/v1764922698/Dad_livkya.jpg",
-  prakash: "https://res.cloudinary.com/dgsphdhns/image/upload/v1764917868/prakash_dai_x5wzlf.jpg",
-  sushil:
-    "https://res.cloudinary.com/dgsphdhns/image/upload/v1763981913/sushil_qc1lb8.jpg",
-};
-const guideImgMap = {
-  arjun: "https://res.cloudinary.com/dgsphdhns/image/upload/v1764917466/arjun_gurung_guide_nef2rt.jpg",
-  indra:"https://res.cloudinary.com/dgsphdhns/image/upload/v1764917453/guide_INdra_gurung_e0ft6o.jpg"
-
-}
+const imageMap = { ram, prakash, sushil };
+const guideImgMap = { arjun, indra };
 
 export default function TeamPageClient() {
   const { t } = useTranslation();

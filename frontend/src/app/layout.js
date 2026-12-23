@@ -205,8 +205,6 @@ export default async function RootLayout({ children }) {
     <html lang={initialLanguage}>
       <head>
         {/* Preconnect to external domains for faster loading */}
-        <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://res.cloudinary.com" />
         <link rel="preconnect" href="https://www.googletagmanager.com" crossOrigin="anonymous" />
         
         {/* Favicon and App Icons - Comprehensive setup for all devices and search engines */}

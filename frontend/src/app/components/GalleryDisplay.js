@@ -316,7 +316,7 @@ export default function GalleryDisplay({
                   fill
                   className="object-contain rounded-xl"
                   sizes="(max-width: 768px) 100vw, (max-width: 1200px) 90vw, 80vw"
-                  quality={100}
+                  quality={90}
                   priority
                   onError={() => handleImageError(imageUrl, previewIndex)}
                   unoptimized={false}
@@ -467,7 +467,6 @@ export default function GalleryDisplay({
                       fill
                       className="object-contain rounded-lg group-hover:scale-105 transition-transform duration-700"
                       sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, (max-width: 1536px) 20vw, 16vw"
-                      quality={90}
                       onError={() => handleImageError(imageUrl, index)}
                       unoptimized={false}
                     />
@@ -772,7 +771,6 @@ export default function GalleryDisplay({
                         fill
                         className="object-cover"
                         sizes="80px"
-                        quality={75}
                         onError={() => handleImageError(imageUrl, index)}
                         unoptimized={false}
                       />
@@ -927,7 +925,6 @@ export default function GalleryDisplay({
                     fill
                     className="object-contain rounded-lg group-hover:scale-105 transition-transform duration-700"
                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, (max-width: 1536px) 20vw, 16vw"
-                    quality={90}
                     onError={() => handleImageError(imageUrl, index)}
                     unoptimized={false}
                   />

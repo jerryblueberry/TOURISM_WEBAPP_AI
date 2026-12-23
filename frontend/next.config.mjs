@@ -59,11 +59,13 @@ const nextConfig = {
                 pathname: '/uploads/**',
             },
         ],
-        formats: ['image/avif', 'image/webp'], // Modern formats for better compression
-        deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
-        imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
-        // Match qualities used across the site (Next 16 will require this)
-        qualities: [75, 80, 85, 88, 90, 100],
+        // Every size, format and quality is a separate file the server has to make once, so keep these lists short.
+        // One format: AVIF is several times slower to make, and Cloudflare would mix up two formats on one address.
+        formats: ['image/webp'],
+        deviceSizes: [640, 828, 1200, 1920, 2560],
+        imageSizes: [48, 96, 128, 256, 384],
+        // 75 everywhere (the default); 90 only for photos opened full screen. Any other value fails to load.
+        qualities: [75, 90],
         minimumCacheTTL: 31536000, // 1 year cache for CDN images
         dangerouslyAllowSVG: false,
     },

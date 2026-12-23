@@ -62,7 +62,6 @@ export default function CountryHeroServer({
               fill
               className="object-cover object-center"
               priority
-              quality={80}
               sizes="100vw"
             />
             <div

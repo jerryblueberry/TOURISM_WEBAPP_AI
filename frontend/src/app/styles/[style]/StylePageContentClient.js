@@ -71,7 +71,6 @@ export default function StylePageContentClient({
                 fill
                 className="object-cover"
                 priority
-                quality={80}
                 sizes="100vw"
               />
             </div>
