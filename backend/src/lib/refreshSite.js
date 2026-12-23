@@ -1,0 +1,31 @@
+/**
+ * The website keeps content in its cache so pages open fast. After any successful admin change this tells it
+ * to drop that cache, so edits show on the next page view instead of when the cache expires (5 minutes).
+ */
+const WRITES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+async function refreshSite() {
+  const site = (process.env.FRONTEND_INTERNAL_URL || 'http://localhost:3000').replace(/\/$/, '');
+  try {
+    const res = await fetch(`${site}/api/revalidate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tag: 'content' }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  } catch (error) {
+    console.warn('[site-cache] could not refresh the website:', error.message);
+  }
+}
+
+export function refreshSiteMiddleware(refresh = refreshSite) {
+  return (req, res, next) => {
+    if (WRITES.has(req.method)) {
+      res.on('finish', () => {
+        if (res.statusCode < 300 && req.admin) refresh();
+      });
+    }
+    next();
+  };
+}

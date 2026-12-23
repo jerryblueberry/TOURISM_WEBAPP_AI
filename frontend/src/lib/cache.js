@@ -68,7 +68,7 @@ export function createCachedFunction(fn, keyParts = [], options = {}) {
     keyParts,
     {
       revalidate,
-      tags: Array.isArray(tags) ? tags : [tags]
+      tags: ['content', ...(Array.isArray(tags) ? tags : [tags])]
     }
   );
 }
@@ -102,7 +102,8 @@ export async function cachedQuery(queryFn, cacheKey, options = {}) {
     [fullKey],
     {
       revalidate,
-      tags: cacheTags.length > 0 ? cacheTags : [CACHE_CONFIG.TAGS.STATIC]
+      // 'content' is cleared after every admin change
+      tags: ['content', ...(cacheTags.length > 0 ? cacheTags : [CACHE_CONFIG.TAGS.STATIC])]
     }
   )();
 }

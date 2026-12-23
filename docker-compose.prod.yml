@@ -53,6 +53,7 @@ services:
       PUBLIC_UPLOAD_URL: ${PUBLIC_UPLOAD_URL:?set PUBLIC_UPLOAD_URL}
       CORS_ORIGINS: ${CORS_ORIGINS:?set CORS_ORIGINS}
       PORT: 4000
+      FRONTEND_INTERNAL_URL: http://frontend:3000
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env.prod}
       CHATBOT_VECTOR_DIR: /data/vectorstore
       CHATBOT_VECTOR_BACKEND: pgvector
@@ -108,6 +109,9 @@ services:
       API_URL: http://backend:4000/api
       # Same secret as the backend: the admin pages check the login token with it
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env.prod}
+    volumes:
+      # Resized photos survive releases, so they are not made again
+      - image_cache:/app/frontend/.next/cache/images
     networks:
       - internal
       - edge
@@ -150,7 +154,10 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     networks:
-      - edge
+      edge:
+        # The frontend reads our own photos straight from Caddy instead of over the internet
+        aliases:
+          - ${SITE_ADDRESS:-localhost}
 
   backup:
     image: postgres:16-alpine
@@ -182,5 +189,6 @@ volumes:
   uploads:
   vectorstore:
   transformers_cache:
+  image_cache:
   caddy_data:
   caddy_config:

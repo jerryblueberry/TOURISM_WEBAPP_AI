@@ -30,5 +30,7 @@ COPY data/uploads/seed ./seed-uploads
 COPY docker/backend-entrypoint.sh /usr/local/bin/backend-entrypoint.sh
 RUN chmod +x /usr/local/bin/backend-entrypoint.sh \
   && cd /app/backend && pnpm exec prisma generate
+# So `docker compose exec backend node prisma/seed.js` and the other scripts are found
+WORKDIR /app/backend
 EXPOSE 4000
 ENTRYPOINT ["/usr/local/bin/backend-entrypoint.sh"]

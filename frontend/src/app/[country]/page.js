@@ -95,29 +95,7 @@ export async function generateMetadata({ params }) {
   });
 }
 
-async function loadCriticalData(countrySlug) {
-  const treksRes = await apiGet('/treks', { limit: 100 });
-
-  const treks = withMongoId(listFromResponse(treksRes)).filter(
-    (t) =>
-      t.visible !== false &&
-      (t.country === countrySlug ||
-        t.countryRef?.slug === countrySlug ||
-        t.countryId?.slug === countrySlug)
-  );
-
-  return { totalTreks: treks.length };
-}
-
-async function loadSecondaryData(countryId, countrySlug) {
-  const [regionsRes, treksRes, galleryData] = await Promise.all([
-    apiGet('/regions', { countryId, limit: 100 }),
-    apiGet('/treks', { countryId, limit: 100 }),
-    getGalleryData({ entityType: 'country', entityId: countryId }),
-  ]);
-
-  let regions = withMongoId(listFromResponse(regionsRes));
-  const treks = withMongoId(listFromResponse(treksRes)).filter((t) => t.visible !== false);
+function buildSecondaryData(regions, treks, galleryData) {
 
   const featuredTreks = treks.filter((t) => t.featured === true).slice(0, 6);
   const popularTreks = treks
@@ -179,18 +157,18 @@ export default async function CountryPage({ params }) {
   const initialTranslatedCountry = getTranslatedCountry(country, language);
   const serializedCountry = serializeForClient(country);
 
-  const { totalTreks } = await loadCriticalData(resolvedParams.country);
-
-  const regionsRes = await apiGet('/regions', {
-    countryId: country._id || country.id,
-    limit: 100,
-  });
-  const regionCount = listFromResponse(regionsRes).length;
-
-  const secondaryDataPromise = loadSecondaryData(
-    country._id || country.id,
-    resolvedParams.country
-  );
+  // All at once: waiting for one before asking for the next made the page slow to start
+  const countryId = country._id || country.id;
+  const [regionsRes, treksRes, galleryData] = await Promise.all([
+    apiGet('/regions', { countryId, limit: 100 }),
+    apiGet('/treks', { countryId, limit: 100 }),
+    getGalleryData({ entityType: 'country', entityId: countryId }),
+  ]);
+  const allRegions = withMongoId(listFromResponse(regionsRes));
+  const treks = withMongoId(listFromResponse(treksRes)).filter((t) => t.visible !== false);
+  const totalTreks = treks.length;
+  const regionCount = allRegions.length;
+  const secondary = buildSecondaryData(allRegions, treks, galleryData);
 
   const countryUrl = `/${resolvedParams.country}`;
   const countryDescription =
@@ -246,13 +224,9 @@ export default async function CountryPage({ params }) {
       />
       <CountryPageClient
         country={serializedCountry}
-        regions={null}
-        featuredTreks={null}
-        popularTreks={null}
-        countryGallery={null}
+        {...secondary}
         totalTreks={totalTreks}
         resolvedParams={resolvedParams}
-        secondaryDataPromise={secondaryDataPromise}
         skipHero={true}
       />
     </>

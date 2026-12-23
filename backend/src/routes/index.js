@@ -11,6 +11,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler } from '../lib/errors.js';
 import { prisma } from '../lib/prisma.js';
 import { hidePublicPrices } from '../lib/publicPrices.js';
+import { refreshSiteMiddleware } from '../lib/refreshSite.js';
 import { writeAudit } from '../modules/audit/audit.service.js';
 import adminInvitesRoutes from '../modules/admin/invites.routes.js';
 import itineraryRoutes from '../modules/itinerary/itinerary.routes.js';
@@ -60,6 +61,7 @@ router.get('/health', (req, res) => {
 });
 
 router.use(hidePublicPrices);
+router.use(refreshSiteMiddleware());
 
 // Admin edits to website content are learned by the chatbot automatically (see chatbot/autoLearn.js)
 router.use(autoLearnMiddleware());

@@ -44,6 +44,18 @@ dc "$TAG" exec -T caddy caddy reload --config /etc/caddy/site/Caddyfile.prod --a
 # Creates the first admin and company record; leaves existing ones unchanged
 dc "$TAG" exec -T backend node prisma/seed.js
 
+echo "==> Opening every page once so the first visitor does not wait"
+dc "$TAG" exec -T frontend node -e "
+const base = 'http://127.0.0.1:3000';
+(async () => {
+  const xml = await (await fetch(base + '/sitemap.xml')).text();
+  const paths = [...xml.matchAll(/<loc>([^<]+)/g)].map((m) => new URL(m[1]).pathname);
+  let failed = 0;
+  for (const path of paths) { const r = await fetch(base + path); await r.text(); if (!r.ok) { failed++; console.log(r.status, path); } }
+  console.log(paths.length + ' pages opened, ' + failed + ' failed');
+})().catch((e) => console.log('warm-up skipped:', e.message));
+"
+
 # Keep the running and previous versions, remove older ones
 KEEP="$TAG $(cat .previous-tag 2>/dev/null || true)"
 docker images --format '{{.Repository}}:{{.Tag}}' | { grep '/tourism_webapp_ai-' || true; } | while read -r image; do

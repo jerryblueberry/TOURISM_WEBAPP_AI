@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo, useState, useEffect, lazy, Suspense } from 'react';
+import React, { useMemo, lazy, Suspense } from 'react';
 import StructuredData from '@/app/components/StructuredData';
 import { generateCollectionPageSchema } from '@/lib/seo';
 import Image from 'next/image';
@@ -58,7 +58,7 @@ function RegionCard({ region, href, trekLabel, altitudeLabel }) {
   );
 }
 
-// Structured data for the trek collection (rendered once secondary data has streamed in)
+// Structured data for the trek collection
 function CountryStructuredDataLoader({ country, featuredTreks, popularTreks, resolvedParams }) {
   const countryUrl = `/${resolvedParams.country}`;
   const allTreks = [...(featuredTreks || []), ...(popularTreks || [])];
@@ -91,13 +91,12 @@ function CountryStructuredDataLoader({ country, featuredTreks, popularTreks, res
 
 export default function CountryPageClient({
   country,
-  regions: initialRegions,
-  featuredTreks: initialFeaturedTreks,
-  popularTreks: initialPopularTreks,
-  countryGallery: initialCountryGallery,
+  regions,
+  featuredTreks,
+  popularTreks,
+  countryGallery,
   totalTreks,
   resolvedParams,
-  secondaryDataPromise,
 }) {
   const { language } = useLanguage();
   const translatedCountry = useTranslatedContent(country, 'country');
@@ -105,31 +104,6 @@ export default function CountryPageClient({
   const ui = (key, params) => t(`country.ui.${key}`, params);
   const locale = language === 'fr' ? 'fr-FR' : 'en-US';
   const fmt = (n) => (n === undefined || n === null || n === '' || isNaN(Number(n)) ? n : Number(n).toLocaleString(locale));
-
-  // Stream secondary data (regions, treks, gallery) after first paint
-  const [secondaryData, setSecondaryData] = useState({
-    regions: initialRegions,
-    featuredTreks: initialFeaturedTreks,
-    popularTreks: initialPopularTreks,
-    countryGallery: initialCountryGallery,
-  });
-
-  useEffect(() => {
-    if (!secondaryDataPromise) return;
-    let cancelled = false;
-    Promise.resolve(secondaryDataPromise)
-      .then((data) => {
-        if (!cancelled && data) setSecondaryData((prev) => ({ ...prev, ...data }));
-      })
-      .catch((err) => {
-        if (!cancelled) console.error('Error loading secondary data:', err);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [secondaryDataPromise]);
-
-  const { regions, featuredTreks, popularTreks, countryGallery } = secondaryData;
 
   const translatedRegions = useMemo(
     () => (Array.isArray(regions) ? regions.map((r) => getTranslatedRegion(r, language)) : []),

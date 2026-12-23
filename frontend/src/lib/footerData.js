@@ -2,11 +2,11 @@ import { getApiBaseUrl } from './apiClient';
 
 const MAX_DESTINATIONS = 6;
 
-/** Live menu data. Admin edits show within a minute; a slow or failed API returns {} so callers just show less. */
+/** Live menu data. Refreshed after every admin change; a slow or failed API returns {} so callers just show less. */
 export async function getMenu(path) {
   try {
     const res = await fetch(`${getApiBaseUrl().replace(/\/$/, '')}/menu/${path}`, {
-      next: { revalidate: 60, tags: ['menu'] },
+      next: { revalidate: 300, tags: ['content', 'menu'] },
       signal: AbortSignal.timeout(3000),
     });
     return res.ok ? await res.json() : {};

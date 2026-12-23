@@ -15,6 +15,19 @@ function buildUrl(path, query) {
   return url.toString();
 }
 
+/**
+ * Public website content, the same for every visitor. On the server it is kept for 5 minutes, and dropped as soon
+ * as an admin changes something (backend/src/lib/refreshSite.js). Everything else is always fetched fresh.
+ */
+const CONTENT = /^\/(countries|regions|treks|tours|travel-styles|travel-info|activities|categories|blog|gallery|company|menu)(\/|\?|$)/;
+const CONTENT_CACHE = { next: { revalidate: 300, tags: ['content'] } };
+
+function cachePolicy(path, { method = 'GET', cache, headers }) {
+  if (cache) return { cache };
+  const shared = typeof window === 'undefined' && method === 'GET' && !headers && CONTENT.test(path);
+  return shared ? CONTENT_CACHE : { cache: 'no-store' };
+}
+
 export async function apiFetch(path, options = {}) {
   const { query, headers, body, ...rest } = options;
   const res = await fetch(buildUrl(path, query), {
@@ -24,7 +37,7 @@ export async function apiFetch(path, options = {}) {
       ...(headers || {}),
     },
     body: body !== undefined ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined,
-    cache: rest.cache || 'no-store',
+    ...cachePolicy(path, options),
   });
 
   const data = await res.json().catch(() => ({}));
