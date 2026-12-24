@@ -3,6 +3,8 @@ import { apiGet, withMongoId, listFromResponse } from '@/lib/apiClient';
 import { serializeForClient } from '@/lib/serialization';
 import { getLanguageFromCookies } from '@/lib/translationHelpers';
 import { generateMetadata as generateSEOMetadata } from '@/lib/seo';
+import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
+import Footer from '@/app/components/Footer';
 import TravelInfoListClient from './TravelInfoListClient';
 
 // Kept inline (not read from the translation JSON) so the server bundle never depends on it.
@@ -31,13 +33,18 @@ export async function generateMetadata() {
 
 export default async function TravelInfoListPage({ searchParams }) {
   const params = await searchParams;
-  const res = await apiGet('/travel-info', { limit: 100 });
+  // Cards only: sections, FAQs and practical notes stay on the guide page.
+  const res = await apiGet('/travel-info', { limit: 100, view: 'card' });
   const guides = withMongoId(listFromResponse(res));
 
   return (
-    <TravelInfoListClient
-      guides={serializeForClient(guides)}
-      activeCategory={typeof params?.category === 'string' ? params.category : ''}
-    />
+    <>
+      <CompactAppealingNavbar />
+      <TravelInfoListClient
+        guides={serializeForClient(guides)}
+        activeCategory={typeof params?.category === 'string' ? params.category : ''}
+      />
+      <Footer />
+    </>
   );
 }

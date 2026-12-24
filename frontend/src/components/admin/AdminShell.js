@@ -2,7 +2,7 @@
 
 import LOGO_URL from '@/app/assets/brand/logo.webp';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
@@ -14,6 +14,8 @@ import {
   MapPin,
   Package,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
   LogOut,
   Palette,
@@ -103,11 +105,15 @@ function Brand() {
   );
 }
 
-export default function AdminShell({ children }) {
+const SIDEBAR_KEY = 'yh-admin-sidebar';
+
+export default function AdminShell({ children, admin = null }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [admin, setAdmin] = useState(null);
+  // Large screens can hide the sidebar. Start shown so the server HTML matches the first client paint.
+  const [sidebarHidden, setSidebarHidden] = useState(false);
+  const [wide, setWide] = useState(false);
   const authPages = pathname === '/admin/login' || pathname === '/admin/signup';
 
   // Unread contact messages -> sidebar badge (cached; refreshed every minute and on focus)
@@ -120,6 +126,28 @@ export default function AdminShell({ children }) {
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(SIDEBAR_KEY) === 'hidden') setSidebarHidden(true);
+    } catch {
+      /* private mode */
+    }
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  function setDesktopSidebar(hidden) {
+    setSidebarHidden(hidden);
+    try {
+      localStorage.setItem(SIDEBAR_KEY, hidden ? 'hidden' : 'shown');
+    } catch {
+      /* private mode */
+    }
+  }
 
   // Lock page scroll while the mobile drawer is open
   useEffect(() => {
@@ -134,15 +162,6 @@ export default function AdminShell({ children }) {
     };
   }, [open]);
 
-  useEffect(() => {
-    fetch('/api/auth/me', { credentials: 'include' })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.success) setAdmin(d.admin);
-      })
-      .catch(() => {});
-  }, []);
-
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     router.push('/admin/login');
@@ -154,7 +173,7 @@ export default function AdminShell({ children }) {
   const initial = (admin?.name || admin?.email || 'S').trim().charAt(0).toUpperCase();
 
   return (
-    <div className="admin-root min-h-screen">
+    <div className={`admin-root min-h-screen${sidebarHidden ? ' admin-sidebar-collapsed' : ''}`}>
       {/* Mobile top bar */}
       <div
         className="sticky top-0 z-40 flex items-center justify-between bg-[color:var(--admin-bg-sidebar)] px-3 text-[color:var(--admin-fg-on-dark)] lg:hidden"
@@ -189,12 +208,26 @@ export default function AdminShell({ children }) {
       <div className="lg:flex">
         <aside
           id="admin-sidebar"
-          className={`fixed inset-y-0 left-0 z-50 flex w-[var(--admin-sidebar-w)] flex-col bg-[color:var(--admin-bg-sidebar)] text-[color:var(--admin-fg-on-dark)] transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 ${
+          inert={wide && sidebarHidden ? true : undefined}
+          aria-hidden={wide && sidebarHidden ? true : undefined}
+          className={`fixed inset-y-0 left-0 z-50 flex w-[var(--admin-sidebar-w)] flex-col overflow-hidden bg-[color:var(--admin-bg-sidebar)] text-[color:var(--admin-fg-on-dark)] transition-[transform,width] duration-200 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 ${
             open ? 'translate-x-0' : '-translate-x-full'
-          }`}
+          } ${sidebarHidden ? 'lg:w-0 lg:-translate-x-full' : 'lg:w-[var(--admin-sidebar-w)] lg:translate-x-0'}`}
         >
-          <div className="border-b border-[color:var(--admin-sidebar-border)] px-4 py-4">
-            <Brand />
+          <div className="flex items-center gap-2 border-b border-[color:var(--admin-sidebar-border)] px-4 py-4">
+            <div className="min-w-0 flex-1">
+              <Brand />
+            </div>
+            <button
+              type="button"
+              className="hidden shrink-0 rounded-lg p-2 text-[color:var(--admin-fg-on-dark-muted)] hover:bg-[color:var(--admin-bg-sidebar-hover)] hover:text-white lg:inline-flex"
+              aria-label="Hide sidebar"
+              aria-controls="admin-sidebar"
+              aria-expanded={!sidebarHidden}
+              onClick={() => setDesktopSidebar(true)}
+            >
+              <PanelLeftClose className="h-5 w-5" aria-hidden />
+            </button>
           </div>
 
           <nav className="admin-scroll-dark flex-1 overflow-y-auto px-3 py-4" aria-label="Admin">
@@ -290,11 +323,38 @@ export default function AdminShell({ children }) {
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-8">
-          <div className="mx-auto w-full" style={{ maxWidth: 'var(--admin-content-max)' }}>
-            {children}
-          </div>
-        </main>
+        <div className="min-w-0 flex-1">
+          {sidebarHidden && (
+            <div
+              className="sticky top-0 z-30 hidden items-center gap-3 border-b border-[color:var(--admin-border)] bg-[color:var(--admin-bg)] px-4 lg:flex lg:px-8"
+              style={{ height: 'var(--admin-topbar-h)' }}
+            >
+              <button
+                type="button"
+                className="rounded-lg p-2 text-[color:var(--admin-fg)] hover:bg-[color:var(--admin-bg-muted)]"
+                aria-label="Show sidebar"
+                aria-controls="admin-sidebar"
+                aria-expanded={false}
+                onClick={() => setDesktopSidebar(false)}
+              >
+                <PanelLeftOpen className="h-5 w-5" aria-hidden />
+              </button>
+              <span className="font-semibold tracking-tight text-[color:var(--admin-fg)]">Yatra Himalaya Admin</span>
+            </div>
+          )}
+          <main className="min-w-0 px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-8">
+            <div
+              className="mx-auto w-full"
+              style={{
+                maxWidth: sidebarHidden
+                  ? 'calc(var(--admin-content-max) + var(--admin-sidebar-w))'
+                  : 'var(--admin-content-max)',
+              }}
+            >
+              {children}
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   );

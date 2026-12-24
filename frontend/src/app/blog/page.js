@@ -5,6 +5,8 @@ import { getLanguageFromCookies } from '@/lib/translationHelpers';
 import { generateMetadata as generateSEOMetadata, generateBreadcrumbSchema } from '@/lib/seo';
 import StructuredData from '@/app/components/StructuredData';
 import { BLOG_CATEGORIES } from '@tourism/shared';
+import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
+import Footer from '@/app/components/Footer';
 import BlogListClient from './BlogListClient';
 
 const PAGE_SIZE = 9;
@@ -55,14 +57,17 @@ export default async function BlogPage({ searchParams }) {
   const page = pageNumber(params?.page);
   const showFeatured = !category && page === 1;
 
-  // The featured post is shown large on the first, unfiltered page and left out of the grid.
-  const featuredRes = showFeatured ? await safe(apiGet('/blog', { featured: 'true', limit: 1 }), null) : null;
-  const featured = listFromResponse(featuredRes)[0] || null;
-
-  const [listRes, catsRes] = await Promise.all([
-    safe(apiGet('/blog', { limit: PAGE_SIZE, page, category, ...(featured ? { exclude: featured.id } : {}) }), null),
+  // Cards only: the article body stays on the post page, so the list stays small as posts are added.
+  const card = { view: 'card' };
+  const [featuredRes, catsRes] = await Promise.all([
+    showFeatured ? safe(apiGet('/blog', { ...card, featured: 'true', limit: 1 }), null) : Promise.resolve(null),
     safe(apiGet('/blog/categories'), null),
   ]);
+  const featured = listFromResponse(featuredRes)[0] || null;
+  const listRes = await safe(
+    apiGet('/blog', { ...card, limit: PAGE_SIZE, page, category, ...(featured ? { exclude: featured.id } : {}) }),
+    null
+  );
   const posts = listFromResponse(listRes);
   const total = listRes?.total ?? posts.length;
   const categories = Array.isArray(catsRes?.data) ? catsRes.data : [];
@@ -77,6 +82,7 @@ export default async function BlogPage({ searchParams }) {
   return (
     <>
       <StructuredData data={structuredData} />
+      <CompactAppealingNavbar />
       <BlogListClient
         posts={serializeForClient(posts)}
         featured={featured ? serializeForClient(featured) : null}
@@ -86,6 +92,7 @@ export default async function BlogPage({ searchParams }) {
         category={category}
         categories={categories}
       />
+      <Footer />
     </>
   );
 }

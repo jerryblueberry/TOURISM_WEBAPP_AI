@@ -1,6 +1,6 @@
 "use client";
 
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import Link from 'next/link';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';

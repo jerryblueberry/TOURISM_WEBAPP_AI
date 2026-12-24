@@ -114,7 +114,7 @@ export function toPayload(form) {
 /** Picker for the page this gallery belongs to. Loads the options for the chosen type. */
 function EntityPicker({ type, value, onChange, error }) {
   const meta = ENTITY_TYPES[type];
-  const { data, isLoading } = useAdminData(meta?.api ? `${meta.api}?admin=true&limit=100` : null);
+  const { data, isLoading } = useAdminData(meta?.api ? `${meta.api}?admin=true&limit=100&fields=options` : null);
   const [filter, setFilter] = useState('');
   const options = useMemo(() => {
     const rows = data?.items || data?.data || [];

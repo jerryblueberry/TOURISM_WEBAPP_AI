@@ -2,7 +2,7 @@
  * Shared presentational primitives for the public "Alpine world" pages
  * (country, region). Pure components: safe to import from server or client code.
  */
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import Link from 'next/link';
 
 export const has = (v) =>

@@ -32,7 +32,7 @@ async function loadPost(slug) {
 
 export async function generateStaticParams() {
   return withStaticParams(async () => {
-    const data = await apiGet('/blog', { limit: 100 });
+    const data = await apiGet('/blog', { limit: 100, view: 'card' });
     return withMongoId(listFromResponse(data))
       .map((p) => ({ slug: p.slug }))
       .filter((row) => row.slug);
@@ -122,12 +122,12 @@ export default async function BlogPostPage({ params }) {
 
   const [{ treks, places }, relatedRes] = await Promise.all([
     loadPlaces(post),
-    apiGet('/blog', { limit: 3, exclude: post.id, ...(post.category ? { category: post.category } : {}) }).catch(() => null),
+    apiGet('/blog', { limit: 3, exclude: post.id, view: 'card', ...(post.category ? { category: post.category } : {}) }).catch(() => null),
   ]);
   let related = withMongoId(listFromResponse(relatedRes));
   // Fewer than three in the same category: top up with the newest from anywhere.
   if (related.length < 3) {
-    const more = await apiGet('/blog', { limit: 6, exclude: post.id }).catch(() => null);
+    const more = await apiGet('/blog', { limit: 6, exclude: post.id, view: 'card' }).catch(() => null);
     const have = new Set(related.map((r) => r.id));
     related = [...related, ...withMongoId(listFromResponse(more)).filter((r) => !have.has(r.id))].slice(0, 3);
   }

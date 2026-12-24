@@ -2,7 +2,7 @@
  * Server-Rendered Hero Section for Country Pages
  * Alpine world: full-bleed photograph, destination name largest, one sentence, CTAs.
  */
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import Link from 'next/link';
 
 function getTranslation(key, language = 'en') {

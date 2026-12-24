@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import { useLanguage } from '@/app/contexts/LanguageContext';
 import { getTranslatedTrek } from '@/lib/translationHelpers/trek';
 import { useTranslation } from '@/hooks/useTranslation';

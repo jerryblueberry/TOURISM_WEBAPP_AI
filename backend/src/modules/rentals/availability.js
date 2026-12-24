@@ -216,7 +216,22 @@ export async function listRentals({ status } = {}) {
   return prisma.rentalRequest.findMany({
     where: status ? { status } : undefined,
     orderBy: { createdAt: 'desc' },
-    include: { lines: { include: { gear: { select: { id: true, title: true, slug: true } } } } },
+    take: 400,
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phone: true,
+      pickupAt: true,
+      returnAt: true,
+      notes: true,
+      status: true,
+      source: true,
+      estimatedTotal: true,
+      currency: true,
+      createdAt: true,
+      lines: { select: { id: true, qty: true, size: true, gear: { select: { id: true, title: true, slug: true } } } },
+    },
   });
 }
 

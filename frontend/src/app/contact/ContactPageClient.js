@@ -2,26 +2,21 @@
 
 import { useRef, useState } from "react";
 import { csrfHeadersAsync } from "@/lib/csrf";
+import { SITE_CONTACT } from "@/lib/siteContact";
 import { useTranslation } from "@/hooks/useTranslation";
+import ContactMap from "./ContactMap";
 import {
   Mail,
   Phone,
   MapPin,
   Send,
-  Building2,
   Clock,
   MessageSquare,
-  User,
-  FileText,
-  Sparkles,
   CheckCircle2,
 } from "lucide-react";
 
-// Kathmandu coordinates: 27.7172° N, 85.3240° E
-const KATHMANDU_COORDS = {
-  lat: 27.7172,
-  lng: 85.3240,
-};
+const fieldClass =
+  "min-h-12 w-full rounded-[var(--yh-radius-md)] border bg-white px-4 text-base text-[var(--yh-ink)] outline-none transition-colors focus:border-[var(--yh-copper)] focus:ring-2 focus:ring-[var(--yh-copper-soft)]";
 
 export default function ContactPageClient() {
   const { t, language } = useTranslation();
@@ -36,49 +31,33 @@ export default function ContactPageClient() {
   const [sent, setSent] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [honeypot, setHoneypot] = useState("");
-  // When the form was rendered — lets the API spot instant bot submits
   const startedAt = useRef(Date.now());
 
-  // Get translations similar to team page pattern
   const hero = t("contactPage.hero") || {};
   const form = t("contactPage.form") || {};
   const info = t("contactPage.info") || {};
   const map = t("contactPage.map") || {};
+  const actions = t("contactPage.actions") || {};
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-    // Clear error when user starts typing
+    setFormData((prev) => ({ ...prev, [name]: value }));
     if (errors[name]) {
-      setErrors((prev) => ({
-        ...prev,
-        [name]: "",
-      }));
+      setErrors((prev) => ({ ...prev, [name]: "" }));
     }
   };
 
   const validateForm = () => {
     const newErrors = {};
-
     const formErrors = form?.errors || {};
 
-    if (!formData.name.trim()) {
-      newErrors.name = formErrors.nameRequired;
-    }
-
+    if (!formData.name.trim()) newErrors.name = formErrors.nameRequired;
     if (!formData.email.trim()) {
       newErrors.email = formErrors.emailRequired;
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       newErrors.email = formErrors.emailInvalid;
     }
-
-    if (!formData.subject.trim()) {
-      newErrors.subject = formErrors.subjectRequired;
-    }
-
+    if (!formData.subject.trim()) newErrors.subject = formErrors.subjectRequired;
     if (!formData.message.trim()) {
       newErrors.message = formErrors.messageRequired;
     } else if (formData.message.trim().length < 10) {
@@ -120,7 +99,6 @@ export default function ContactPageClient() {
       if (res.status === 429) {
         setSubmitError(formErrors.rateLimited || "Too many messages. Please try again later.");
       } else if (res.status === 400 && data?.details?.fieldErrors) {
-        // Show the server's per-field errors next to the inputs
         const fe = {};
         for (const [field, msgs] of Object.entries(data.details.fieldErrors)) fe[field] = msgs?.[0];
         setErrors(fe);
@@ -140,509 +118,248 @@ export default function ContactPageClient() {
     startedAt.current = Date.now();
   };
 
+  const address = `${info?.addressLine1 || ""}, ${info?.addressLine2 || ""}`;
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-50/95 via-orange-50/90 to-amber-50/85">
-      {/* Hero Section */}
-      <section className="relative py-16 sm:py-20 md:py-28 lg:py-32 overflow-hidden border-b-2 border-[rgba(227,186,143,0.3)]">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div
-            className="absolute -top-24 -left-24 w-[500px] h-[500px] md:w-[600px] md:h-[600px] rounded-full blur-3xl animate-blob"
-            style={{
-              background:
-                "radial-gradient(circle, rgb(var(--brand-tan-rgb, 227 186 143) / 0.35) 0%, rgb(var(--brand-tan-rgb, 227 186 143) / 0.25) 50%, rgb(var(--brand-tan-rgb, 227 186 143) / 0.15) 100%)",
-            }}
-          />
-          <div
-            className="absolute top-1/4 -right-20 w-[450px] h-[450px] md:w-[550px] md:h-[550px] rounded-full blur-3xl animate-blob animation-delay-2000"
-            style={{
-              background:
-                "radial-gradient(circle, rgb(var(--brand-tan-rgb, 227 186 143) / 0.3) 0%, rgb(var(--brand-tan-rgb, 227 186 143) / 0.2) 50%, rgb(var(--brand-tan-rgb, 227 186 143) / 0.1) 100%)",
-            }}
-          />
-        </div>
-
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div
-            className="inline-flex items-center gap-2.5 px-5 sm:px-6 py-2.5 sm:py-3 mb-6 sm:mb-8 backdrop-blur-xl border-2 rounded-full text-xs sm:text-sm md:text-base font-bold shadow-lg hover:shadow-xl transition-all duration-500 hover:scale-105"
-            style={{
-              background: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.25)",
-              borderColor: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.5)",
-              color: "rgba(80, 60, 45, 1)",
-            }}
-          >
-            <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5" style={{ color: "rgb(var(--brand-tan-rgb, 227 186 143) / 1)" }} />
-            <span>{hero?.badge}</span>
-          </div>
-
-          <h1
-            className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-display font-bold mb-4 sm:mb-6 leading-tight"
-            style={{
-              background: "linear-gradient(135deg, rgb(var(--brand-ink-rgb, 59 36 22)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 50%, rgb(var(--brand-accent-rgb, 156 90 50)) 100%)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              backgroundClip: "text",
-            }}
-          >
+    <div className="bg-[var(--yh-snow)]">
+      <section className="border-b border-[var(--yh-line)] bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[var(--yh-copper)]">
+            {hero?.badge}
+          </p>
+          <h1 className="yh-brand mt-3 text-4xl font-bold leading-tight text-[var(--yh-ink)] sm:text-5xl">
             {hero?.heading}
           </h1>
-
-          <div
-            className="w-16 sm:w-20 h-0.5 sm:h-1 mx-auto rounded-full mb-6 sm:mb-8"
-            style={{
-              background: "linear-gradient(90deg, rgb(var(--brand-ink-rgb, 59 36 22)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 50%, rgb(var(--brand-accent-rgb, 156 90 50)) 100%)",
-            }}
-          />
-
-          <p
-            className="text-base sm:text-lg md:text-xl mb-8 sm:mb-10 leading-relaxed max-w-3xl mx-auto"
-            style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.75)" }}
-          >
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-[var(--yh-ink-muted)] sm:text-lg">
             {hero?.description}
           </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <a href={SITE_CONTACT.phoneHref} className="yh-cta-primary min-h-11 w-full sm:w-auto">
+              <Phone className="h-4 w-4" aria-hidden />
+              {actions?.call} {SITE_CONTACT.phone}
+            </a>
+            <a
+              href={SITE_CONTACT.whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--yh-radius-md)] border border-[var(--yh-line)] bg-white px-5 text-sm font-semibold text-[var(--yh-ink)] hover:bg-[var(--yh-snow)] sm:w-auto"
+            >
+              <MessageSquare className="h-4 w-4" aria-hidden />
+              {actions?.whatsapp}
+            </a>
+            <a
+              href={`mailto:${SITE_CONTACT.email}`}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--yh-radius-md)] border border-[var(--yh-line)] bg-white px-5 text-sm font-semibold text-[var(--yh-ink)] hover:bg-[var(--yh-snow)] sm:w-auto"
+            >
+              <Mail className="h-4 w-4" aria-hidden />
+              {actions?.email}
+            </a>
+          </div>
         </div>
       </section>
 
-      {/* Main Content */}
-      <section className="py-12 sm:py-16 md:py-20 lg:py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Contact Form & Company Info Grid */}
-          <div className="grid lg:grid-cols-[1.1fr_0.9fr] gap-8 lg:gap-12 mb-12 lg:mb-16">
-            {/* Contact Form */}
-            <div className="order-2 lg:order-1">
-              <div className="bg-white/80 backdrop-blur-sm border-2 border-[rgba(227,186,143,0.3)] rounded-3xl p-6 sm:p-8 md:p-10 shadow-xl">
-                <div className="flex items-center gap-4 mb-8">
-                  <div
-                    className="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center"
-                    style={{
-                      background: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.2)",
-                      color: "rgba(80, 60, 45, 1)",
-                    }}
-                  >
-                    <Send className="w-6 h-6" strokeWidth={1.5} />
-                  </div>
-                  <h2
-                    className="text-2xl sm:text-3xl md:text-4xl font-display font-bold"
-                    style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)" }}
-                  >
-                    {form?.title}
-                  </h2>
+      <section className="py-8 sm:py-12">
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start lg:px-8">
+          <div className="rounded-[var(--yh-radius-lg)] border border-[var(--yh-line)] bg-white p-5 sm:p-7">
+            <h2 className="yh-brand text-2xl font-bold text-[var(--yh-ink)]">{form?.title}</h2>
+
+            {sent ? (
+              <div className="py-10 text-center" role="status" aria-live="polite">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--yh-copper-soft)] text-[var(--yh-copper-deep)]">
+                  <CheckCircle2 className="h-7 w-7" aria-hidden />
                 </div>
-
-                {sent ? (
-                  <div className="py-10 text-center" role="status" aria-live="polite">
-                    <div
-                      className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full"
-                      style={{ background: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.25)", color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)" }}
-                    >
-                      <CheckCircle2 className="h-8 w-8" strokeWidth={1.5} />
-                    </div>
-                    <p className="text-lg sm:text-xl font-semibold" style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)" }}>
-                      {form?.success}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={resetForm}
-                      className="mt-6 text-sm font-semibold underline underline-offset-4"
-                      style={{ color: "rgba(139, 69, 19, 0.9)" }}
-                    >
-                      {form?.sendAnother || "Send another message"}
-                    </button>
-                  </div>
-                ) : (
-                <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-                  {/* Honeypot: hidden from people and assistive tech; bots fill it */}
-                  <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
-                    <label htmlFor="website">Website</label>
-                    <input
-                      type="text"
-                      id="website"
-                      name="website"
-                      tabIndex={-1}
-                      autoComplete="off"
-                      value={honeypot}
-                      onChange={(e) => setHoneypot(e.target.value)}
-                    />
-                  </div>
-
-                  {/* Name Field */}
-                  <div>
-                    <label
-                      htmlFor="name"
-                      className="block text-sm font-semibold mb-2"
-                      style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.9)" }}
-                    >
-                      {form?.fields?.name} *
-                    </label>
-                    <div className="relative">
-                      <User className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5" style={{ color: "rgba(139, 69, 19, 0.6)" }} />
-                      <input
-                        type="text"
-                        id="name"
-                        name="name"
-                        autoComplete="name"
-                        maxLength={120}
-                        value={formData.name}
-                        onChange={handleChange}
-                        className={`w-full pl-12 pr-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 ${
-                          errors.name
-                            ? "border-red-400 focus:border-red-500 focus:ring-red-200"
-                            : "border-[rgba(227,186,143,0.4)] focus:border-[rgba(227,186,143,0.7)] focus:ring-[rgba(227,186,143,0.2)]"
-                        }`}
-                        style={{
-                          background: "rgba(255, 255, 255, 0.9)",
-                          color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)",
-                        }}
-                        placeholder={form?.placeholders?.name}
-                      />
-                    </div>
-                    {errors.name && (
-                      <p className="mt-1 text-sm" style={{ color: "rgba(220, 38, 38, 0.9)" }}>
-                        {errors.name}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Email Field */}
-                  <div>
-                    <label
-                      htmlFor="email"
-                      className="block text-sm font-semibold mb-2"
-                      style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.9)" }}
-                    >
-                      {form?.fields?.email} *
-                    </label>
-                    <div className="relative">
-                      <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5" style={{ color: "rgba(139, 69, 19, 0.6)" }} />
-                      <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        autoComplete="email"
-                        maxLength={200}
-                        value={formData.email}
-                        onChange={handleChange}
-                        className={`w-full pl-12 pr-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 ${
-                          errors.email
-                            ? "border-red-400 focus:border-red-500 focus:ring-red-200"
-                            : "border-[rgba(227,186,143,0.4)] focus:border-[rgba(227,186,143,0.7)] focus:ring-[rgba(227,186,143,0.2)]"
-                        }`}
-                        style={{
-                          background: "rgba(255, 255, 255, 0.9)",
-                          color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)",
-                        }}
-                        placeholder={form?.placeholders?.email}
-                      />
-                    </div>
-                    {errors.email && (
-                      <p className="mt-1 text-sm" style={{ color: "rgba(220, 38, 38, 0.9)" }}>
-                        {errors.email}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Subject Field */}
-                  <div>
-                    <label
-                      htmlFor="subject"
-                      className="block text-sm font-semibold mb-2"
-                      style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.9)" }}
-                    >
-                      {form?.fields?.subject} *
-                    </label>
-                    <div className="relative">
-                      <FileText className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5" style={{ color: "rgba(139, 69, 19, 0.6)" }} />
-                      <input
-                        type="text"
-                        id="subject"
-                        name="subject"
-                        maxLength={200}
-                        value={formData.subject}
-                        onChange={handleChange}
-                        className={`w-full pl-12 pr-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 ${
-                          errors.subject
-                            ? "border-red-400 focus:border-red-500 focus:ring-red-200"
-                            : "border-[rgba(227,186,143,0.4)] focus:border-[rgba(227,186,143,0.7)] focus:ring-[rgba(227,186,143,0.2)]"
-                        }`}
-                        style={{
-                          background: "rgba(255, 255, 255, 0.9)",
-                          color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)",
-                        }}
-                        placeholder={form?.placeholders?.subject}
-                      />
-                    </div>
-                    {errors.subject && (
-                      <p className="mt-1 text-sm" style={{ color: "rgba(220, 38, 38, 0.9)" }}>
-                        {errors.subject}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Message Field */}
-                  <div>
-                    <label
-                      htmlFor="message"
-                      className="block text-sm font-semibold mb-2"
-                      style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.9)" }}
-                    >
-                      {form?.fields?.message} *
-                    </label>
-                    <div className="relative">
-                      <MessageSquare className="absolute left-4 top-4 w-5 h-5" style={{ color: "rgba(139, 69, 19, 0.6)" }} />
-                      <textarea
-                        id="message"
-                        name="message"
-                        maxLength={5000}
-                        value={formData.message}
-                        onChange={handleChange}
-                        rows={6}
-                        className={`w-full pl-12 pr-4 py-3 rounded-xl border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 resize-none ${
-                          errors.message
-                            ? "border-red-400 focus:border-red-500 focus:ring-red-200"
-                            : "border-[rgba(227,186,143,0.4)] focus:border-[rgba(227,186,143,0.7)] focus:ring-[rgba(227,186,143,0.2)]"
-                        }`}
-                        style={{
-                          background: "rgba(255, 255, 255, 0.9)",
-                          color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)",
-                        }}
-                        placeholder={form?.placeholders?.message}
-                      />
-                    </div>
-                    {errors.message && (
-                      <p className="mt-1 text-sm" style={{ color: "rgba(220, 38, 38, 0.9)" }}>
-                        {errors.message}
-                      </p>
-                    )}
-                  </div>
-
-                  {submitError && (
-                    <p
-                      role="alert"
-                      className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm"
-                      style={{ color: "rgba(185, 28, 28, 0.95)" }}
-                    >
-                      {submitError}
-                    </p>
-                  )}
-
-                  {/* Submit Button */}
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full px-6 sm:px-8 py-3 sm:py-4 rounded-2xl font-semibold text-white shadow-lg hover:shadow-xl transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                    style={{
-                      background: "linear-gradient(135deg, rgb(var(--brand-ink-rgb, 59 36 22) / 0.95), rgba(108,63,35,0.95))",
-                    }}
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        <span>{form?.submitting}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send className="w-5 h-5" />
-                        <span>{form?.submit}</span>
-                      </>
-                    )}
-                  </button>
-                </form>
-                )}
-              </div>
-            </div>
-
-            {/* Company Information */}
-            <div className="order-1 lg:order-2">
-              <div className="bg-white/80 backdrop-blur-sm border-2 border-[rgba(227,186,143,0.3)] rounded-3xl p-6 sm:p-8 md:p-10 shadow-xl h-full">
-                <div className="flex items-center gap-4 mb-8">
-                  <div
-                    className="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center"
-                    style={{
-                      background: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.2)",
-                      color: "rgba(80, 60, 45, 1)",
-                    }}
-                  >
-                    <Building2 className="w-6 h-6" strokeWidth={1.5} />
-                  </div>
-                  <h2
-                    className="text-2xl sm:text-3xl md:text-4xl font-display font-bold"
-                    style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)" }}
-                  >
-                    {info?.title}
-                  </h2>
-                </div>
-
-                <div className="space-y-6">
-                  {/* Company Name */}
-                  <div className="pb-6 border-b-2 border-[rgba(227,186,143,0.2)]">
-                    <h3
-                      className="text-lg font-bold mb-2"
-                      style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)" }}
-                    >
-                      Yatra Himalaya Adventure P. Ltd
-                    </h3>
-                    <p className="text-sm font-semibold uppercase tracking-wide" style={{ color: "rgba(139, 69, 19, 0.8)" }}>
-                      {info?.associate}: {info?.associateName}
-                    </p>
-                  </div>
-
-                  {/* Address */}
-                  <div className="flex items-start gap-4">
-                    <div
-                      className="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center"
-                      style={{
-                        background: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.2)",
-                        color: "rgba(80, 60, 45, 1)",
-                      }}
-                    >
-                      <MapPin className="w-6 h-6" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="font-semibold mb-2" style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)" }}>
-                        {info?.address}
-                      </p>
-                      <p className="text-sm leading-relaxed" style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.8)" }}>
-                        {info?.addressLine1}
-                        <br />
-                        {info?.addressLine2}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Phone */}
-                  <div className="flex items-start gap-4">
-                    <div
-                      className="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center"
-                      style={{
-                        background: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.2)",
-                        color: "rgba(80, 60, 45, 1)",
-                      }}
-                    >
-                      <Phone className="w-6 h-6" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="font-semibold mb-2" style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)" }}>
-                        {info?.phone}
-                      </p>
-                      <div className="space-y-1">
-                        <a
-                          href="tel:+97714021890"
-                          className="text-sm hover:underline transition-colors block"
-                          style={{ color: "rgba(80, 60, 45, 0.9)" }}
-                        >
-                          {info?.phoneTel}: 977-1-4021890
-                        </a>
-                        <a
-                          href="tel:+9779851134724"
-                          className="text-sm hover:underline transition-colors block"
-                          style={{ color: "rgba(80, 60, 45, 0.9)" }}
-                        >
-                          {info?.phoneMobile}: 9851134724
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Email */}
-                  <div className="flex items-start gap-4">
-                    <div
-                      className="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center"
-                      style={{
-                        background: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.2)",
-                        color: "rgba(80, 60, 45, 1)",
-                      }}
-                    >
-                      <Mail className="w-6 h-6" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="font-semibold mb-2" style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)" }}>
-                        {info?.email}
-                      </p>
-                      <div className="space-y-1">
-                        <a
-                          href="mailto:yatrahimalaya2008@gmail.com"
-                          className="text-sm hover:underline transition-colors block"
-                          style={{ color: "rgba(80, 60, 45, 0.9)" }}
-                        >
-                          yatrahimalaya2008@gmail.com
-                        </a>
-                        <a
-                          href="mailto:gurungram2002@yahoo.com"
-                          className="text-sm hover:underline transition-colors block"
-                          style={{ color: "rgba(80, 60, 45, 0.9)" }}
-                        >
-                          gurungram2002@yahoo.com
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Business Hours */}
-                  <div className="flex items-start gap-4">
-                    <div
-                      className="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center"
-                      style={{
-                        background: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.2)",
-                        color: "rgba(80, 60, 45, 1)",
-                      }}
-                    >
-                      <Clock className="w-6 h-6" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="font-semibold mb-2" style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)" }}>
-                        {info?.hours}
-                      </p>
-                      <p className="text-sm" style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.8)" }}>
-                        {info?.hoursText}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Google Maps - Full Width Large Section */}
-          <div className="bg-white/80 backdrop-blur-sm border-2 border-[rgba(227,186,143,0.3)] rounded-3xl overflow-hidden shadow-xl">
-            <div className="p-6 sm:p-8 border-b-2 border-[rgba(227,186,143,0.3)]">
-              <div className="flex items-center gap-4">
-                <div
-                  className="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center"
-                  style={{
-                    background: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.2)",
-                    color: "rgba(80, 60, 45, 1)",
-                  }}
+                <p className="text-lg font-semibold text-[var(--yh-ink)]">{form?.success}</p>
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="mt-5 text-sm font-semibold text-[var(--yh-copper-deep)] underline underline-offset-4"
                 >
-                  <MapPin className="w-6 h-6" strokeWidth={1.5} />
-                </div>
-                <div>
-                  <h3
-                    className="text-2xl sm:text-3xl font-display font-bold mb-1"
-                    style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)" }}
-                  >
-                    {map?.title}
-                  </h3>
-                  <p className="text-sm" style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.7)" }}>
-                    {info?.addressLine1}, {info?.addressLine2}
-                  </p>
-                </div>
+                  {form?.sendAnother || "Send another message"}
+                </button>
               </div>
-            </div>
-            <div className="relative w-full overflow-hidden" style={{ height: "500px", minHeight: "400px" }}>
-              <iframe
-                src={`https://maps.google.com/maps?q=${KATHMANDU_COORDS.lat},${KATHMANDU_COORDS.lng}&hl=${language}&z=15&output=embed`}
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                allowFullScreen
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                title={map?.title}
-                className="absolute inset-0"
-              />
-            </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="relative mt-6 space-y-5" noValidate>
+                <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                  <label htmlFor="website">Website</label>
+                  <input
+                    type="text"
+                    id="website"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
+                </div>
+
+                <Field
+                  id="name"
+                  label={form?.fields?.name}
+                  error={errors.name}
+                >
+                  <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    autoComplete="name"
+                    maxLength={120}
+                    value={formData.name}
+                    onChange={handleChange}
+                    aria-invalid={Boolean(errors.name)}
+                    aria-describedby={errors.name ? "name-error" : undefined}
+                    className={`${fieldClass} ${errors.name ? "border-red-400" : "border-[var(--yh-line)]"}`}
+                    placeholder={form?.placeholders?.name}
+                  />
+                </Field>
+
+                <Field id="email" label={form?.fields?.email} error={errors.email}>
+                  <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    autoComplete="email"
+                    inputMode="email"
+                    maxLength={200}
+                    value={formData.email}
+                    onChange={handleChange}
+                    aria-invalid={Boolean(errors.email)}
+                    aria-describedby={errors.email ? "email-error" : undefined}
+                    className={`${fieldClass} ${errors.email ? "border-red-400" : "border-[var(--yh-line)]"}`}
+                    placeholder={form?.placeholders?.email}
+                  />
+                </Field>
+
+                <Field id="subject" label={form?.fields?.subject} error={errors.subject}>
+                  <input
+                    type="text"
+                    id="subject"
+                    name="subject"
+                    maxLength={200}
+                    value={formData.subject}
+                    onChange={handleChange}
+                    aria-invalid={Boolean(errors.subject)}
+                    aria-describedby={errors.subject ? "subject-error" : undefined}
+                    className={`${fieldClass} ${errors.subject ? "border-red-400" : "border-[var(--yh-line)]"}`}
+                    placeholder={form?.placeholders?.subject}
+                  />
+                </Field>
+
+                <Field id="message" label={form?.fields?.message} error={errors.message}>
+                  <textarea
+                    id="message"
+                    name="message"
+                    maxLength={5000}
+                    value={formData.message}
+                    onChange={handleChange}
+                    rows={5}
+                    aria-invalid={Boolean(errors.message)}
+                    aria-describedby={errors.message ? "message-error" : undefined}
+                    className={`${fieldClass} min-h-32 resize-y py-3 ${errors.message ? "border-red-400" : "border-[var(--yh-line)]"}`}
+                    placeholder={form?.placeholders?.message}
+                  />
+                </Field>
+
+                {submitError && (
+                  <p role="alert" className="rounded-[var(--yh-radius-md)] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    {submitError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="yh-cta-primary min-h-12 w-full disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <span className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                      <span>{form?.submitting}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4" aria-hidden />
+                      <span>{form?.submit}</span>
+                    </>
+                  )}
+                </button>
+              </form>
+            )}
           </div>
+
+          <aside className="rounded-[var(--yh-radius-lg)] border border-[var(--yh-line)] bg-white p-5 sm:p-7">
+            <h2 className="yh-brand text-2xl font-bold text-[var(--yh-ink)]">{info?.title}</h2>
+            <p className="mt-4 text-base font-semibold text-[var(--yh-ink)]">Yatra Himalaya Adventure P. Ltd</p>
+            <p className="mt-1 text-sm text-[var(--yh-muted)]">
+              {info?.associate}: {info?.associateName}
+            </p>
+
+            <dl className="mt-6 space-y-5">
+              <InfoRow icon={MapPin} label={info?.address}>
+                <p>{info?.addressLine1}</p>
+                <p>{info?.addressLine2}</p>
+              </InfoRow>
+              <InfoRow icon={Phone} label={info?.phone}>
+                <a href={SITE_CONTACT.officePhoneHref} className="block min-h-11 py-2 hover:underline">
+                  {info?.phoneTel}: {SITE_CONTACT.officePhone}
+                </a>
+                <a href={SITE_CONTACT.phoneHref} className="block min-h-11 py-2 hover:underline">
+                  {info?.phoneMobile}: {SITE_CONTACT.phone}
+                </a>
+              </InfoRow>
+              <InfoRow icon={Mail} label={info?.email}>
+                <a href={`mailto:${SITE_CONTACT.email}`} className="block min-h-11 break-all py-2 hover:underline">
+                  {SITE_CONTACT.email}
+                </a>
+                <a href={`mailto:${SITE_CONTACT.secondaryEmail}`} className="block min-h-11 break-all py-2 hover:underline">
+                  {SITE_CONTACT.secondaryEmail}
+                </a>
+              </InfoRow>
+              <InfoRow icon={Clock} label={info?.hours}>
+                <p>{info?.hoursText}</p>
+              </InfoRow>
+            </dl>
+          </aside>
+        </div>
+
+        <div className="mx-auto mt-6 max-w-6xl px-4 sm:px-6 lg:px-8">
+          <ContactMap
+            language={language}
+            title={map?.title}
+            address={address}
+            openLabel={map?.open}
+          />
         </div>
       </section>
+    </div>
+  );
+}
+
+function Field({ id, label, error, children }) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-2 block text-sm font-semibold text-[var(--yh-ink)]">
+        {label} *
+      </label>
+      {children}
+      {error && (
+        <p id={`${id}-error`} className="mt-1.5 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function InfoRow({ icon: Icon, label, children }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--yh-radius-md)] bg-[var(--yh-copper-soft)] text-[var(--yh-copper-deep)]">
+        <Icon className="h-5 w-5" aria-hidden />
+      </span>
+      <div className="min-w-0 text-sm leading-relaxed text-[var(--yh-ink-muted)]">
+        <dt className="font-semibold text-[var(--yh-ink)]">{label}</dt>
+        <dd className="mt-1">{children}</dd>
+      </div>
     </div>
   );
 }

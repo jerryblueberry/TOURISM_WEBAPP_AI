@@ -258,3 +258,55 @@ export function flattenBlog(row) {
   };
   return { ...doc, seoEffective: effectiveSeo(doc) };
 }
+
+const cardText = (value) => (typeof value === 'string' && value.trim() ? value : undefined);
+
+/**
+ * Public blog cards: title, excerpt, image and dates. The article body, FAQs and SEO stay on the post page.
+ * French card text is kept so the list can switch language without another request.
+ */
+export function toBlogCard(item) {
+  if (!item) return item;
+  const fr = isObj(item.translations?.fr) ? item.translations.fr : null;
+  const card = {
+    id: item.id,
+    _id: item.id,
+    slug: item.slug,
+    title: item.title,
+    excerpt: item.excerpt || '',
+    category: item.category || '',
+    featuredImage: item.featuredImage || '',
+    featuredImageAlt: item.featuredImageAlt || '',
+    readingMinutes: item.readingMinutes || 1,
+    publishedAt: item.publishedAt || null,
+    updatedAt: item.updatedAt || null,
+    featured: Boolean(item.featured),
+    seo: { noindex: Boolean(item.seo?.noindex) },
+  };
+  if (fr) {
+    const translated = {};
+    for (const key of ['title', 'excerpt', 'featuredImageAlt']) {
+      const value = cardText(fr[key]);
+      if (value) translated[key] = value;
+    }
+    if (Object.keys(translated).length) card.translations = { fr: translated };
+  }
+  return card;
+}
+
+/** Columns a public card needs. The article JSON is read only to recover the cover alt text. */
+export const BLOG_CARD_SELECT = {
+  id: true,
+  slug: true,
+  title: true,
+  excerpt: true,
+  category: true,
+  featuredImage: true,
+  readingMinutes: true,
+  publishedAt: true,
+  updatedAt: true,
+  featured: true,
+  content: true,
+  meta: true,
+  translations: true,
+};

@@ -3,6 +3,8 @@ import { cookies } from 'next/headers';
 import CompactAppealingNavbar from "@/app/components/CompactAppealingNavbar";
 import StructuredData from '@/app/components/StructuredData';
 import StylePageContentClient from './StylePageContentClient';
+import Footer from '@/app/components/Footer';
+import { withStaticParams } from '@/lib/staticParams';
 import { getCachedTravelStyle, getCachedTreksByStyle, getCachedToursByStyle, getCachedRelatedStyles } from '@/lib/cache';
 import { getTranslatedTravelStyle } from '@/lib/translationHelpers/travelStyle';
 import { getLanguageFromCookies } from '@/lib/translationHelpers';
@@ -97,9 +99,31 @@ async function loadCriticalData(styleSlug) {
   const translatedStyle = getTranslatedTravelStyle(styleData, language);
   
   return {
-    style: serializeForClient(styleData),
-    translatedStyle: serializeForClient(translatedStyle),
+    style: serializeForClient(slimStyle(styleData)),
+    translatedStyle: serializeForClient(slimStyle(translatedStyle)),
   };
+}
+
+function slimStyle(style) {
+  if (!style) return null;
+  return {
+    slug: style.slug,
+    name: style.name,
+    tagline: style.tagline || '',
+    description: style.description || style.shortDescription || '',
+    shortDescription: style.shortDescription || style.description || '',
+    longDescription: style.longDescription || '',
+    category: style.category || style.settings?.category || '',
+    hero: style.hero || null,
+    features: style.features || [],
+    faqs: style.faqs || [],
+    whyChoose: style.whyChoose || null,
+    translations: style.translations || undefined,
+  };
+}
+
+function heroImageFor(style, treksData, toursData) {
+  return style?.hero?.image?.url || treksData?.heroImage || toursData?.heroImage || '';
 }
 
 // Secondary data loader - for below-the-fold content (can stream)
@@ -145,20 +169,10 @@ export default async function StylePage({ params, searchParams }) {
   
   const { style: styleData, translatedStyle } = criticalData;
   
-  // Get language for related styles
-  const cookieStore = await cookies();
-  const language = getLanguageFromCookies(cookieStore);
-  
-  // Pre-fetch secondary data but don't block render
-  const secondaryDataPromise = loadSecondaryData(resolvedParams.style, resolvedSearchParams);
-  
-  // Load related styles (need category from styleData)
-  // Increased limit to show all featured styles and more related styles
-  const relatedStylesPromise = getCachedRelatedStyles(
-    resolvedParams.style, 
-    styleData.category || 'Other', 
-    12 // Show up to 12 styles (prioritizes featured styles)
-  );
+  const [secondaryData, relatedStyles] = await Promise.all([
+    loadSecondaryData(resolvedParams.style, resolvedSearchParams),
+    getCachedRelatedStyles(resolvedParams.style, styleData.category || 'Other', 8),
+  ]);
   
   
   // Generate structured data for SEO
@@ -195,7 +209,6 @@ export default async function StylePage({ params, searchParams }) {
   }
   
   // Add collection schema for treks/tours
-  const secondaryData = await secondaryDataPromise;
   const allItems = [
     ...(secondaryData.treksData?.treks || []).map(trek => ({
       type: 'TouristTrip',
@@ -219,8 +232,6 @@ export default async function StylePage({ params, searchParams }) {
       })
     );
   }
-  
-  const relatedStyles = await relatedStylesPromise;
   
   // Extract treks and tours data from cached results
   // NOTE: Don't translate here - pass raw data to client components for real-time translation
@@ -254,42 +265,20 @@ export default async function StylePage({ params, searchParams }) {
         treksData={treksData}
         toursData={toursData}
         relatedStyles={relatedStyles}
+        heroImage={heroImageFor(styleData, treksData, toursData)}
         resolvedSearchParams={resolvedSearchParams}
-        resolvedParams={resolvedParams}
       />
+      <Footer />
     </>
   );
 }
 
-// Generate static params for all styles - Cached for performance
 export async function generateStaticParams() {
-  const { cachedQuery, CACHE_CONFIG } = await import('@/lib/cache');
-  const connectDB = (await import('@/lib/mongodb')).default;
-  const TravelStyle = (await import('@/models/TravelStyle')).default;
-  
-  try {
-    const result = await cachedQuery(
-      async () => {
-        await connectDB();
-        const styles = await TravelStyle.find({
-          'settings.visible': { $ne: false },
-          'settings.showInMenu': { $ne: false }
-        }).select('slug').lean();
-        
-        return styles.map((style) => ({
-          style: style.slug,
-        }));
-      },
-      'travel-styles-static-params',
-      {
-        revalidate: CACHE_CONFIG.LONG.revalidate,
-        tags: [CACHE_CONFIG.TAGS.TRAVEL_STYLES, CACHE_CONFIG.TAGS.STATIC]
-      }
-    );
-    
-    return result || [];
-  } catch (error) {
-    console.error('Error generating static params:', error);
-    return [];
-  }
+  return withStaticParams(async () => {
+    const { apiGet, listFromResponse } = await import('@/lib/apiClient');
+    const data = await apiGet('/travel-styles', { limit: 100 });
+    return listFromResponse(data)
+      .filter((style) => style?.slug && style.visible !== false && style.settings?.visible !== false)
+      .map((style) => ({ style: style.slug }));
+  });
 }

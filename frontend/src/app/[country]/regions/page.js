@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import Link from 'next/link';
 import connectDB from '@/lib/mongodb';
 import Country from '@/models/Country';

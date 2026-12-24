@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import toast from 'react-hot-toast';
 import {
   Plus,
@@ -183,7 +183,7 @@ export default function TreksListPage() {
   const [deleting, setDeleting] = useState(false);
   const q = useDebounced(query.trim());
 
-  const countries = useAdminData('/api/countries?admin=true&limit=100');
+  const countries = useAdminData('/api/countries?admin=true&limit=100&fields=options');
   const countryList = useMemo(
     () => (countries.data?.items || countries.data?.data || []).map((c) => ({ id: c.id || c._id, name: c.name })),
     [countries.data]

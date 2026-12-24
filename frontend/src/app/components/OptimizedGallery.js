@@ -1,6 +1,6 @@
 "use client";
 import { useState, useCallback, useEffect, useRef } from 'react';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import { X, ChevronLeft, ChevronRight, ZoomIn, Download, Share2 } from 'lucide-react';
 
 export default function OptimizedGallery({ images = [], title = "Gallery", className = "" }) {

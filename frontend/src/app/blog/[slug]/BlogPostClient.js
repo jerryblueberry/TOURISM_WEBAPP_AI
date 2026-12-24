@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import { ArrowRight, Calendar, Check, ChevronDown, Clock, Link2, Mountain, Newspaper, Share2, User } from 'lucide-react';
 import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
 import Footer from '@/app/components/Footer';

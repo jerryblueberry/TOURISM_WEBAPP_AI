@@ -5,7 +5,7 @@
  */
 const CARD_KEYS = [
   'id', '_id', 'slug', 'name', 'title', 'subtitle', 'place', 'flag', 'code',
-  'image', 'featuredImage', 'description', 'shortDescription', 'overview', 'highlights',
+  'image', 'featuredImage', 'heroImage', 'description', 'shortDescription', 'overview', 'highlights',
   'country', 'countryId', 'countryName', 'region', 'regionId', 'regionName',
   'duration', 'maxAltitude', 'difficulty', 'altitude', 'accessibility',
   'pricing', 'priceFrom', 'stats', 'trekStats', 'featured', 'popular', 'visible',

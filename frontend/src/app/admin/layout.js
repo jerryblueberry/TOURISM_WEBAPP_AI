@@ -34,15 +34,17 @@ export default async function AdminLayout({ children }) {
   const headersList = await headers();
   const pathname = headersList.get('x-pathname') || '';
   const isAuthPage = pathname === '/admin/login' || pathname === '/admin/signup';
+  let admin = null;
 
   if (!isAuthPage && pathname) {
-    const admin = await getCurrentAdmin();
+    admin = await getCurrentAdmin();
     if (!admin) redirect('/admin/login');
   }
 
   return (
     <div className={`${adminSans.variable} ${adminMono.variable}`}>
-      <AdminShell>{children}</AdminShell>
+      {/* The admin comes with the page, so the sidebar shows the name without a second request */}
+      <AdminShell admin={admin}>{children}</AdminShell>
     </div>
   );
 }

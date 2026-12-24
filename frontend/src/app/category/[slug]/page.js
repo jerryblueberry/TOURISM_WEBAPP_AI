@@ -7,7 +7,7 @@ import Region from '@/models/Region';
 import Trek from '@/models/Trek';
 import CompactAppealingNavbar from "@/app/components/CompactAppealingNavbar";
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import { serializeForClient, serializeBatch } from '@/lib/serialization';
 import { cachedQuery, CACHE_CONFIG as CACHE } from '@/lib/cache';
 

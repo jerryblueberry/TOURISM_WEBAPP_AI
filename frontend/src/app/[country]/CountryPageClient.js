@@ -2,7 +2,7 @@
 import React, { useMemo, lazy, Suspense } from 'react';
 import StructuredData from '@/app/components/StructuredData';
 import { generateCollectionPageSchema } from '@/lib/seo';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import Link from 'next/link';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useLanguage } from '@/app/contexts/LanguageContext';

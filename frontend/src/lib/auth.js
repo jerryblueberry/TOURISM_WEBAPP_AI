@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { apiGet } from './apiClient';
 import { generateToken as generateJWTToken, verifyToken as verifyJWTToken } from './jwt';
@@ -31,7 +32,8 @@ export async function removeAuthCookie() {
   cookieStore.delete('admin_token');
 }
 
-export async function getCurrentAdmin() {
+/** Signed-in admin, or null. Looked up once per page render, however many components ask. */
+export const getCurrentAdmin = cache(async () => {
   try {
     const token = await getAuthToken();
     if (!token) return null;
@@ -44,7 +46,7 @@ export async function getCurrentAdmin() {
     console.error('Error getting current admin:', error.message);
     return null;
   }
-}
+});
 
 export async function isAuthenticated() {
   const admin = await getCurrentAdmin();

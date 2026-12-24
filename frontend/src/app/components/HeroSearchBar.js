@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState } from 'react';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Loader2, MapPin, Search, X } from 'lucide-react';
@@ -164,7 +164,7 @@ export default function HeroSearchBar() {
                   ? t('search.results', { count: items.length })
                   : t('search.popular')}
           </p>
-          <ul id={listId} role="listbox" aria-label={t('search.submit')} className="max-h-[42svh] sm:max-h-[clamp(11rem,calc(100svh-31rem),22rem)] overflow-y-auto overscroll-contain p-2">
+          <ul id={listId} role="listbox" aria-label={t('search.submit')} className="max-h-[42svh] sm:max-h-[clamp(11rem,calc(100svh-36rem),22rem)] overflow-y-auto overscroll-contain p-2">
             {!failed &&
               items.map((item, i) => (
                 <li key={`${item.type}-${item.id}`} id={`${listId}-${i}`} role="option" aria-selected={active === i}>

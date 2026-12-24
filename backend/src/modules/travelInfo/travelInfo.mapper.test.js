@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mapTravelInfoWrite, flattenTravelInfo, validateTravelInfo } from './travelInfo.mapper.js';
+import { mapTravelInfoWrite, flattenTravelInfo, toTravelInfoCard, validateTravelInfo } from './travelInfo.mapper.js';
 import { beforeTravelInfoSave } from './travelInfo.hooks.js';
 
 const form = {
@@ -157,5 +157,26 @@ describe('travel info hooks', () => {
 
   it('passes valid data', async () => {
     await expect(beforeTravelInfoSave({ slug: 'a', countryIds: ['c1'] }, null, null, db())).resolves.toBeUndefined();
+  });
+});
+
+describe('toTravelInfoCard', () => {
+  it('keeps card fields and drops the guide body', () => {
+    const card = toTravelInfoCard({
+      id: 'g1',
+      slug: 'nepal-visa-guide',
+      title: 'Nepal Visa Guide',
+      shortDescription: 'Visa basics.',
+      category: 'visa',
+      featured: true,
+      heroImage: { url: '/uploads/visa.jpg', alt: 'Visa' },
+      sections: [{ title: 'On arrival', content: 'Long' }],
+      faqs: [{ question: 'Q', answer: 'A' }],
+      translations: { fr: { title: 'Guide visa', shortDescription: 'Bases du visa.', sections: [{ title: 'long' }] } },
+    });
+    expect(card.sections).toBeUndefined();
+    expect(card.faqs).toBeUndefined();
+    expect(card).toMatchObject({ slug: 'nepal-visa-guide', featured: true, heroImage: { url: '/uploads/visa.jpg' } });
+    expect(card.translations).toEqual({ fr: { title: 'Guide visa', shortDescription: 'Bases du visa.' } });
   });
 });

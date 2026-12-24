@@ -14,7 +14,7 @@ function useBlogRefs() {
   useEffect(() => {
     let cancelled = false;
     const load = (key, path) =>
-      fetch(`${path}?admin=true&limit=100`, { credentials: 'include' })
+      fetch(`${path}?admin=true&limit=100&fields=options`, { credentials: 'include' })
         .then((r) => r.json())
         .then((res) => {
           if (cancelled) return;

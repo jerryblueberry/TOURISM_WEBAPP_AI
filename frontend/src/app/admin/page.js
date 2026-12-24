@@ -1,43 +1,33 @@
-'use client';
-
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { Globe, MapPin, Mountain, Package, MessageSquare, Image as ImageIcon, Plus } from 'lucide-react';
-import { PageHeader, Surface, Skeleton } from '@/components/admin/ui';
+import { PageHeader, Surface } from '@/components/admin/ui';
+import { apiGet } from '@/lib/apiClient';
 
-export default function AdminDashboard() {
-  const [stats, setStats] = useState({
-    countries: 0,
-    regions: 0,
-    treks: 0,
-    tours: 0,
-    inquiries: 0,
-  });
-  const [loading, setLoading] = useState(true);
+export const metadata = { title: 'Dashboard' };
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const [c, r, t, tours, inq] = await Promise.all([
-          fetch('/api/countries?admin=true&limit=1', { credentials: 'include' }).then((x) => x.json()),
-          fetch('/api/regions?admin=true&limit=1', { credentials: 'include' }).then((x) => x.json()),
-          fetch('/api/treks?admin=true&limit=1', { credentials: 'include' }).then((x) => x.json()),
-          fetch('/api/tours?admin=true&limit=1', { credentials: 'include' }).then((x) => x.json()),
-          fetch('/api/inquiries', { credentials: 'include' }).then((x) => x.json()).catch(() => ({ items: [] })),
-        ]);
-        setStats({
-          countries: c.total ?? c.items?.length ?? 0,
-          regions: r.total ?? r.items?.length ?? 0,
-          treks: t.total ?? t.items?.length ?? 0,
-          tours: tours.total ?? tours.items?.length ?? 0,
-          inquiries: (inq.items || []).filter((i) => i.status === 'NEW').length,
-        });
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
-  }, []);
+const EMPTY = { countries: null, regions: null, treks: null, tours: null, inquiries: null };
+
+/** One small request for every number on the page. The counts are never kept, so they match the latest edits. */
+async function loadStats() {
+  const token = (await cookies()).get('admin_token')?.value;
+  if (!token) return EMPTY;
+  try {
+    const data = await apiGet('/admin/dashboard', undefined, {
+      headers: { Cookie: `admin_token=${token}`, Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+    return { ...EMPTY, ...data };
+  } catch (error) {
+    console.error('Dashboard counts failed:', error.message);
+    return EMPTY;
+  }
+}
+
+const show = (n) => (typeof n === 'number' ? n : '–');
+
+export default async function AdminDashboard() {
+  const stats = await loadStats();
 
   const shortcuts = [
     { href: '/admin/treks/new', label: 'New trek', icon: Plus },
@@ -91,36 +81,27 @@ export default function AdminDashboard() {
       <h2 className="mb-3 font-semibold" style={{ fontSize: 'var(--admin-text-lg)' }}>
         Catalog
       </h2>
-      {loading ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
-        </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {catalogs.map((c) => {
-            const Icon = c.icon;
-            return (
-              <Link key={c.href} href={c.href}>
-                <Surface className="h-full transition-colors hover:border-[color:var(--admin-accent)]">
-                  <div className="flex items-start justify-between">
-                    <Icon className="h-5 w-5 text-[color:var(--admin-fg-muted)]" />
-                    <span
-                      className="font-semibold tabular-nums text-[color:var(--admin-fg)]"
-                      style={{ fontSize: 'var(--admin-text-2xl)' }}
-                    >
-                      {c.count}
-                    </span>
-                  </div>
-                  <p className="mt-3 font-semibold">{c.label}</p>
-                </Surface>
-              </Link>
-            );
-          })}
-        </div>
-      )}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {catalogs.map((c) => {
+          const Icon = c.icon;
+          return (
+            <Link key={c.href} href={c.href}>
+              <Surface className="h-full transition-colors hover:border-[color:var(--admin-accent)]">
+                <div className="flex items-start justify-between">
+                  <Icon className="h-5 w-5 text-[color:var(--admin-fg-muted)]" />
+                  <span
+                    className="font-semibold tabular-nums text-[color:var(--admin-fg)]"
+                    style={{ fontSize: 'var(--admin-text-2xl)' }}
+                  >
+                    {show(c.count)}
+                  </span>
+                </div>
+                <p className="mt-3 font-semibold">{c.label}</p>
+              </Surface>
+            </Link>
+          );
+        })}
+      </div>
     </div>
   );
 }

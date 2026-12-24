@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
@@ -49,7 +49,7 @@ export function ShowcaseSection({
       className={`scroll-mt-28 py-14 sm:py-16 lg:py-24 ${tone === 'white' ? 'bg-white' : 'bg-[var(--yh-snow)]'}`}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <header className="mb-8 flex flex-col gap-4 sm:mb-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
+        <header className="yh-reveal mb-8 flex flex-col gap-4 sm:mb-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
           <div className="max-w-2xl">
             <Heading id={headingId} className="yh-brand text-balance text-3xl font-bold leading-tight text-[var(--yh-ink)] sm:text-4xl">
               {title}

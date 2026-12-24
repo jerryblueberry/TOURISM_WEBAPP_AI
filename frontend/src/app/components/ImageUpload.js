@@ -1,6 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from 'react';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import { Upload, X, Loader2, ImageIcon, Maximize2, Trash2, RefreshCw, AlertTriangle } from 'lucide-react';
 
 export default function ImageUpload({ 

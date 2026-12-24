@@ -77,6 +77,24 @@ export default async function sitemap() {
         changeFrequency: 'monthly',
         priority: 0.6,
       },
+      {
+        url: `${SITE_URL}/about/legal`,
+        lastModified: new Date(),
+        changeFrequency: 'monthly',
+        priority: 0.5,
+      },
+      {
+        url: `${SITE_URL}/about/terms`,
+        lastModified: new Date(),
+        changeFrequency: 'monthly',
+        priority: 0.5,
+      },
+      {
+        url: `${SITE_URL}/about/safety`,
+        lastModified: new Date(),
+        changeFrequency: 'monthly',
+        priority: 0.5,
+      },
     ];
 
     // Dynamic pages - Countries
@@ -150,7 +168,7 @@ export default async function sitemap() {
     // Dynamic pages - Blog posts (from the API; a failure here must not drop the rest of the sitemap)
     let blogPages = [];
     try {
-      const posts = listFromResponse(await apiGet('/blog', { limit: 100 }));
+      const posts = listFromResponse(await apiGet('/blog', { limit: 100, view: 'card' }));
       blogPages = posts
         .filter((post) => post.slug && post.visible !== false && !(post.seo?.noindex || post.meta?.noindex))
         .map((post) => ({

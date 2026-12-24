@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { flattenBlog, mapBlogWrite, validateBlog } from './blog.mapper.js';
+import { flattenBlog, mapBlogWrite, toBlogCard, validateBlog } from './blog.mapper.js';
 import { beforeBlogSave } from './blog.hooks.js';
 import { cleanSeoSuggestion, suggestSeo } from './blog.seo.js';
 
@@ -154,5 +154,31 @@ describe('AI SEO suggestions', () => {
     const res = await suggestSeo({ title: 'Best time to trek', excerpt: 'Spring and autumn are the best seasons to trek in Nepal for clear views.', sections: [] }, { invoke });
     expect(res.source).toBe('auto');
     expect(res.suggestion.metaTitle).toBe('Best time to trek');
+  });
+});
+
+describe('toBlogCard', () => {
+  it('keeps card fields and drops the article body', () => {
+    const card = toBlogCard({
+      id: 'p1',
+      slug: 'packing',
+      title: 'Packing',
+      excerpt: 'What to bring.',
+      category: 'gear',
+      featuredImage: '/uploads/pack.jpg',
+      featuredImageAlt: 'Boots',
+      readingMinutes: 3,
+      publishedAt: '2026-12-05',
+      updatedAt: '2026-12-06',
+      featured: true,
+      sections: [{ heading: 'Layers', body: 'Long article' }],
+      faqs: [{ question: 'Q', answer: 'A' }],
+      seo: { noindex: false, metaTitle: 'SEO' },
+      translations: { fr: { title: 'Bagages', excerpt: 'Quoi emporter.', sections: [{ body: 'long' }] } },
+    });
+    expect(card.sections).toBeUndefined();
+    expect(card.faqs).toBeUndefined();
+    expect(card).toMatchObject({ id: 'p1', slug: 'packing', featuredImageAlt: 'Boots', featured: true });
+    expect(card.translations).toEqual({ fr: { title: 'Bagages', excerpt: 'Quoi emporter.' } });
   });
 });

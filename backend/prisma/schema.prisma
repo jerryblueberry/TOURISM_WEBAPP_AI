@@ -342,6 +342,7 @@ model Gallery {
   images GalleryImage[]
 
   @@index([entityType, entityId])
+  @@index([status, visible])
   @@index([legacyId])
 }
 
@@ -362,6 +363,7 @@ model GalleryImage {
   gallery Gallery @relation(fields: [galleryId], references: [id], onDelete: Cascade)
 
   @@index([galleryId])
+  @@index([galleryId, isPrimary, sortOrder])
 }
 
 model TravelStyle {

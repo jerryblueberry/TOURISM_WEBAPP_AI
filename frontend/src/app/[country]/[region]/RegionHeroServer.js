@@ -4,7 +4,7 @@
  * region name largest, one sentence, two calls to action, then a fact strip
  * whose cells jump to the matching section below.
  */
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import Link from 'next/link';
 import en from '@/lib/translations/en.json';
 import fr from '@/lib/translations/fr.json';

@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import Image from '@/components/SiteImage';
 import { useRouter } from "next/navigation";
 import { useNavigation } from '../contexts/NavigationContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -10,7 +10,7 @@ import { getTranslatedTravelStyle } from '../../lib/translationHelpers/travelSty
 import LOGO from "@/app/assets/brand/logo.webp";
 import CHARITY_LOGO from "@/app/assets/brand/charity.webp";
 import NavLink from './NavLink';
-import LoadingButton from './LoadingButton';
+import { WhatsAppIcon } from './BrandIcons';
 import { DropdownPanel, Collapse, PanelSkeleton, DestinationsPanel, LinksPanel, badgeLabel } from './NavDropdowns';
 import { 
   ChevronDown, 
@@ -126,9 +126,23 @@ const DynamicIcon = ({ icon, className }) => {
 
 const CHARITY_URL = 'https://www.himalayayatra.org/';
 
+const barFocus =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--yh-copper)] focus-visible:ring-offset-2';
+
+/** The charity's mark is a square with artwork up to its corners, so it sits inset in a round badge like our own logo. */
+function CharityBadge({ className = '' }) {
+  return (
+    <span
+      className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-[color:color-mix(in_srgb,var(--yh-copper)_40%,white)] ${className}`}
+    >
+      <Image src={CHARITY_LOGO} alt="" width={34} height={34} className="h-[34px] w-[34px] object-contain" />
+    </span>
+  );
+}
+
 /**
- * Partner charity, last item on the right of the bar.
- * The name is hidden only between 1280 and 1439px, where the full menu needs the room.
+ * Partner charity, last item on the right of the bar; mirrors the company logo on the left.
+ * The name is hidden only between 1280 and 1499px, where the full menu needs the room.
  */
 function CharityLink({ name, tagline }) {
   return (
@@ -138,22 +152,14 @@ function CharityLink({ name, tagline }) {
       rel="noopener noreferrer"
       title={`${name} · ${tagline}`}
       aria-label={`${name} - ${tagline}`}
-      className="group/charity ml-1 hidden flex-shrink-0 items-center border-l border-slate-200 pl-3 md:flex min-[1440px]:ml-2 min-[1440px]:pl-4"
+      className={`group/charity hidden flex-shrink-0 items-center gap-3 rounded-lg md:flex ${barFocus}`}
     >
-      <span className="flex items-center gap-2.5">
-        <Image
-          src={CHARITY_LOGO}
-          alt=""
-          width={40}
-          height={40}
-          className="h-10 w-10 flex-shrink-0 rounded-lg object-cover ring-1 ring-slate-200 transition-shadow group-hover/charity:ring-2 group-hover/charity:ring-amber-700/50"
-        />
-        <span className="block whitespace-nowrap leading-tight xl:hidden min-[1440px]:block">
-          <span className="block text-[13px] font-semibold text-slate-900 transition-colors group-hover/charity:text-[#6b3f2a]">
-            {name}
-          </span>
-          <span className="mt-0.5 block text-[11px] text-slate-600">{tagline}</span>
+      <CharityBadge className="transition-shadow duration-200 group-hover/charity:shadow-md group-hover/charity:ring-2" />
+      <span className="block whitespace-nowrap leading-tight xl:hidden min-[1500px]:block">
+        <span className="block text-sm font-bold tracking-tight text-slate-900 transition-colors group-hover/charity:text-[var(--yh-copper-deep)]">
+          {name}
         </span>
+        <span className="mt-0.5 block text-xs text-slate-600">{tagline}</span>
       </span>
     </a>
   );
@@ -1101,67 +1107,49 @@ const socialLinks = [
                 })}
             </div>
 
-            {/* Right Actions - Compact & Consistent with Unified Color Palette */}
-            <div className="flex items-center gap-1 sm:gap-1.5 lg:gap-1.5 xl:gap-2 flex-shrink-0">
-              {/* Language Switcher - Compact */}
+            {/* Right side: every control is 40px high, with one filled button */}
+            <div className="flex flex-shrink-0 items-center gap-2">
               <button
+                type="button"
                 onClick={toggleLanguage}
-                className="hidden md:flex items-center gap-1 px-2 py-1.5 bg-gradient-to-r from-amber-50/80 to-amber-100/60 hover:from-amber-100/90 hover:to-amber-200/70 border border-amber-200/40 hover:border-amber-300/50 rounded-lg transition-all text-xs font-medium text-[#4d2c1a] flex-shrink-0 shadow-sm hover:shadow"
+                className={`hidden h-10 flex-shrink-0 items-center gap-1.5 rounded-[var(--yh-radius-md)] px-2.5 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 md:flex ${barFocus}`}
                 aria-label={t('navbar.language')}
               >
-                <Globe className="w-3.5 h-3.5 flex-shrink-0" />
-                <span className="hidden lg:inline whitespace-nowrap">{language.toUpperCase()}</span>
+                <Globe className="h-4 w-4 flex-shrink-0" aria-hidden />
+                {language.toUpperCase()}
               </button>
 
-              {/* WhatsApp - Green Button */}
               <a
                 href="https://wa.me/9779851087925"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={t('navbar.whatsapp')}
-                className="hidden xl:flex items-center gap-1 px-2.5 py-1.5 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-all text-xs font-semibold shadow-sm hover:shadow whitespace-nowrap flex-shrink-0"
+                title={t('navbar.whatsapp')}
+                className={`hidden h-10 w-10 flex-shrink-0 items-center justify-center rounded-[var(--yh-radius-md)] border border-emerald-700/25 text-emerald-700 transition-colors hover:border-emerald-700/50 hover:bg-emerald-50 xl:flex ${barFocus}`}
               >
-                <Phone className="w-3.5 h-3.5 flex-shrink-0" />
-                <span className="hidden min-[1440px]:inline">{t('navbar.whatsapp')}</span>
+                <WhatsAppIcon className="h-[18px] w-[18px] flex-shrink-0" />
               </a>
 
-              {/* CTA Button - Compact & Responsive for Both Languages */}
-              <LoadingButton 
+              <Link
                 href="/contact"
-                variant="primary"
-                className="hidden sm:flex items-center gap-1 text-white rounded-lg transition-all font-semibold shadow-sm hover:shadow whitespace-nowrap flex-shrink-0"
-                style={{
-                  padding: isEnglish 
-                    ? '0.375rem 0.625rem' 
-                    : '0.375rem 0.5rem',
-                  fontSize: isEnglish 
-                    ? '0.75rem' 
-                    : '0.6875rem',
-                  background: 'linear-gradient(135deg, rgb(var(--brand-ink-soft-rgb, 77 44 26)) 0%, rgb(var(--brand-primary-deep-rgb, 107 63 42)) 50%, rgb(var(--brand-accent-rgb, 156 90 50)) 100%)'
-                }}
+                onClick={(e) => handleNavigation('/contact', e)}
+                className={`group/plan hidden h-10 flex-shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--yh-radius-md)] bg-[var(--yh-copper)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--yh-copper-deep)] sm:flex ${barFocus}`}
               >
-                <span className="inline-flex items-center gap-1">
-                  <span className="leading-none">{t('navbar.planTrip')}</span>
-                  <ArrowRight 
-                    className="flex-shrink-0" 
-                    style={{
-                      width: isEnglish ? '0.875rem' : '0.8125rem',
-                      height: isEnglish ? '0.875rem' : '0.8125rem'
-                    }}
-                  />
-                </span>
-              </LoadingButton>
+                {t('navbar.planTrip')}
+                <ArrowRight className="h-4 w-4 flex-shrink-0 transition-transform duration-200 group-hover/plan:translate-x-0.5" aria-hidden />
+              </Link>
 
+              <span className="mx-1.5 hidden h-9 w-px flex-shrink-0 bg-slate-200 md:block min-[1500px]:mx-3" aria-hidden />
               <CharityLink name={t('navbar.himalayaYatraOrg')} tagline={t('navbar.supportingCommunities')} />
 
               {/* Mobile Menu Button */}
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="xl:hidden md:ml-2 flex h-11 w-11 items-center justify-center bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                className={`-mr-2.5 flex h-11 w-11 items-center justify-center rounded-lg text-slate-800 transition-colors hover:text-[var(--yh-copper)] xl:hidden ${barFocus}`}
                 aria-label="Toggle mobile menu"
                 aria-expanded={isMobileMenuOpen}
               >
-                {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                {isMobileMenuOpen ? <X className="h-6 w-6" aria-hidden /> : <Menu className="h-6 w-6" aria-hidden />}
               </button>
             </div>
           </div>
@@ -1200,7 +1188,7 @@ const socialLinks = [
             </span>
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-sm font-semibold tracking-wide text-amber-50">YATRA HIMALAYA</span>
-              <span className="block truncate text-[11px] text-amber-200/70">Leaders of Himalayas</span>
+              <span className="block truncate text-[11px] text-amber-200/70">Leader of Himalayas</span>
             </span>
           </Link>
           <div className="flex shrink-0 items-center gap-2">
@@ -1443,7 +1431,7 @@ const socialLinks = [
               rel="noopener noreferrer"
               className="!mt-3 flex items-center gap-3 rounded-xl bg-white p-2.5 ring-1 ring-amber-900/10 active:bg-amber-50"
             >
-              <Image src={CHARITY_LOGO} alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-lg object-cover" />
+              <CharityBadge />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-[#3b2416]">{t('navbar.himalayaYatraOrg')}</span>
                 <span className="block text-xs text-stone-600">{t('navbar.supportingCommunities')}</span>
@@ -1471,7 +1459,7 @@ const socialLinks = [
               className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-emerald-600/30 bg-emerald-50 px-4 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 active:bg-emerald-100"
               onClick={handleMobileMenuClose}
             >
-              <Phone className="h-4 w-4 shrink-0" aria-hidden />
+              <WhatsAppIcon className="h-4 w-4 shrink-0" />
               {t('navbar.whatsapp')}
             </a>
           </div>

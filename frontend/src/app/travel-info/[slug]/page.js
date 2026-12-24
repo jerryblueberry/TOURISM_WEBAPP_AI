@@ -8,6 +8,8 @@ import { getTranslatedTravelInfo } from '@/lib/translationHelpers/travelInfo';
 import { getLanguageFromCookies } from '@/lib/translationHelpers';
 import { serializeForClient } from '@/lib/serialization';
 import { withStaticParams } from '@/lib/staticParams';
+import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
+import Footer from '@/app/components/Footer';
 import TravelInfoPageClient from './TravelInfoPageClient';
 
 export const dynamicParams = true;
@@ -31,7 +33,7 @@ async function loadGuide(slug) {
 
 export async function generateStaticParams() {
   return withStaticParams(async () => {
-    const data = await apiGet('/travel-info', { limit: 100 });
+    const data = await apiGet('/travel-info', { limit: 100, view: 'card' });
     return withMongoId(listFromResponse(data))
       .map((g) => ({ slug: g.slug }))
       .filter((row) => row.slug);
@@ -71,7 +73,7 @@ export default async function TravelInfoPage({ params }) {
   if (!guide) notFound();
 
   const [allRes, countriesRes, galleryRes] = await Promise.all([
-    apiGet('/travel-info', { limit: 100 }),
+    apiGet('/travel-info', { limit: 100, view: 'card' }),
     guide.countryIds?.length ? apiGet('/countries', { limit: 100, view: 'card' }) : Promise.resolve(null),
     getGalleryData({ entityType: 'travelInfo', entityId: guide.id }),
   ]);
@@ -122,12 +124,14 @@ export default async function TravelInfoPage({ params }) {
   return (
     <>
       <StructuredData data={structuredData} />
+      <CompactAppealingNavbar />
       <TravelInfoPageClient
         guide={serializeForClient(guide)}
         related={serializeForClient(related)}
         countries={serializeForClient(countries)}
         gallery={gallery ? serializeForClient(gallery) : null}
       />
+      <Footer />
     </>
   );
 }

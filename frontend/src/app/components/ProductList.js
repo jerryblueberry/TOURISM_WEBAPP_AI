@@ -1,7 +1,7 @@
 // src/components/ProductList.js
 "use client";
 import { useState } from "react";
-import Image from "next/image";
+import Image from '@/components/SiteImage';
 
 export default function ProductList({ initialProducts }) {
     const [products, setProducts] = useState(initialProducts);

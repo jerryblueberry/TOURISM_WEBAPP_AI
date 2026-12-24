@@ -1,6 +1,6 @@
 "use client";
 import { useState, useRef, useCallback } from 'react';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import { 
   Upload, 
   X, 

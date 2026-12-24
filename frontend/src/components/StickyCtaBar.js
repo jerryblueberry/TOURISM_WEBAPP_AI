@@ -1,17 +1,20 @@
 'use client';
 
+import { useTranslation } from '@/hooks/useTranslation';
+
 export default function StickyCtaBar({ whatsappNumber, onInquiryClick }) {
+  const { t } = useTranslation();
   if (!whatsappNumber && !onInquiryClick) return null;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--yh-line)] bg-white/95 backdrop-blur md:hidden">
       <div className="mx-auto flex max-w-lg gap-2 p-3">
         {onInquiryClick && (
           <button
             type="button"
             onClick={onInquiryClick}
-            className="flex-1 rounded-lg bg-slate-900 py-3 text-sm font-semibold text-white"
+            className="flex-1 rounded-lg bg-[var(--yh-slate)] py-3 text-sm font-semibold text-white"
           >
-            Check availability
+            {t('trek.ui.ctaInquiry')}
           </button>
         )}
         {whatsappNumber && (

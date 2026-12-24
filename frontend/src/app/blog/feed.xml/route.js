@@ -15,7 +15,7 @@ const esc = (v) =>
 export async function GET() {
   let posts = [];
   try {
-    posts = listFromResponse(await apiGet('/blog', { limit: 30 }));
+    posts = listFromResponse(await apiGet('/blog', { limit: 30, view: 'card' }));
   } catch {
     posts = [];
   }

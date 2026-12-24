@@ -85,7 +85,7 @@ export function HeroSkeleton() {
 }
 
 // Same shape as the real country and region pages, so nothing jumps when the content arrives
-function PlacePageSkeleton() {
+export function PlacePageSkeleton() {
   return (
     <div role="status" aria-busy="true">
       {/* The real menu is fixed over the page: a dark contact strip (from tablet up) and a white bar */}

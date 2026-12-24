@@ -430,6 +430,10 @@ select.admin-input {
   .admin-root {
     --admin-sticky-top: 0px;
   }
+  /* The show-sidebar bar sits above the page while the sidebar is hidden */
+  .admin-root.admin-sidebar-collapsed {
+    --admin-sticky-top: var(--admin-topbar-h);
+  }
 }
 
 /* Multilingual forms hide fields per language; collapse the empty wrappers they leave behind. */

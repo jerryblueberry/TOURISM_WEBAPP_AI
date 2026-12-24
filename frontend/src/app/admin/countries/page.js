@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import toast from 'react-hot-toast';
 import { Plus, Pencil, Trash2, Star, Globe, ExternalLink, MapPin, Eye, EyeOff } from 'lucide-react';
 import { listFromResponse } from '@/lib/apiClient';

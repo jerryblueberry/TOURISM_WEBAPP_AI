@@ -1,6 +1,6 @@
 "use client";
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import { Facebook, Instagram, Mail, MapPin, Phone } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { SITE_CONTACT } from '@/lib/siteContact';

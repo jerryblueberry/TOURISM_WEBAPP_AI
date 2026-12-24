@@ -3,6 +3,7 @@ import { prisma } from './prisma.js';
 import { AppError, asyncHandler } from './errors.js';
 import { requireAuth, optionalAuth } from '../middleware/auth.js';
 import { toCard } from './cardView.js';
+import { adminOptionSelect, isOptionView, toOptionRow } from './adminList.js';
 
 /**
  * Creates CRUD routes for a Prisma model (single-company).
@@ -15,8 +16,16 @@ export function createCrudRouter(modelName, options = {}) {
     include = undefined,
     // Lighter `include` for the admin list (`?admin=true`): lists rarely need every child row
     adminListInclude = undefined,
+    // Row shape for the admin list: tables and pickers get only the fields they show (see adminList.js)
+    adminListMap = undefined,
+    // Prisma `select` for the admin list, so the database does not read itineraries, galleries and long copy
+    adminListSelect = undefined,
     // Prisma `include`/`omit` for `?view=card`, so heavy child rows and columns are not even read
     cardQuery = undefined,
+    // Optional mapper for `?view=card`. Defaults to the trek/country card shape.
+    cardMap = undefined,
+    // Cache-Control for public reads. Admin reads stay uncached.
+    publicCache = undefined,
     // Allowed `?sort=` keys -> column, e.g. { title: 'title', price: 'priceFrom' } (with `?dir=asc|desc`)
     sortable = {},
     mapCreate = (body) => body,
@@ -55,7 +64,18 @@ export function createCrudRouter(modelName, options = {}) {
   };
   const listPayload = (rows, total, page, limit) => {
     const list = rows.map(present);
-    return { success: true, items: list, data: list, total, page, limit };
+    const pages = Math.max(1, Math.ceil(total / limit) || 1);
+    return {
+      success: true,
+      items: list,
+      data: list,
+      total,
+      page,
+      limit,
+      pages,
+      hasNextPage: page < pages,
+      hasPrevPage: page > 1,
+    };
   };
   const itemPayload = (row, status = 200) => {
     const payload = present(row);
@@ -95,9 +115,8 @@ export function createCrudRouter(modelName, options = {}) {
           : {}),
       };
 
-      const page = Math.max(1, Number(req.query.page) || 1);
+      const requestedPage = Math.max(1, Number(req.query.page) || 1);
       const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
-      const skip = (page - 1) * limit;
 
       const sortColumn = sortable[String(req.query.sort)];
       const sortedBy = sortColumn
@@ -105,25 +124,60 @@ export function createCrudRouter(modelName, options = {}) {
         : orderBy;
 
       const cardView = req.query.view === 'card' && !adminView;
+      const optionView = adminView && isOptionView(req);
+      // `select` and `include` cannot be combined. Admin lists and pickers read only the columns they show.
+      const adminSelect = optionView ? adminOptionSelect(modelName) : adminView ? adminListSelect : undefined;
+      const listArgs = {
+        where,
+        ...(adminSelect
+          ? { select: adminSelect }
+          : { include: adminView && adminListInclude ? adminListInclude : include }),
+        ...(cardView ? cardQuery : {}),
+        orderBy: sortedBy,
+        take: limit,
+        ...(publicSelect && !adminView ? { select: publicSelect } : {}),
+      };
 
-      const [items, total] = await Promise.all([
+      const [firstItems, total] = await Promise.all([
         prisma[modelName].findMany({
-          where,
-          include: adminView && adminListInclude ? adminListInclude : include,
-          ...(cardView ? cardQuery : {}),
-          orderBy: sortedBy,
-          skip,
-          take: limit,
-          ...(publicSelect && !adminView ? { select: publicSelect } : {}),
+          ...listArgs,
+          skip: (requestedPage - 1) * limit,
         }),
         prisma[modelName].count({ where }),
       ]);
+      const pages = Math.max(1, Math.ceil(total / limit) || 1);
+      const page = total === 0 ? 1 : Math.min(requestedPage, pages);
+      const items = page === requestedPage
+        ? firstItems
+        : await prisma[modelName].findMany({
+            ...listArgs,
+            skip: (page - 1) * limit,
+          });
+
+      if (optionView) {
+        const list = items.map(toOptionRow);
+        return res.json({
+          success: true,
+          items: list,
+          data: list,
+          total,
+          page,
+          limit,
+          pages,
+          hasNextPage: page < pages,
+          hasPrevPage: page > 1,
+        });
+      }
 
       const payload = listPayload(items, total, page, limit);
       if (cardView) {
-        payload.items = payload.items.map(toCard);
+        payload.items = payload.items.map(cardMap || toCard);
         delete payload.data; // the same list again, only kept for older admin screens
+      } else if (adminView && adminListMap) {
+        payload.items = payload.items.map(adminListMap);
+        payload.data = payload.items;
       }
+      if (!adminView && publicCache) res.set('Cache-Control', publicCache);
       res.json(payload);
     })
   );
@@ -144,6 +198,7 @@ export function createCrudRouter(modelName, options = {}) {
         include,
       });
       if (!item) throw new AppError('Not found', 404);
+      if (!adminView && publicCache) res.set('Cache-Control', publicCache);
       const { body } = itemPayload(item);
       res.json(body);
     })

@@ -10,7 +10,7 @@ function useRegionRefs({ search, isEdit, setFormData }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/countries?admin=true&limit=100', { credentials: 'include' })
+    fetch('/api/countries?admin=true&limit=100&fields=options', { credentials: 'include' })
       .then((r) => r.json())
       .then((result) => {
         if (cancelled) return;

@@ -49,7 +49,7 @@ function normalize(g) {
     visible: Boolean(g.visible),
     featured: Boolean(g.featured),
     showInMenu: g.showInMenu !== false,
-    sections: Array.isArray(g.sections) ? g.sections.length : 0,
+    sections: Array.isArray(g.sections) ? g.sections.length : Number(g.sections) || 0,
     french: Boolean(g.translations?.fr?.title),
     updatedAt: g.updatedAt,
   };

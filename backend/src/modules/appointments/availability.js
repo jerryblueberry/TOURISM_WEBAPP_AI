@@ -239,7 +239,19 @@ export async function listAppointments({ from, to, status, sort = 'newest' } = {
   return prisma.appointment.findMany({
     where,
     orderBy,
-    include: { inquiry: { select: { id: true, status: true } } },
+    take: 400,
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phone: true,
+      startsAt: true,
+      endsAt: true,
+      status: true,
+      source: true,
+      notes: true,
+      createdAt: true,
+    },
   });
 }
 

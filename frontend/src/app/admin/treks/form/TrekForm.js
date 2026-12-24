@@ -32,9 +32,9 @@ function useOptions(url, label) {
 
 /** Option lists: countries, regions of the chosen country, travel styles. */
 function useTrekRefs({ formData, search, isEdit, setFormData }) {
-  const countries = useOptions('/api/countries?admin=true&limit=100', 'name');
-  const regions = useOptions(formData.countryId ? `/api/regions?admin=true&limit=100&countryId=${formData.countryId}` : null, 'name');
-  const styles = useOptions('/api/travel-styles?admin=true&limit=100', 'name');
+  const countries = useOptions('/api/countries?admin=true&limit=100&fields=options', 'name');
+  const regions = useOptions(formData.countryId ? `/api/regions?admin=true&limit=100&fields=options&countryId=${formData.countryId}` : null, 'name');
+  const styles = useOptions('/api/travel-styles?admin=true&limit=100&fields=options', 'name');
 
   // New trek opened from a country or region page: preselect it.
   const presetCountry = search.get('country');

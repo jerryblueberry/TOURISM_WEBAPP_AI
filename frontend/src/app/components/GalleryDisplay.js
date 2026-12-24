@@ -1,6 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from 'react';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import { 
   X, 
   ChevronLeft, 

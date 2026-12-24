@@ -275,3 +275,50 @@ export function flattenTravelInfo(row) {
     legacyStatus: TO_STATUS[row.status] || 'published',
   };
 }
+
+const cardText = (value) => (typeof value === 'string' && value.trim() ? value : undefined);
+
+/**
+ * Public guide cards: title, short intro, topic and cover. Sections, FAQs and practical notes
+ * stay on the guide page. French card text is kept so the list can switch language in place.
+ */
+export function toTravelInfoCard(item) {
+  if (!item) return item;
+  const fr = isObj(item.translations?.fr) ? item.translations.fr : null;
+  const card = {
+    id: item.id,
+    _id: item.id,
+    slug: item.slug,
+    title: item.title,
+    shortDescription: item.shortDescription || '',
+    category: item.category || 'general',
+    featured: Boolean(item.featured),
+    heroImage: {
+      url: item.heroImage?.url || '',
+      alt: item.heroImage?.alt || item.title || '',
+    },
+  };
+  if (fr) {
+    const translated = {};
+    for (const key of ['title', 'shortDescription']) {
+      const value = cardText(fr[key]);
+      if (value) translated[key] = value;
+    }
+    if (Object.keys(translated).length) card.translations = { fr: translated };
+  }
+  return card;
+}
+
+/** Columns a public card needs. Older guides keep the intro in `meta.description`. */
+export const TRAVEL_INFO_CARD_SELECT = {
+  id: true,
+  slug: true,
+  title: true,
+  category: true,
+  featured: true,
+  sortOrder: true,
+  content: true,
+  media: true,
+  meta: true,
+  translations: true,
+};

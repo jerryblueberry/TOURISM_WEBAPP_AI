@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import Image from '@/components/SiteImage';
 import { ArrowRight, Clock, MapPin, Mountain } from "lucide-react";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;

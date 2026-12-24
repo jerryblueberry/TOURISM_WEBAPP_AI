@@ -330,6 +330,90 @@ function hasTravelStyle(item, styleSlug) {
   return styles.some((s) => String(s).toLowerCase() === String(styleSlug).toLowerCase());
 }
 
+function slugOf(value) {
+  if (!value) return '';
+  if (typeof value === 'string') return value;
+  return value.slug || '';
+}
+
+function nameOf(value, fallback = '') {
+  if (!value) return fallback;
+  if (typeof value === 'string') return value;
+  return value.name || value.slug || fallback;
+}
+
+function countryOption(item) {
+  const value = slugOf(item.country) || item.countrySlug || slugOf(item.countryId) || slugOf(item.countryRef);
+  if (!value) return null;
+  const label = item.countryName || item.countryLabel || item.countryRef?.name || nameOf(item.country, '') || value;
+  return { value, label: label === value ? value.replace(/-/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase()) : label };
+}
+
+function difficultyValue(item) {
+  const raw = item?.difficulty;
+  if (!raw || String(raw).toUpperCase() === 'N/A') return '';
+  return String(raw);
+}
+
+function slimTrekCard(trek) {
+  const country = slugOf(trek.country) || trek.countrySlug || '';
+  const region = slugOf(trek.region) || trek.regionSlug || '';
+  const priceFrom = trek.pricing?.priceFrom || trek.priceFrom || null;
+  return {
+    _id: trek._id || trek.id,
+    id: trek.id || trek._id,
+    slug: trek.slug,
+    title: trek.title,
+    shortDescription: trek.shortDescription || trek.description || '',
+    description: trek.shortDescription || trek.description || '',
+    featuredImage: trek.featuredImage || trek.image || null,
+    country,
+    region,
+    place: trek.regionName || trek.regionId?.name || trek.regionRef?.name || (typeof trek.place === 'string' && !trek.place.includes('-') ? trek.place : '') || '',
+    duration: trek.duration || trek.durationDays || null,
+    maxAltitude: trek.maxAltitude || null,
+    difficulty: trek.difficulty || '',
+    priceFrom,
+    pricing: priceFrom ? { priceFrom } : undefined,
+    translations: trek.translations || undefined,
+  };
+}
+
+function slimTourCard(tour) {
+  const priceFrom = tour.pricing?.priceFrom || tour.price?.amount || tour.priceFrom || null;
+  const days = tour.duration?.days || tour.durationDays || (typeof tour.duration === 'number' ? tour.duration : null);
+  return {
+    _id: tour._id || tour.id,
+    id: tour.id || tour._id,
+    slug: tour.slug,
+    title: tour.title,
+    shortDescription: tour.shortDescription || tour.description || '',
+    description: tour.shortDescription || tour.description || '',
+    heroImage: tour.heroImage || null,
+    featuredImage: tour.heroImage?.url || tour.featuredImage || tour.image || null,
+    country: slugOf(tour.country) || tour.countrySlug || '',
+    region: slugOf(tour.region) || tour.regionSlug || '',
+    place: tour.regionName || tour.regionId?.name || tour.regionRef?.name || tour.countryName || '',
+    duration: days,
+    difficulty: tour.difficulty || '',
+    priceFrom,
+    pricing: priceFrom ? { priceFrom } : undefined,
+    translations: tour.translations || undefined,
+  };
+}
+
+function uniqueOptions(items, toOption) {
+  const seen = new Map();
+  for (const item of items) {
+    const option = toOption(item);
+    if (!option) continue;
+    const key = typeof option === 'string' ? option : option.value;
+    if (!key || seen.has(key)) continue;
+    seen.set(key, option);
+  }
+  return [...seen.values()];
+}
+
 /**
  * Cache treks by travel style
  */
@@ -346,19 +430,17 @@ export async function getCachedTreksByStyle(styleSlug, options = {}) {
 
   return cachedQuery(
     async () => {
-      const data = await apiGet('/treks', { page: 1, limit: 100, view: 'card' });
+      const data = await apiGet('/treks', { page: 1, limit: 100, view: 'card', travelStyle: styleSlug });
       let all = withMongoId(listFromResponse(data)).filter(
         (t) => hasTravelStyle(t, styleSlug) && t.visible !== false
       );
 
-      const difficulties = [...new Set(all.map((t) => t.difficulty).filter(Boolean))];
-      const countries = [
-        ...new Set(
-          all
-            .map((t) => t.country || t.countrySlug || t.countryRef?.slug || t.countryId?.slug)
-            .filter(Boolean)
-        ),
-      ];
+      const difficulties = uniqueOptions(all, (t) => {
+        const value = difficultyValue(t);
+        return value ? value.toUpperCase() : null;
+      });
+      const countries = uniqueOptions(all, countryOption);
+      const heroImage = all.find((t) => t.featuredImage)?.featuredImage || null;
 
       if (difficulty) {
         all = all.filter(
@@ -366,19 +448,18 @@ export async function getCachedTreksByStyle(styleSlug, options = {}) {
         );
       }
       if (country) {
-        all = all.filter((t) => {
-          const c = t.country || t.countrySlug || t.countryRef?.slug || t.countryId?.slug;
-          return String(c || '').toLowerCase() === String(country).toLowerCase();
-        });
+        all = all.filter((t) => slugOf(t.country).toLowerCase() === String(country).toLowerCase()
+          || String(t.countrySlug || '').toLowerCase() === String(country).toLowerCase());
       }
 
       const total = all.length;
       const start = (Math.max(1, page) - 1) * limit;
-      const treks = serializeBatch(all.slice(start, start + limit));
+      const treks = serializeBatch(all.slice(start, start + limit).map(slimTrekCard));
       const pages = Math.max(1, Math.ceil(total / limit));
 
       return {
         treks,
+        heroImage,
         filters: { difficulties, countries },
         pagination: {
           total,
@@ -390,7 +471,7 @@ export async function getCachedTreksByStyle(styleSlug, options = {}) {
         },
       };
     },
-    `treks-by-style-${styleSlug}-${difficulty}-${country}-${page}-${limit}`,
+    `treks-by-style-v4-${styleSlug}-${difficulty}-${country}-${page}-${limit}`,
     {
       revalidate: CACHE_CONFIG.SHORT.revalidate,
       tags: [CACHE_CONFIG.TAGS.TREKS, CACHE_CONFIG.TAGS.TRAVEL_STYLES, `travel-style-${styleSlug}`]
@@ -414,23 +495,19 @@ export async function getCachedToursByStyle(styleSlug, options = {}) {
 
   return cachedQuery(
     async () => {
-      const data = await apiGet('/tours', { page: 1, limit: 100 });
+      const data = await apiGet('/tours', { page: 1, limit: 100, view: 'card', travelStyle: styleSlug });
       let all = withMongoId(listFromResponse(data)).filter((t) => {
         if (!hasTravelStyle(t, styleSlug)) return false;
         if (t.visible === false || t.settings?.visible === false) return false;
         return true;
       });
 
-      const difficulties = [
-        ...new Set(all.map((t) => t.difficulty).filter((d) => d && d !== 'N/A')),
-      ];
-      const countries = [
-        ...new Set(
-          all
-            .map((t) => t.country || t.countryId?.slug || t.countryId?.name || t.countryRef?.slug)
-            .filter(Boolean)
-        ),
-      ];
+      const difficulties = uniqueOptions(all, (t) => {
+        const value = difficultyValue(t);
+        return value ? value.toUpperCase() : null;
+      });
+      const countries = uniqueOptions(all, countryOption);
+      const heroImage = all.find((t) => t.heroImage?.url)?.heroImage?.url || null;
 
       if (difficulty && difficulty !== 'N/A') {
         all = all.filter(
@@ -438,56 +515,19 @@ export async function getCachedToursByStyle(styleSlug, options = {}) {
         );
       }
       if (country) {
-        all = all.filter((t) => {
-          const c = t.country || t.countryId?.slug || t.countryRef?.slug;
-          return String(c || '').toLowerCase() === String(country).toLowerCase();
-        });
+        all = all.filter((t) => slugOf(t.country).toLowerCase() === String(country).toLowerCase()
+          || String(t.countrySlug || '').toLowerCase() === String(country).toLowerCase());
       }
-
-      const safeIdToString = (id) => {
-        if (!id) return null;
-        if (typeof id === 'string') return id;
-        if (typeof id.toString === 'function') return id.toString();
-        return String(id);
-      };
-
-      const safeSerializeRef = (ref) => {
-        if (!ref) return null;
-        if (typeof ref === 'string') return { _id: ref, name: null, slug: null, flag: null };
-        const refId = ref._id || ref.id || ref;
-        return {
-          _id: safeIdToString(refId),
-          name: ref.name || null,
-          slug: ref.slug || null,
-          flag: ref.flag || null,
-        };
-      };
 
       const total = all.length;
       const start = (Math.max(1, page) - 1) * limit;
-      const pageItems = all.slice(start, start + limit);
-      const serializedTours = serializeBatch(pageItems)
-        .filter((tour) => tour && (tour._id || tour.id))
-        .map((tour) => {
-          const tourId = tour._id || tour.id;
-          return {
-            ...tour,
-            _id: safeIdToString(tourId),
-            countryId: safeSerializeRef(tour.countryId),
-            regionId: tour.regionId
-              ? {
-                  _id: safeIdToString(tour.regionId._id || tour.regionId.id || tour.regionId),
-                  name: tour.regionId.name || null,
-                  slug: tour.regionId.slug || null,
-                }
-              : null,
-          };
-        })
-        .filter((tour) => tour && tour._id);
+      const serializedTours = serializeBatch(all.slice(start, start + limit).map(slimTourCard))
+        .filter((tour) => tour && (tour._id || tour.id));
 
       const pages = Math.max(1, Math.ceil(total / limit));
       return {
         tours: serializedTours,
+        heroImage,
         filters: { difficulties, countries },
         pagination: {
           total,
@@ -499,7 +539,7 @@ export async function getCachedToursByStyle(styleSlug, options = {}) {
         },
       };
     },
-    `tours-by-style-${styleSlug}-${difficulty}-${country}-${page}-${limit}`,
+    `tours-by-style-v4-${styleSlug}-${difficulty}-${country}-${page}-${limit}`,
     {
       revalidate: CACHE_CONFIG.SHORT.revalidate,
       tags: [CACHE_CONFIG.TAGS.TRAVEL_STYLES, `travel-style-${styleSlug}`]
@@ -519,7 +559,7 @@ export async function getCachedRelatedStyles(currentSlug, category, limit = 12) 
       const [stylesRes, treksRes, toursRes] = await Promise.all([
         apiGet('/travel-styles', { page: 1, limit: 100 }),
         apiGet('/treks', { page: 1, limit: 100, view: 'card' }),
-        apiGet('/tours', { page: 1, limit: 100 }),
+        apiGet('/tours', { page: 1, limit: 100, view: 'card' }),
       ]);
 
       const allStyles = withMongoId(listFromResponse(stylesRes)).filter(
@@ -549,38 +589,41 @@ export async function getCachedRelatedStyles(currentSlug, category, limit = 12) 
       ].slice(0, limit);
 
       const relatedStyles = combinedStyles.map((style) => {
-        const trekCount = treks.filter(
-          (t) => hasTravelStyle(t, style.slug) && t.visible !== false
-        ).length;
-        const tourCount = tours.filter(
-          (t) =>
-            hasTravelStyle(t, style.slug) &&
-            t.visible !== false &&
-            t.settings?.visible !== false
-        ).length;
+        const styleTreks = treks.filter((t) => hasTravelStyle(t, style.slug) && t.visible !== false);
+        const styleTours = tours.filter(
+          (t) => hasTravelStyle(t, style.slug) && t.visible !== false && t.settings?.visible !== false
+        );
+        const trekCount = styleTreks.length;
+        const tourCount = styleTours.length;
+        const fallbackImage =
+          styleTreks.find((t) => t.featuredImage)?.featuredImage ||
+          styleTours.find((t) => t.heroImage?.url)?.heroImage?.url ||
+          null;
 
         return {
-          ...style,
           _id: style._id || style.id,
-          category: style.category || style.content?.category || 'Other',
+          slug: style.slug,
+          name: style.name,
+          category: style.category || style.content?.category || style.settings?.category || 'Other',
           description:
             style.description ||
+            style.shortDescription ||
             style.content?.description ||
             style.tagline ||
-            style.content?.tagline ||
-            `Explore ${style.name}`,
+            '',
+          translations: style.translations || undefined,
           trekCount,
           tourCount,
           totalCount: trekCount + tourCount,
           featured: style.settings?.featured || style.featured || false,
-          heroImage: style.hero?.image?.url || null,
+          heroImage: style.hero?.image?.url || fallbackImage,
           heroImageAlt: style.hero?.image?.alt || style.name || 'Travel Style',
         };
       });
 
       return serializeBatch(relatedStyles);
     },
-    `related-styles-${currentSlug}-${category}-${limit}`,
+    `related-styles-v2-${currentSlug}-${category}-${limit}`,
     {
       revalidate: CACHE_CONFIG.SHORT.revalidate,
       tags: [
@@ -655,6 +698,122 @@ export async function getCachedRegionGallery(regionId) {
     {
       revalidate: CACHE_CONFIG.MEDIUM.revalidate,
       tags: [CACHE_CONFIG.TAGS.GALLERY, `region-${regionId}`]
+    }
+  );
+}
+
+const TREK_PAGE_SIZE = 9;
+const TREK_SORTS = {
+  name: { sort: 'title', dir: 'asc' },
+  duration: { sort: 'days', dir: 'asc' },
+  altitude: { sort: 'altitude', dir: 'desc' },
+  price: { sort: 'price', dir: 'asc' },
+};
+
+function trekSort(sort) {
+  return TREK_SORTS[sort] || TREK_SORTS.name;
+}
+
+function slimRegionCard(region) {
+  const country = slugOf(region.country) || region.countrySlug || '';
+  return {
+    slug: region.slug,
+    name: region.name,
+    image: region.image || region.featuredImage || null,
+    country,
+    shortDescription: region.shortDescription || region.description || '',
+    trekCount: region.trekCount || region.stats?.totalTreks || 0,
+    translations: region.translations || undefined,
+  };
+}
+
+/**
+ * Paginated public trek index. The API returns one card page plus filter options,
+ * so /treks does not download every trek record.
+ */
+export async function getCachedTrekIndex(options = {}) {
+  const { apiGet, withMongoId, listFromResponse } = await import('@/lib/apiClient');
+  const { serializeBatch } = await import('@/lib/serialization');
+  const { mediaPath } = await import('@/lib/mediaPath');
+
+  const page = Math.max(1, Number(options.page) || 1);
+  const country = options.country || '';
+  const region = options.region || '';
+  const difficulty = options.difficulty || '';
+  const featured = options.featured === 'true' || options.featured === true;
+  const sort = TREK_SORTS[options.sort] ? options.sort : 'name';
+  const sortQuery = trekSort(sort);
+
+  return cachedQuery(
+    async () => {
+      const listQuery = {
+        page,
+        limit: TREK_PAGE_SIZE,
+        view: 'card',
+        sort: sortQuery.sort,
+        dir: sortQuery.dir,
+      };
+      if (country) listQuery.country = country;
+      if (region) listQuery.region = region;
+      if (difficulty) listQuery.difficulty = difficulty;
+      if (featured) listQuery.featured = 'true';
+
+      const [list, filtersRes, regionsRes, heroRes] = await Promise.all([
+        apiGet('/treks', listQuery),
+        apiGet('/treks/filters'),
+        apiGet('/regions', { featured: 'true', limit: 6, view: 'card' }),
+        apiGet('/treks', { featured: 'true', limit: 1, view: 'card', sort: 'title', dir: 'asc' }),
+      ]);
+
+      const filters = filtersRes?.data || {};
+      const treks = serializeBatch(withMongoId(listFromResponse(list))).map((trek) => ({
+        ...slimTrekCard(trek),
+        featuredImage: mediaPath(trek.featuredImage || trek.image || '') || null,
+        featured: Boolean(trek.featured),
+      }));
+      const heroTrek = withMongoId(listFromResponse(heroRes))[0];
+      const regions = serializeBatch(withMongoId(listFromResponse(regionsRes)))
+        .map((item) => {
+          const card = slimRegionCard(item);
+          return { ...card, image: mediaPath(card.image || '') || null };
+        })
+        .filter((item) => item.trekCount > 0);
+
+      const total = Number(list.total) || 0;
+      const currentPage = Number(list.page) || page;
+      const limit = Number(list.limit) || TREK_PAGE_SIZE;
+      const pages = Number(list.pages) || Math.max(1, Math.ceil(total / limit) || 1);
+
+      return {
+        treks,
+        filters: {
+          difficulties: filters.difficulties || [],
+          countries: filters.countries || [],
+          regions: filters.regions || [],
+        },
+        stats: {
+          treks: Number(filters.total) || total,
+          featured: Number(filters.featured) || 0,
+          regions: (filters.regions || []).length,
+          countries: (filters.countries || []).length,
+        },
+        regions,
+        heroImage: mediaPath(heroTrek?.featuredImage || treks[0]?.featuredImage || '') || null,
+        pagination: {
+          page: currentPage,
+          limit,
+          total,
+          pages,
+          hasNextPage: Boolean(list.hasNextPage) || currentPage < pages,
+          hasPrevPage: Boolean(list.hasPrevPage) || currentPage > 1,
+        },
+        query: { page: currentPage, country, region, difficulty, featured, sort },
+      };
+    },
+    `trek-index-v2-${page}-${country}-${region}-${difficulty}-${featured}-${sort}`,
+    {
+      revalidate: CACHE_CONFIG.SHORT.revalidate,
+      tags: [CACHE_CONFIG.TAGS.TREKS, CACHE_CONFIG.TAGS.REGIONS, CACHE_CONFIG.TAGS.COUNTRIES],
     }
   );
 }

@@ -6,6 +6,7 @@ import {
   createGallery,
   flattenGallery,
   gallerySummary,
+  GALLERY_ENTITY_TYPES,
   listAdminGalleries,
   updateGallery as updateGalleryRecord,
 } from './gallery.admin.js';
@@ -81,13 +82,13 @@ async function resolveEntities(galleries) {
 }
 
 /** Adds `_id`, `entity`, `cover`, `imageCount` so clients need no extra lookups. */
-async function presentMany(galleries) {
+async function presentMany(galleries, { slim = false } = {}) {
   const entities = await resolveEntities(galleries);
   return galleries.map((g) => {
     const found = entities.get(`${g.entityType}:${g.entityId}`);
     const images = g.images || [];
     const cover = images.find((i) => i.isPrimary) || images[0] || null;
-    return {
+    const presented = {
       ...flattenGallery(g),
       imageCount: g._count?.images ?? images.length,
       cover: cover ? { url: cover.url, alt: cover.alt || g.title } : null,
@@ -98,7 +99,15 @@ async function presentMany(galleries) {
         href: found?.href || null,
       },
     };
+    // The public catalogue only needs the cover. Dropping the photo list keeps the page light
+    // when a gallery holds dozens of images. Entity lookups still return every photo.
+    if (slim) delete presented.images;
+    return presented;
   });
+}
+
+function cachePublicGallery(res) {
+  res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
 }
 
 /** Counts for the admin dashboard cards (admin only). */
@@ -124,21 +133,36 @@ router.get(
     }
 
     // Public visitors only ever see published, visible galleries that have photos
+    const entityType = req.query.entityType ? String(req.query.entityType) : '';
+    const entityId = req.query.entityId ? String(req.query.entityId) : '';
+    if (entityType && !GALLERY_ENTITY_TYPES.includes(entityType)) {
+      cachePublicGallery(res);
+      return res.json({ success: true, items: [], data: [], total: 0 });
+    }
+
     const where = {
       visible: true,
       status: 'PUBLISHED',
       images: { some: {} },
-      ...(req.query.entityType ? { entityType: String(req.query.entityType) } : {}),
-      ...(req.query.entityId ? { entityId: String(req.query.entityId) } : {}),
+      ...(entityType ? { entityType } : {}),
+      ...(entityId ? { entityId } : {}),
     };
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 100));
+    // A page of one place (trek, country, …) still needs every photo. The gallery index only needs the cover.
+    const full = Boolean(entityId) || req.query.images === 'full';
     const items = await prisma.gallery.findMany({
       where,
-      include: { images: { orderBy: { sortOrder: 'asc' } } },
+      include: full
+        ? { images: { orderBy: { sortOrder: 'asc' } } }
+        : {
+            _count: { select: { images: true } },
+            images: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }], take: 1 },
+          },
       orderBy: { updatedAt: 'desc' },
       take: limit,
     });
-    const list = await presentMany(items);
+    const list = await presentMany(items, { slim: !full });
+    cachePublicGallery(res);
     res.json({ success: true, items: list, data: list, total: list.length });
   })
 );
@@ -157,6 +181,7 @@ router.get(
     });
     if (!item) throw new AppError('Not found', 404);
     const [presented] = await presentMany([item]);
+    if (!req.admin) cachePublicGallery(res);
     res.json({ success: true, item: presented, data: presented });
   })
 );

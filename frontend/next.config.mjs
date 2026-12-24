@@ -58,6 +58,13 @@ const nextConfig = {
                 port: '4000',
                 pathname: '/uploads/**',
             },
+            // Production optimizer reads photos from the API on the Docker network
+            {
+                protocol: 'http',
+                hostname: 'backend',
+                port: '4000',
+                pathname: '/uploads/**',
+            },
         ],
         // Every size, format and quality is a separate file the server has to make once, so keep these lists short.
         // One format: AVIF is several times slower to make, and Cloudflare would mix up two formats on one address.

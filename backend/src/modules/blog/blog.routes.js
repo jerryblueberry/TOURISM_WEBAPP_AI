@@ -58,6 +58,7 @@ router.get(
       .filter((r) => r.category)
       .map((r) => ({ category: r.category, count: r._count._all, latest: r._max.publishedAt }))
       .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category));
+    res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     res.json({ success: true, data });
   })
 );

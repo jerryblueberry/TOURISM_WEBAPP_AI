@@ -29,10 +29,10 @@ function useOptions(url, label) {
 
 /** Option lists: countries, regions of the chosen country, treks of the chosen region, travel styles. */
 function useTourRefs({ formData, search, isEdit, setFormData }) {
-  const countries = useOptions('/api/countries?admin=true&limit=100', 'name');
-  const regions = useOptions(formData.countryId ? `/api/regions?admin=true&limit=100&countryId=${formData.countryId}` : null, 'name');
-  const treks = useOptions(formData.regionId ? `/api/treks?admin=true&limit=100&regionId=${formData.regionId}` : null, 'title');
-  const styles = useOptions('/api/travel-styles?admin=true&limit=100', 'name');
+  const countries = useOptions('/api/countries?admin=true&limit=100&fields=options', 'name');
+  const regions = useOptions(formData.countryId ? `/api/regions?admin=true&limit=100&fields=options&countryId=${formData.countryId}` : null, 'name');
+  const treks = useOptions(formData.regionId ? `/api/treks?admin=true&limit=100&fields=options&regionId=${formData.regionId}` : null, 'title');
+  const styles = useOptions('/api/travel-styles?admin=true&limit=100&fields=options', 'name');
 
   // New tour opened from a country's page: preselect that country.
   const presetCountry = search.get('country');

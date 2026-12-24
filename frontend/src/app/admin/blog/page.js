@@ -59,7 +59,8 @@ function useDebounced(value, ms = 300) {
 }
 
 function normalize(p) {
-  const seo = analyzeSeo(p);
+  // The server sends the score with the list; older answers are scored here
+  const seo = typeof p.seoScore === 'number' ? null : analyzeSeo(p);
   return {
     id: p.id || p._id,
     title: p.title,
@@ -73,7 +74,7 @@ function normalize(p) {
     minutes: p.readingMinutes || 1,
     publishedAt: p.publishedAt,
     updatedAt: p.updatedAt,
-    seoScore: seo.score,
+    seoScore: p.seoScore ?? seo.score,
   };
 }
 

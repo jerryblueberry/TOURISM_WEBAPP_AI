@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/SiteImage';
 import { useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { Plus, Pencil, Trash2, Star, MapPin, ExternalLink, Eye, EyeOff, FileEdit, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -143,7 +143,7 @@ function RegionsList() {
   const [deleting, setDeleting] = useState(false);
   const q = useDebounced(query.trim());
 
-  const countries = useAdminData('/api/countries?admin=true&limit=100');
+  const countries = useAdminData('/api/countries?admin=true&limit=100&fields=options');
   const countryList = useMemo(
     () => (countries.data?.items || countries.data?.data || []).map((c) => ({ id: c.id || c._id, name: c.name, slug: c.slug })),
     [countries.data]

@@ -1,6 +1,5 @@
-import { TrekPageSkeleton } from '@/app/components/LoadingSkeleton';
+import { PlacePageSkeleton } from '@/app/components/LoadingSkeleton';
 
 export default function TrekLoading() {
-  return <TrekPageSkeleton />;
+  return <PlacePageSkeleton />;
 }
-

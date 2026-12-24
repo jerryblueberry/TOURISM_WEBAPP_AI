@@ -1,23 +1,18 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import Image from "next/image";
-import { useTranslation } from "@/hooks/useTranslation";
-import {
-  ShieldCheck,
-  FileText,
-  ZoomIn,
-  X,
-  Layers,
-  BadgeCheck,
-} from "lucide-react";
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import Image from '@/components/SiteImage';
+import { useTranslation } from '@/hooks/useTranslation';
+import { ZoomIn, X, ArrowRight } from 'lucide-react';
+import { AboutHero, AboutSectionNav } from '../AboutChrome';
 
-import legalDoc1 from "@/app/assets/legaldocuments/legal1.jpg";
-import legalDoc2 from "@/app/assets/legaldocuments/legal2.jpg";
-import legalDoc3 from "@/app/assets/legaldocuments/legal3.jpg";
-import legalDoc4 from "@/app/assets/legaldocuments/legal4.jpg";
-import legalDoc5 from "@/app/assets/legaldocuments/legal5.jpeg";
-import legalDoc6 from '@/app/assets/legaldocuments/legal6.png';
+import legalDoc1 from '@/app/assets/legaldocuments/legal1.jpg';
+import legalDoc2 from '@/app/assets/legaldocuments/legal2.jpg';
+import legalDoc3 from '@/app/assets/legaldocuments/legal3.jpg';
+import legalDoc4 from '@/app/assets/legaldocuments/legal4.jpg';
+import legalDoc5 from '@/app/assets/legaldocuments/legal5.jpeg';
+import legalDoc6 from '@/app/assets/legaldocuments/legal6.webp';
 
 const documentImageMap = {
   doc1: legalDoc1,
@@ -30,14 +25,23 @@ const documentImageMap = {
 
 export default function LegalDocumentsPageClient() {
   const { t } = useTranslation();
-  const hero = t("legal.hero") || {};
-  const overview = t("legal.overview") || {};
+  const hero = t('legal.hero') || {};
+  const overview = t('legal.overview') || {};
   const overviewHighlights = overview.highlights || [];
-  const documents = t("legal.documents") || {};
+  const documents = t('legal.documents') || {};
   const documentItems = documents.items || [];
-  const cta = t("legal.cta") || {};
+  const cta = t('legal.cta') || {};
 
   const [activeDocument, setActiveDocument] = useState(null);
+
+  useEffect(() => {
+    if (!activeDocument) return undefined;
+    const onKey = (event) => {
+      if (event.key === 'Escape') setActiveDocument(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeDocument]);
 
   const resolvedDocuments = documentItems.map((item) => ({
     ...item,
@@ -45,288 +49,111 @@ export default function LegalDocumentsPageClient() {
   }));
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-50/95 via-orange-50/90 to-amber-50/85">
-      {/* Hero */}
-      <section className="relative py-16 sm:py-20 md:py-28 lg:py-32 overflow-hidden border-b-2 border-[rgba(227,186,143,0.3)]">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div
-            className="absolute -top-24 -left-24 w-[500px] h-[500px] md:w-[600px] md:h-[600px] rounded-full blur-3xl animate-blob"
-            style={{
-              background:
-                "radial-gradient(circle, rgb(var(--brand-tan-rgb, 227 186 143) / 0.35) 0%, rgb(var(--brand-tan-rgb, 227 186 143) / 0.25) 50%, rgb(var(--brand-tan-rgb, 227 186 143) / 0.15) 100%)",
-            }}
-          />
-          <div
-            className="absolute top-1/4 -right-20 w-[450px] h-[450px] md:w-[550px] md:h-[550px] rounded-full blur-3xl animate-blob animation-delay-2000"
-            style={{
-              background:
-                "radial-gradient(circle, rgb(var(--brand-tan-rgb, 227 186 143) / 0.3) 0%, rgb(var(--brand-tan-rgb, 227 186 143) / 0.2) 50%, rgb(var(--brand-tan-rgb, 227 186 143) / 0.1) 100%)",
-            }}
-          />
-        </div>
+    <div className="bg-[var(--yh-snow)]">
+      <AboutHero eyebrow={hero?.badge} title={hero?.heading} description={hero?.description} />
+      <AboutSectionNav />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div
-            className="inline-flex items-center gap-2.5 px-5 sm:px-6 py-2.5 sm:py-3 mb-6 sm:mb-8 backdrop-blur-xl border-2 rounded-full text-xs sm:text-sm md:text-base font-bold shadow-lg hover:shadow-xl transition-all duration-500 hover:scale-105"
-            style={{
-              background: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.25)",
-              borderColor: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.5)",
-              color: "rgba(80, 60, 45, 1)",
-            }}
-          >
-            <ShieldCheck
-              className="w-4 h-4 sm:w-5 sm:h-5 animate-pulse"
-              style={{ color: "rgb(var(--brand-tan-rgb, 227 186 143) / 1)" }}
-            />
-            <span>{hero?.badge}</span>
+      <section className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:px-8 lg:py-10">
+        <div className="rounded-[var(--yh-radius-lg)] border border-[var(--yh-line)] bg-white p-6 sm:p-7">
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[var(--yh-copper)]">{overview?.badge}</p>
+          <h2 className="yh-brand mt-2 text-2xl font-bold text-[var(--yh-ink)] sm:text-3xl">{overview?.title}</h2>
+          <div className="mt-4 space-y-4 text-base leading-relaxed text-[var(--yh-ink-muted)]">
+            {(overview.paragraphs || []).map((paragraph, idx) => (
+              <p key={`overview-paragraph-${idx}`}>{paragraph}</p>
+            ))}
           </div>
-
-          <h1
-            className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-display font-bold mb-4 sm:mb-6 leading-tight"
-            style={{
-              background:
-                "linear-gradient(135deg, rgb(var(--brand-ink-rgb, 59 36 22)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 50%, rgb(var(--brand-accent-rgb, 156 90 50)) 100%)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              backgroundClip: "text",
-            }}
-          >
-            {hero?.heading}
-          </h1>
-
-          <div
-            className="w-16 sm:w-20 h-0.5 sm:h-1 mx-auto rounded-full mb-6 sm:mb-8"
-            style={{
-              background:
-                "linear-gradient(90deg, rgb(var(--brand-ink-rgb, 59 36 22)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 50%, rgb(var(--brand-accent-rgb, 156 90 50)) 100%)",
-            }}
-          />
-
-          <p
-            className="text-base sm:text-lg md:text-xl mb-8 sm:mb-10 leading-relaxed max-w-3xl mx-auto"
-            style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.75)" }}
-          >
-            {hero?.description}
-          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+          {overviewHighlights.map((highlight, idx) => (
+            <div key={`overview-highlight-${idx}`} className="rounded-[var(--yh-radius-lg)] border border-[var(--yh-line)] bg-white p-5">
+              <p className="text-sm font-semibold leading-relaxed text-[var(--yh-ink)]">{highlight}</p>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* Overview */}
-      <section className="py-12 sm:py-16 md:py-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-          <div className="relative">
-            <div className="absolute -top-6 -left-6 w-24 h-24 bg-[rgba(227,186,143,0.25)] rounded-full blur-3xl" />
-            <div className="relative bg-white/80 backdrop-blur-sm border-2 border-[rgba(227,186,143,0.3)] rounded-3xl p-6 sm:p-8 shadow-xl">
-              <div className="flex items-center gap-4 mb-5">
-                <BadgeCheck
-                  className="w-10 h-10 text-[rgba(80,60,45,1)]"
-                  strokeWidth={1.5}
+      <section className="mx-auto max-w-6xl px-4 pb-8 sm:px-6 lg:px-8">
+        <div className="mb-6 max-w-3xl">
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[var(--yh-copper)]">{documents?.badge}</p>
+          <h2 className="yh-brand mt-2 text-3xl font-bold text-[var(--yh-ink)]">{documents?.title}</h2>
+          <p className="mt-3 text-base leading-relaxed text-[var(--yh-ink-muted)]">{documents?.description}</p>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          {resolvedDocuments.map((doc, idx) => (
+            <article key={`legal-doc-${doc.key || idx}`} className="overflow-hidden rounded-[var(--yh-radius-lg)] border border-[var(--yh-line)] bg-white">
+              <button
+                type="button"
+                onClick={() => setActiveDocument(doc)}
+                className="relative block aspect-[4/3] w-full bg-[var(--yh-mist)]"
+                aria-label={`${documents?.viewLabel || 'View'}: ${doc?.title || 'Legal document'}`}
+              >
+                <Image
+                  src={doc.image}
+                  alt={doc?.alt || doc?.title || 'Legal document'}
+                  fill
+                  placeholder="blur"
+                  sizes="(min-width: 768px) 50vw, 100vw"
+                  className="object-cover"
                 />
-                <div>
-                  <p className="text-sm uppercase tracking-[0.2em] font-semibold text-[rgba(139,69,19,0.8)]">
-                    {overview?.badge}
-                  </p>
-                  <h2
-                    className="text-2xl sm:text-3xl font-display font-bold"
-                    style={{
-                      color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)",
-                    }}
-                  >
-                    {overview?.title}
-                  </h2>
-                </div>
-              </div>
-              <div
-                className="space-y-4 text-base sm:text-lg leading-relaxed"
-                style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.85)" }}
-              >
-                {(overview.paragraphs || []).map((paragraph, idx) => (
-                  <p key={`overview-paragraph-${idx}`}>{paragraph}</p>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-            {overviewHighlights.map((highlight, idx) => (
-              <div
-                key={`overview-highlight-${idx}`}
-                className="p-5 sm:p-6 rounded-2xl border shadow-sm hover:shadow-lg transition-shadow duration-300"
-                style={{
-                  borderColor: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.4)",
-                  background: "rgba(255,255,255,0.7)",
-                }}
-              >
-                <div
-                  className="inline-flex items-center justify-center w-12 h-12 rounded-2xl mb-4"
-                  style={{
-                    background: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.2)",
-                    color: "rgba(80, 60, 45, 1)",
-                  }}
+              </button>
+              <div className="p-5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--yh-copper-deep)]">{doc?.category}</p>
+                <h3 className="yh-brand mt-1 text-xl font-bold text-[var(--yh-ink)]">{doc?.title}</h3>
+                {doc?.description && <p className="mt-2 text-sm leading-relaxed text-[var(--yh-ink-muted)]">{doc.description}</p>}
+                {doc?.details && <p className="mt-2 text-sm font-medium text-[var(--yh-ink)]">{doc.details}</p>}
+                <button
+                  type="button"
+                  onClick={() => setActiveDocument(doc)}
+                  className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-[var(--yh-radius-md)] border border-[var(--yh-line)] px-4 text-sm font-semibold text-[var(--yh-ink)] hover:bg-[var(--yh-snow)]"
                 >
-                  <Layers className="w-6 h-6" />
-                </div>
-                <p className="text-base sm:text-lg font-semibold" style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)" }}>
-                  {highlight}
-                </p>
+                  <ZoomIn className="h-4 w-4" aria-hidden />
+                  {documents?.viewLabel}
+                </button>
               </div>
-            ))}
-          </div>
+            </article>
+          ))}
         </div>
       </section>
 
-      {/* Documents */}
-      <section className="py-12 sm:py-16 md:py-20 bg-gradient-to-b from-white/80 to-amber-50/80 border-t border-b border-[rgba(227,186,143,0.25)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-            <div
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full border text-xs font-semibold uppercase tracking-[0.25em] mb-4"
-              style={{
-                borderColor: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.4)",
-                color: "rgba(139,69,19,0.9)",
-              }}
+      <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-5 rounded-[var(--yh-radius-lg)] border border-[var(--yh-line)] bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[var(--yh-copper)]">{cta?.badge}</p>
+            <h2 className="yh-brand mt-2 text-2xl font-bold text-[var(--yh-ink)]">{cta?.heading}</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--yh-ink-muted)]">{cta?.description}</p>
+          </div>
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <a href="mailto:info@yatrahimalaya.com" className="yh-cta-primary min-h-11">
+              {cta?.primaryButton}
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </a>
+            <Link
+              href="/contact"
+              className="inline-flex min-h-11 items-center justify-center rounded-[var(--yh-radius-md)] border border-[var(--yh-line)] px-5 text-sm font-semibold text-[var(--yh-ink)] hover:bg-[var(--yh-snow)]"
             >
-              <FileText className="w-4 h-4" />
-              {documents?.badge}
-            </div>
-            <h2
-              className="text-3xl sm:text-4xl md:text-5xl font-display font-bold mb-4"
-              style={{
-                background:
-                  "linear-gradient(135deg, rgb(var(--brand-ink-rgb, 59 36 22)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 50%, rgb(var(--brand-accent-rgb, 156 90 50)) 100%)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-              }}
-            >
-              {documents?.title}
-            </h2>
-            <p className="text-base sm:text-lg md:text-xl leading-relaxed" style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.8)" }}>
-              {documents?.description}
-            </p>
-          </div>
-
-          <div className="grid gap-6 sm:gap-8 md:grid-cols-2">
-            {resolvedDocuments.map((doc, idx) => (
-              <div
-                key={`legal-doc-${idx}`}
-                className="group bg-white/80 backdrop-blur-md border-2 rounded-3xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-500"
-                style={{ borderColor: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.35)" }}
-              >
-                <div className="relative">
-                  <Image
-                    src={doc.image}
-                    alt={doc?.alt || doc?.title || "Legal document"}
-                    className="w-full h-80 object-cover"
-                    placeholder="blur"
-                    sizes="(max-width: 768px) 100vw, 50vw"
-                    priority={idx === 0}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                  <div className="absolute inset-x-0 bottom-0 p-4 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setActiveDocument(doc)}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold text-white shadow-lg hover:shadow-xl transition-all duration-300"
-                      style={{
-                        background:
-                          "linear-gradient(135deg, rgb(var(--brand-ink-rgb, 59 36 22) / 0.95), rgba(108,63,35,0.95))",
-                      }}
-                      aria-label="Preview document"
-                    >
-                      <ZoomIn className="w-4 h-4" />
-                      {documents?.viewLabel}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
+              {cta?.secondaryButton}
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="relative py-16 sm:py-20 md:py-24">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div
-            className="relative overflow-hidden border-2 rounded-3xl px-6 py-10 sm:px-10 sm:py-14 shadow-xl text-center"
-            style={{
-              borderColor: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.4)",
-              background:
-                "linear-gradient(135deg, rgba(255,255,255,0.65), rgb(var(--brand-tan-rgb, 227 186 143) / 0.25))",
-            }}
-          >
-            <div className="absolute inset-0 pointer-events-none opacity-60">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(227,186,143,0.35),_transparent_55%)]" />
-            </div>
-            <div className="relative z-10 space-y-6">
-              <div
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full border text-xs font-semibold uppercase tracking-[0.25em]"
-                style={{
-                  borderColor: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.4)",
-                  color: "rgba(139,69,19,0.9)",
-                }}
-              >
-                <ShieldCheck className="w-4 h-4" />
-                {cta?.badge}
-              </div>
-              <h2
-                className="text-3xl sm:text-4xl md:text-5xl font-display font-bold"
-                style={{
-                  background:
-                    "linear-gradient(135deg, rgb(var(--brand-ink-rgb, 59 36 22)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 50%, rgb(var(--brand-accent-rgb, 156 90 50)) 100%)",
-                  WebkitBackgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
-                }}
-              >
-                {cta?.heading}
-              </h2>
-              <p className="text-base sm:text-lg md:text-xl leading-relaxed max-w-3xl mx-auto" style={{ color: "rgb(var(--brand-ink-rgb, 59 36 22) / 0.8)" }}>
-                {cta?.description}
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <a
-                  href="mailto:info@yatrahimalaya.com"
-                  className="px-6 sm:px-8 py-3 rounded-2xl font-semibold text-white shadow-lg hover:shadow-xl transition-all duration-300"
-                  style={{
-                    background:
-                      "linear-gradient(135deg, rgb(var(--brand-ink-rgb, 59 36 22) / 0.95), rgba(108,63,35,0.95))",
-                  }}
-                >
-                  {cta?.primaryButton}
-                </a>
-                <a
-                  href="/contact"
-                  className="px-6 sm:px-8 py-3 rounded-2xl font-semibold border"
-                  style={{
-                    borderColor: "rgb(var(--brand-tan-rgb, 227 186 143) / 0.6)",
-                    color: "rgba(80,60,45,1)",
-                  }}
-                >
-                  {cta?.secondaryButton}
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Lightbox */}
       {activeDocument && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="absolute inset-0" onClick={() => setActiveDocument(null)} aria-hidden="true" />
-          <div className="relative bg-white rounded-3xl max-w-5xl w-full overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--yh-slate)]/80 p-4" role="dialog" aria-modal="true" aria-label={activeDocument?.title || 'Legal document preview'}>
+          <button type="button" className="absolute inset-0" onClick={() => setActiveDocument(null)} aria-label="Close preview" />
+          <div className="relative w-full max-w-5xl overflow-hidden rounded-[var(--yh-radius-lg)] bg-white">
             <button
               type="button"
               onClick={() => setActiveDocument(null)}
-              className="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-black transition-colors"
+              className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--yh-slate)] text-white"
               aria-label="Close preview"
             >
-              <X className="w-5 h-5" />
+              <X className="h-5 w-5" />
             </button>
-            <div className="h-[75vh] relative bg-black">
+            <div className="relative h-[75vh] bg-[var(--yh-slate)]">
               <Image
                 src={activeDocument.image}
-                alt={activeDocument?.title || "Legal document preview"}
+                alt={activeDocument?.title || 'Legal document preview'}
                 fill
                 className="object-contain"
                 sizes="100vw"
@@ -338,5 +165,3 @@ export default function LegalDocumentsPageClient() {
     </div>
   );
 }
-
-
