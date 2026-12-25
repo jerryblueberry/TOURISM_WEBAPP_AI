@@ -255,6 +255,7 @@ const engine = createSchemaEngine({
       shortDescription: trek.shortDescription ?? trek.summary ?? '',
       overview: trek.overview ?? trek.description ?? '',
       translations: { ...(merged.translations || {}), fr },
+      itineraryDayCount: trek._count?.itineraryDays ?? (Array.isArray(trek.itineraryDays) ? trek.itineraryDays.length : undefined),
     };
   },
   toApi: (payload, formData) => {

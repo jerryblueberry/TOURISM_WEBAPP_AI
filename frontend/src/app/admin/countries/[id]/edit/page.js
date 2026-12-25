@@ -34,6 +34,7 @@ import { csrfHeadersAsync } from '@/lib/csrf';
 import { PageHeader, Breadcrumb, Button, FormTabs, TabPanel, AdminPageSkeleton, LanguageSwitch, TranslateActions } from '@/components/admin/ui';
 import { FormLangProvider, LangOnly } from '@/components/admin/FormLang';
 import useCountryTranslation, { countMissing, TRANSLATABLE_TABS } from '@/app/admin/countries/useCountryTranslation';
+import useCountryFill from '@/app/admin/countries/useCountryFill';
 import { COUNTRY_TABS, COUNTRY_TAB_INFO } from '@/app/admin/countries/formTabs';
 
 // Helper function to create initial French translation structure
@@ -1347,15 +1348,16 @@ export default function EditCountryPage() {
   // AI translation (EN -> FR): per-tab and whole-form actions shown when the FR switch is on.
   const translation = useCountryTranslation({ formData, setFormData });
   const totalMissing = TRANSLATABLE_TABS.reduce((n, id) => n + countMissing(formData, id), 0);
-  const tabActions = (id) =>
-    lang === 'fr' ? (
-      <TranslateActions
-        busy={translation.busyTab === id || translation.busyTab === 'all'}
-        missing={countMissing(formData, id)}
-        onTranslate={() => translation.translateTab(id)}
-        onOverwrite={() => translation.translateTab(id, { overwrite: true })}
-      />
-    ) : null;
+  const { tabActions } = useCountryFill({
+    formData,
+    setFormData,
+    countryId,
+    isEdit: true,
+    ready: !loading,
+    lang,
+    translation,
+    missingCount: (id) => countMissing(formData, id),
+  });
 
   if (loading || !formData) {
     return <AdminPageSkeleton />;
@@ -1366,7 +1368,7 @@ export default function EditCountryPage() {
       <PageHeader
         breadcrumb={<Breadcrumb items={[{ label: 'Countries', href: '/admin/countries' }, { label: formData.name || 'Edit' }]} />}
         title="Edit country"
-        description={`Editing ${formData.name || 'country'}. Only the fields you change are saved.`}
+        description={`Editing ${formData.name || 'country'}. Draft a tab from the country name, then save the fields you want to keep.`}
         actions={
           <>
             <Link href="/admin/countries" className="admin-btn admin-btn-secondary">

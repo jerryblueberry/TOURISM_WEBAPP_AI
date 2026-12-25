@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { Save, Languages, AlertCircle } from 'lucide-react';
-import GalleryUpload from '@/app/components/GalleryUpload';
 import { csrfHeadersAsync } from '@/lib/csrf';
 import useEntityGallery, { describeApiError } from '@/hooks/useEntityGallery';
 import {
@@ -17,12 +17,14 @@ import {
   AdminPageSkeleton,
   LanguageSwitch,
   TranslateActions,
+  FillTabActions,
   ErrorState,
 } from '@/components/admin/ui';
 import { FormLangProvider } from '@/components/admin/FormLang';
 import FieldRenderer from './FieldRenderer';
 import useSchemaTranslation, { countMissing, translatableTabIds } from './translation';
-import { setAt, slugify, sanitizeSlug } from './paths';
+import { getAt, isBlank, setAt, slugify, sanitizeSlug } from './paths';
+import { applyFilledFields } from './fillTab';
 import { revalidatePublic } from '@/lib/revalidateClient';
 
 const GRID = {
@@ -33,6 +35,10 @@ const GRID = {
 };
 const FULL_TYPES = new Set(['rows', 'image', 'images', 'file', 'multiselect', 'custom']);
 const useNoRefs = () => ({ refs: {} });
+const GalleryUpload = dynamic(() => import('@/app/components/GalleryUpload'), {
+  ssr: false,
+  loading: () => <p className="text-[color:var(--admin-fg-muted)]">Loading gallery…</p>,
+});
 
 /**
  * One add / edit form for any schema-driven entity (regions, tours …).
@@ -57,6 +63,8 @@ const useNoRefs = () => ({ refs: {} });
  *   stay                    // after a successful update stay on the page and reload (instead of returning to the list)
  *   editTitle, saveLabelEdit// header title and save button text when editing (default "Edit <singular>" / "Update <singular>")
  *   leaveHref               // where "Cancel" goes when editing (default: the list)
+ *   aiFill                  // optional { endpoint, tabs, source } — drafts one English tab from the name or title
+ *   loadUrl(id)             // optional edit GET; default `${apiPath}/${id}?admin=true`
  * }
  */
 export default function SchemaForm({ config, entityId = null }) {
@@ -89,6 +97,8 @@ export default function SchemaForm({ config, entityId = null }) {
     editTitle,
     saveLabelEdit,
     leaveHref,
+    aiFill,
+    loadUrl,
   } = config;
   const tabs = engine.tabs;
   const translatableIds = useMemo(() => translatableTabIds(tabs), [tabs]);
@@ -97,7 +107,14 @@ export default function SchemaForm({ config, entityId = null }) {
   const search = useSearchParams();
   const isEdit = Boolean(entityId);
 
-  const [formData, setFormData] = useState(() => engine.buildInitialData());
+  const slugTouched = useRef(isEdit);
+  const fillBaseline = useRef(null);
+  const [fillBusy, setFillBusy] = useState(null);
+  const [formData, setFormData] = useState(() => {
+    const initial = engine.buildInitialData();
+    fillBaseline.current = initial;
+    return initial;
+  });
   const [snapshot, setSnapshot] = useState(null); // JSON of what is saved on the server
   const [loading, setLoading] = useState(isEdit);
   const [loadError, setLoadError] = useState(null);
@@ -105,7 +122,6 @@ export default function SchemaForm({ config, entityId = null }) {
   const [activeTab, setActiveTab] = useState(tabs[0].id);
   const [lang, setLang] = useState('en');
   const [errors, setErrors] = useState({});
-  const slugTouched = useRef(isEdit);
   const gallery = useEntityGallery(galleryEntity);
   // `useRefs` is a static part of the config, so the hook order never changes between renders.
   const useRefsHook = useRefs || useNoRefs;
@@ -119,15 +135,18 @@ export default function SchemaForm({ config, entityId = null }) {
     if (!silent) setLoading(true);
     setLoadError(null);
     try {
-      const res = await fetch(`${apiPath}/${entityId}?admin=true`, { credentials: 'include' });
+      const galleryLoad = noGallery ? Promise.resolve() : gallery.load(entityId);
+      const res = await fetch(loadUrl ? loadUrl(entityId) : `${apiPath}/${entityId}?admin=true`, { credentials: 'include' });
       const result = await res.json().catch(() => ({}));
       if (!res.ok || !result.success) {
         throw new Error(res.status === 404 ? `This ${singular} no longer exists.` : describeApiError(result, `Could not load the ${singular}`));
       }
       const data = engine.buildFormData(result.data);
+      fillBaseline.current = data;
       setFormData(data);
       setSnapshot(JSON.stringify(engine.toPayload(data)));
-      if (!noGallery) await gallery.load(entityId);
+      if (!silent) setLoading(false);
+      await galleryLoad;
     } catch (err) {
       setLoadError(err.message);
     } finally {
@@ -186,6 +205,10 @@ export default function SchemaForm({ config, entityId = null }) {
 
   const submit = useCallback(async () => {
     if (saving) return;
+    if (!noGallery && isEdit && !gallery.ready) {
+      toast.error('The gallery is still loading. Try again in a moment.');
+      return;
+    }
     const found = validate(formData);
     if (Object.keys(found).length) {
       setErrors(found);
@@ -261,7 +284,7 @@ export default function SchemaForm({ config, entityId = null }) {
 
   const context = translationContext ? translationContext(formData, refs) : undefined;
   const translation = useSchemaTranslation({ tabs, formData, setFormData, context });
-  const totalMissing = translatableIds.reduce((n, id) => n + countMissing(tabs, formData, id), 0);
+  const totalMissing = lang === 'fr' ? translatableIds.reduce((n, id) => n + countMissing(tabs, formData, id), 0) : 0;
 
   const tabErrors = useMemo(() => {
     const counts = {};
@@ -272,25 +295,107 @@ export default function SchemaForm({ config, entityId = null }) {
     return counts;
   }, [errors, engine]);
 
-  const tabItems = tabs.map((t) => {
-    let badge;
-    if (tabErrors[t.id]) badge = `${tabErrors[t.id]} to fix`;
-    else if (lang === 'fr' && translatableIds.includes(t.id)) {
-      const missing = countMissing(tabs, formData, t.id);
-      if (missing) badge = String(missing);
-    }
-    return { id: t.id, label: t.label, icon: t.icon, badge };
-  });
+  const tabItems = useMemo(
+    () =>
+      tabs.map((t) => {
+        let badge;
+        if (tabErrors[t.id]) badge = `${tabErrors[t.id]} to fix`;
+        else if (lang === 'fr' && translatableIds.includes(t.id)) {
+          const missing = countMissing(tabs, formData, t.id);
+          if (missing) badge = String(missing);
+        }
+        return { id: t.id, label: t.label, icon: t.icon, badge };
+      }),
+    [tabs, tabErrors, lang, translatableIds, formData]
+  );
 
-  const tabActions = (id) =>
-    lang === 'fr' && translatableIds.includes(id) ? (
-      <TranslateActions
-        busy={translation.busyTab === id || translation.busyTab === 'all'}
-        missing={countMissing(tabs, formData, id)}
-        onTranslate={() => translation.translateTab(id)}
-        onOverwrite={() => translation.translateTab(id, { overwrite: true })}
-      />
-    ) : null;
+  const fillTab = async (id, { overwrite = false } = {}) => {
+    const title = String(formData[nameField] || '').trim();
+    const nameLabel = nameField === 'title' ? 'title' : 'name';
+    if (title.length < 2) {
+      toast.error(`Enter the ${singular} ${nameLabel} first.`);
+      setActiveTab(tabs[0].id);
+      return;
+    }
+    setFillBusy(id);
+    try {
+      const country = refs.country?.find((item) => item.value === formData.countryId)?.label;
+      const region = refs.region?.find((item) => item.value === formData.regionId)?.label;
+      const res = await fetch(aiFill.endpoint, {
+        method: 'POST',
+        credentials: 'include',
+        headers: await csrfHeadersAsync({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          title,
+          name: title,
+          tab: id,
+          trekId: singular === 'trek' ? entityId || undefined : undefined,
+          regionId: singular === 'region' ? entityId || undefined : undefined,
+          known: {
+            country: country || undefined,
+            region: region || undefined,
+            difficulty: formData.difficulty || undefined,
+            durationDays: formData.durationDays || undefined,
+          },
+        }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.success) throw new Error(describeApiError(result, 'Could not draft this tab'));
+      const tab = tabs.find((item) => item.id === id);
+      const tabFields = (tab?.sections || []).flatMap((section) => section.fields || []);
+      // Empty permit rows contain unchecked boxes. Those boxes are not saved text.
+      const textEmpty = (value) => {
+        if (typeof value === 'boolean') return true;
+        if (Array.isArray(value)) return value.every(textEmpty);
+        if (value && typeof value === 'object') return Object.values(value).every(textEmpty);
+        return isBlank(value);
+      };
+      const textBlank = tabFields
+        .filter((field) => field.type !== 'checkbox' && field.type !== 'image' && field.type !== 'gallery')
+        .every((field) => textEmpty(getAt(formData, field.path || field.key)));
+      const applied = applyFilledFields(formData, result.fields, {
+        overwrite,
+        baseline: fillBaseline.current,
+        cascade,
+        replaceDefaults: !isEdit,
+        fillFlags: !overwrite && textBlank,
+      });
+      if (!applied.filled) {
+        toast('Those fields already have text. Use Replace filled fields to draft them again.');
+        return;
+      }
+      setFormData(applied.data);
+      toast.success(`${applied.filled} field${applied.filled === 1 ? '' : 's'} drafted. Review them, then save.`);
+    } catch (err) {
+      toast.error(err.message || 'Could not draft this tab');
+    } finally {
+      setFillBusy(null);
+    }
+  };
+
+  const tabActions = (id) => {
+    if (lang === 'fr' && translatableIds.includes(id)) {
+      return (
+        <TranslateActions
+          busy={translation.busyTab === id || translation.busyTab === 'all'}
+          missing={countMissing(tabs, formData, id)}
+          onTranslate={() => translation.translateTab(id)}
+          onOverwrite={() => translation.translateTab(id, { overwrite: true })}
+        />
+      );
+    }
+    if (lang === 'en' && aiFill?.tabs?.includes(id)) {
+      return (
+        <FillTabActions
+          busy={fillBusy === id}
+          source={aiFill.source || (nameField === 'title' ? `${singular} title` : `${singular} name`)}
+          onFill={() => fillTab(id)}
+          onReplace={() => fillTab(id, { overwrite: true })}
+        />
+      );
+    }
+    return null;
+  };
 
   /* -------------------------------- render -------------------------------- */
 
@@ -375,25 +480,33 @@ export default function SchemaForm({ config, entityId = null }) {
             >
               {tab.kind === 'gallery' ? (
                 <div>
-                  <GalleryUpload
-                    entityType={galleryEntity}
-                    entityName={name || ''}
-                    category="gallery"
-                    title={gallery.existing ? `Edit ${singular} gallery` : `Create ${singular} gallery`}
-                    maxImages={maxGalleryImages}
-                    initialImages={gallery.images}
-                    onGalleryUpdate={(images) => {
-                      gallery.setImages(images);
-                      change('gallery', galleryImagesToValue(images));
-                    }}
-                    skipDatabaseSave
-                  />
-                  <p className="mt-3 flex items-center gap-2 text-[color:var(--admin-fg-muted)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
-                    <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
-                    {gallery.images.length
-                      ? `${gallery.images.length} image${gallery.images.length === 1 ? '' : 's'} will be saved with the ${singular}.`
-                      : `Images are saved when you press "${isEdit ? `Update ${singular}` : `Create ${singular}`}".`}
-                  </p>
+                  {isEdit && !gallery.ready ? (
+                    <p className="text-[color:var(--admin-fg-muted)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
+                      Loading gallery…
+                    </p>
+                  ) : (
+                    <>
+                      <GalleryUpload
+                        entityType={galleryEntity}
+                        entityName={name || ''}
+                        category="gallery"
+                        title={gallery.existing ? `Edit ${singular} gallery` : `Create ${singular} gallery`}
+                        maxImages={maxGalleryImages}
+                        initialImages={gallery.images}
+                        onGalleryUpdate={(images) => {
+                          gallery.setImages(images);
+                          change('gallery', galleryImagesToValue(images));
+                        }}
+                        skipDatabaseSave
+                      />
+                      <p className="mt-3 flex items-center gap-2 text-[color:var(--admin-fg-muted)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
+                        <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
+                        {gallery.images.length
+                          ? `${gallery.images.length} image${gallery.images.length === 1 ? '' : 's'} will be saved with the ${singular}.`
+                          : `Images are saved when you press "${isEdit ? `Update ${singular}` : `Create ${singular}`}".`}
+                      </p>
+                    </>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-5">

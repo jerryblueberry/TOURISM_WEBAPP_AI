@@ -3,16 +3,19 @@
 import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
 import { TrekWorkspaceNav } from '@/components/admin/TrekWorkspace';
-import useAdminData from '@/hooks/useAdminData';
 
 /**
  * Core details / Itinerary / More details switcher shown under the header of every trek form.
  * `active` says which page it is on; the Itinerary tab shows how many days the trek has.
  */
 export default function TrekSubnav({ entityId, formData, active, dirty }) {
-  const { data } = useAdminData(active === 'itinerary' ? null : `/api/treks/${entityId}/itinerary`);
-  const days = active === 'itinerary' ? formData?.days : data?.items || data?.data;
-  return <TrekWorkspaceNav trekId={entityId} active={active} dayCount={Array.isArray(days) ? days.length : undefined} dirty={dirty} />;
+  const dayCount =
+    active === 'itinerary'
+      ? Array.isArray(formData?.days)
+        ? formData.days.length
+        : undefined
+      : formData?.itineraryDayCount ?? formData?._count?.itineraryDays ?? (Array.isArray(formData?.itineraryDays) ? formData.itineraryDays.length : undefined);
+  return <TrekWorkspaceNav trekId={entityId} active={active} dayCount={dayCount} dirty={dirty} />;
 }
 
 /** "View on website" button for forms that know the trek's public path (`formData.publicPath`). */

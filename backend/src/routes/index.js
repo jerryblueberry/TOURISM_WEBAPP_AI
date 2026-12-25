@@ -36,6 +36,7 @@ import translateRoutes from '../modules/translate/translate.routes.js';
 import { mapTrekWrite, flattenTrek } from '../modules/treks/trek.mapper.js';
 import { beforeTrekSave, afterTrekSave, afterTrekDelete } from '../modules/treks/trek.hooks.js';
 import trekSummaryRoutes from '../modules/treks/trek.routes.js';
+import trekFillRoutes from '../modules/treks/trekFill.routes.js';
 import { mapRegionWrite, flattenRegion } from '../modules/regions/region.mapper.js';
 import {
   beforeRegionSave,
@@ -43,6 +44,7 @@ import {
   afterRegionDelete,
 } from '../modules/regions/region.hooks.js';
 import regionSummaryRoutes from '../modules/regions/region.routes.js';
+import regionFillRoutes from '../modules/regions/regionFill.routes.js';
 import { mapTourWrite, flattenTour } from '../modules/tours/tour.mapper.js';
 import { beforeTourSave, afterTourDelete } from '../modules/tours/tour.hooks.js';
 import tourSummaryRoutes from '../modules/tours/tour.routes.js';
@@ -60,6 +62,7 @@ import { mapBlogWrite, flattenBlog, toBlogCard, BLOG_CARD_SELECT } from '../modu
 import { beforeBlogSave, afterBlogDelete } from '../modules/blog/blog.hooks.js';
 import blogExtraRoutes from '../modules/blog/blog.routes.js';
 import { mapCountryWrite, flattenCountry } from '../modules/countries/country.mapper.js';
+import countryFillRoutes from '../modules/countries/countryFill.routes.js';
 import {
   getTranslations,
   hydrateTrek,
@@ -128,6 +131,7 @@ router.post(
   })
 );
 
+router.use('/countries', countryFillRoutes);
 router.use(
   '/countries',
   createCrudRouter('country', {
@@ -140,6 +144,7 @@ router.use(
   })
 );
 
+router.use('/regions', regionFillRoutes);
 router.use('/regions', regionSummaryRoutes);
 router.use(
   '/regions',
@@ -156,6 +161,10 @@ router.use(
           tours: { where: { visible: true, status: 'PUBLISHED' } },
         },
       },
+    },
+    // Edit form only needs the country name for the picker
+    adminFormInclude: {
+      country: { select: { id: true, name: true, slug: true } },
     },
     adminListSelect: ADMIN_LIST_SELECT.region,
     adminListMap: toAdminRegionRow,
@@ -205,6 +214,7 @@ router.get(
   })
 );
 
+router.use('/treks', trekFillRoutes);
 router.use('/treks', trekSummaryRoutes);
 router.use(
   '/treks',
@@ -215,6 +225,13 @@ router.use(
       region: { select: { id: true, name: true, slug: true } },
       faqs: { orderBy: { sortOrder: 'asc' } },
       itineraryDays: { orderBy: { dayNumber: 'asc' } },
+    },
+    // Core and more-details editors do not need every itinerary day
+    adminFormInclude: {
+      country: { select: { id: true, name: true, slug: true } },
+      region: { select: { id: true, name: true, slug: true } },
+      faqs: { orderBy: { sortOrder: 'asc' } },
+      _count: { select: { itineraryDays: true } },
     },
     // Admin list: place names + counts only, not every FAQ and itinerary row
     adminListInclude: {

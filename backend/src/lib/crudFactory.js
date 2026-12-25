@@ -16,6 +16,8 @@ export function createCrudRouter(modelName, options = {}) {
     include = undefined,
     // Lighter `include` for the admin list (`?admin=true`): lists rarely need every child row
     adminListInclude = undefined,
+    // Lighter `include` for the admin edit form (`?admin=true&view=form`)
+    adminFormInclude = undefined,
     // Row shape for the admin list: tables and pickers get only the fields they show (see adminList.js)
     adminListMap = undefined,
     // Prisma `select` for the admin list, so the database does not read itineraries, galleries and long copy
@@ -188,6 +190,7 @@ export function createCrudRouter(modelName, options = {}) {
     asyncHandler(async (req, res) => {
       const key = req.params.idOrSlug;
       const adminView = req.query.admin === 'true' && req.admin;
+      const formView = adminView && req.query.view === 'form' && adminFormInclude;
       const item = await prisma[modelName].findFirst({
         where: {
           OR: [{ id: key }, ...(slugField ? [{ [slugField]: key }] : [])],
@@ -195,7 +198,7 @@ export function createCrudRouter(modelName, options = {}) {
           ...(adminView ? {} : { visible: true, status: 'PUBLISHED' }),
           ...(modelName === 'trek' && !adminView ? { deletedAt: null } : {}),
         },
-        include,
+        include: formView ? adminFormInclude : include,
       });
       if (!item) throw new AppError('Not found', 404);
       if (!adminView && publicCache) res.set('Cache-Control', publicCache);

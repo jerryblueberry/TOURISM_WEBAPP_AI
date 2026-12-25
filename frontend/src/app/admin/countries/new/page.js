@@ -34,6 +34,7 @@ import { csrfHeadersAsync } from '@/lib/csrf';
 import { PageHeader, Breadcrumb, Button, FormTabs, TabPanel, AdminPageSkeleton, LanguageSwitch, TranslateActions } from '@/components/admin/ui';
 import { FormLangProvider, LangOnly } from '@/components/admin/FormLang';
 import useCountryTranslation, { countMissing, TRANSLATABLE_TABS } from '@/app/admin/countries/useCountryTranslation';
+import useCountryFill from '@/app/admin/countries/useCountryFill';
 import { COUNTRY_TABS, COUNTRY_TAB_INFO } from '@/app/admin/countries/formTabs';
 
 const createInitialFrenchTranslation = () => ({
@@ -320,15 +321,14 @@ export default function NewCountryPage() {
   // AI translation (EN -> FR): per-tab and whole-form actions shown when the FR switch is on.
   const translation = useCountryTranslation({ formData, setFormData });
   const totalMissing = TRANSLATABLE_TABS.reduce((n, id) => n + countMissing(formData, id), 0);
-  const tabActions = (id) =>
-    lang === 'fr' ? (
-      <TranslateActions
-        busy={translation.busyTab === id || translation.busyTab === 'all'}
-        missing={countMissing(formData, id)}
-        onTranslate={() => translation.translateTab(id)}
-        onOverwrite={() => translation.translateTab(id, { overwrite: true })}
-      />
-    ) : null;
+  const { tabActions } = useCountryFill({
+    formData,
+    setFormData,
+    isEdit: false,
+    lang,
+    translation,
+    missingCount: (id) => countMissing(formData, id),
+  });
 
 
 
@@ -749,7 +749,7 @@ export default function NewCountryPage() {
       <PageHeader
         breadcrumb={<Breadcrumb items={[{ label: 'Countries', href: '/admin/countries' }, { label: 'Add country' }]} />}
         title="Add country"
-        description="Create a country profile. Only the name and code are required; fill in the rest tab by tab."
+        description="Create a country profile. Enter the name, then draft each tab from it. Only the name and code are required."
         actions={
           <>
             <Link href="/admin/countries" className="admin-btn admin-btn-secondary">

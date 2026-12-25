@@ -1,38 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import SchemaForm from '@/components/admin/schemaForm/SchemaForm';
+import useAdminOptions from '@/hooks/useAdminOptions';
 import { TOUR_ENGINE, validateTour } from './schema';
-
-const asOptions = (res, label) =>
-  (res?.items || res?.data || []).map((x) => ({ value: x.id || x._id, label: x[label] || x.name || x.title, slug: x.slug }));
-
-/** Fetches one option list; clears it (without a request) when `url` is null. */
-function useOptions(url, label) {
-  const [state, setState] = useState({ url: null, options: [] });
-  useEffect(() => {
-    if (!url) return undefined;
-    let cancelled = false;
-    fetch(url, { credentials: 'include' })
-      .then((r) => r.json())
-      .then((res) => {
-        if (!cancelled) setState({ url, options: asOptions(res, label).sort((a, b) => String(a.label).localeCompare(String(b.label))) });
-      })
-      .catch(() => !cancelled && setState({ url, options: [] }));
-    return () => {
-      cancelled = true;
-    };
-  }, [url, label]);
-  const ready = url ? state.url === url : true;
-  return { options: url && state.url === url ? state.options : [], loading: Boolean(url) && !ready };
-}
 
 /** Option lists: countries, regions of the chosen country, treks of the chosen region, travel styles. */
 function useTourRefs({ formData, search, isEdit, setFormData }) {
-  const countries = useOptions('/api/countries?admin=true&limit=100&fields=options', 'name');
-  const regions = useOptions(formData.countryId ? `/api/regions?admin=true&limit=100&fields=options&countryId=${formData.countryId}` : null, 'name');
-  const treks = useOptions(formData.regionId ? `/api/treks?admin=true&limit=100&fields=options&regionId=${formData.regionId}` : null, 'title');
-  const styles = useOptions('/api/travel-styles?admin=true&limit=100&fields=options', 'name');
+  const countries = useAdminOptions('/api/countries?admin=true&limit=100&fields=options', 'name');
+  const regions = useAdminOptions(formData.countryId ? `/api/regions?admin=true&limit=100&fields=options&countryId=${formData.countryId}` : null, 'name');
+  const treks = useAdminOptions(formData.regionId ? `/api/treks?admin=true&limit=100&fields=options&regionId=${formData.regionId}` : null, 'title');
+  const styles = useAdminOptions('/api/travel-styles?admin=true&limit=100&fields=options', 'name');
 
   // New tour opened from a country's page: preselect that country.
   const presetCountry = search.get('country');
@@ -45,11 +23,13 @@ function useTourRefs({ formData, search, isEdit, setFormData }) {
   return {
     refs: {
       country: countries.options,
+      countryLoading: countries.loading,
       region: regions.options,
       regionLoading: regions.loading,
       trek: treks.options,
       trekLoading: treks.loading,
       travelStyle: styles.options.map((s) => ({ value: s.slug, label: s.label })),
+      travelStyleLoading: styles.loading,
     },
   };
 }

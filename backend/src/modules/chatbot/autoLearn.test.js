@@ -1,5 +1,6 @@
+import { EventEmitter } from 'events';
 import { describe, it, expect, vi } from 'vitest';
-import { createAutoLearner, typeForPath } from './autoLearn.js';
+import { autoLearnMiddleware, createAutoLearner, typeForPath } from './autoLearn.js';
 
 describe('typeForPath', () => {
   it('maps content routes to the kind the chatbot reads', () => {
@@ -67,5 +68,27 @@ describe('auto learner', () => {
     learner.schedule('gear');
     await fire();
     expect(ingest).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('autoLearnMiddleware', () => {
+  it('skips a trek tab draft and still learns from a trek save', () => {
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'development';
+    try {
+      const learner = { schedule: vi.fn() };
+      const finish = (originalUrl) => {
+        const res = Object.assign(new EventEmitter(), { statusCode: 200 });
+        const req = { method: 'POST', originalUrl, admin: { id: '1' } };
+        autoLearnMiddleware(learner)(req, res, () => {});
+        res.emit('finish');
+      };
+      finish('/api/treks/admin/fill-tab');
+      expect(learner.schedule).not.toHaveBeenCalled();
+      finish('/api/treks/abc');
+      expect(learner.schedule).toHaveBeenCalledWith('trek');
+    } finally {
+      process.env.NODE_ENV = previous;
+    }
   });
 });

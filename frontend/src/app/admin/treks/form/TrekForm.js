@@ -1,40 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
 import SchemaForm from '@/components/admin/schemaForm/SchemaForm';
+import useAdminOptions from '@/hooks/useAdminOptions';
 import TrekSubnav from './TrekSubnav';
 import { TREK_ENGINE, validateTrek } from './schema';
 
-const asOptions = (res, label) =>
-  (res?.items || res?.data || []).map((x) => ({ value: x.id || x._id, label: x[label] || x.name || x.title, slug: x.slug }));
-
-/** Fetches one option list; clears it (without a request) when `url` is null. */
-function useOptions(url, label) {
-  const [state, setState] = useState({ url: null, options: [] });
-  useEffect(() => {
-    if (!url) return undefined;
-    let cancelled = false;
-    fetch(url, { credentials: 'include' })
-      .then((r) => r.json())
-      .then((res) => {
-        if (!cancelled) setState({ url, options: asOptions(res, label).sort((a, b) => String(a.label).localeCompare(String(b.label))) });
-      })
-      .catch(() => !cancelled && setState({ url, options: [] }));
-    return () => {
-      cancelled = true;
-    };
-  }, [url, label]);
-  const ready = url ? state.url === url : true;
-  return { options: url && state.url === url ? state.options : [], loading: Boolean(url) && !ready };
-}
-
 /** Option lists: countries, regions of the chosen country, travel styles. */
 function useTrekRefs({ formData, search, isEdit, setFormData }) {
-  const countries = useOptions('/api/countries?admin=true&limit=100&fields=options', 'name');
-  const regions = useOptions(formData.countryId ? `/api/regions?admin=true&limit=100&fields=options&countryId=${formData.countryId}` : null, 'name');
-  const styles = useOptions('/api/travel-styles?admin=true&limit=100&fields=options', 'name');
+  const countries = useAdminOptions('/api/countries?admin=true&limit=100&fields=options', 'name');
+  const regions = useAdminOptions(formData.countryId ? `/api/regions?admin=true&limit=100&fields=options&countryId=${formData.countryId}` : null, 'name');
+  const styles = useAdminOptions('/api/travel-styles?admin=true&limit=100&fields=options', 'name');
 
   // New trek opened from a country or region page: preselect it.
   const presetCountry = search.get('country');
@@ -47,9 +25,11 @@ function useTrekRefs({ formData, search, isEdit, setFormData }) {
   return {
     refs: {
       country: countries.options,
+      countryLoading: countries.loading,
       region: regions.options,
       regionLoading: regions.loading,
       travelStyle: styles.options.map((s) => ({ value: s.slug, label: s.label })),
+      travelStyleLoading: styles.loading,
     },
   };
 }
@@ -83,8 +63,8 @@ const TREK_FORM = {
   nameField: 'title',
   slugField: 'slug',
   maxGalleryImages: 40,
-  describeNew: 'Create a trek. Add the day-by-day itinerary next. French text is added with the EN / FR switch.',
-  describeEdit: (name) => `Editing ${name || 'trek'}. Changes are saved when you press Update.`,
+  describeNew: 'Create a trek. Enter the title, then draft each tab from it. Add the day-by-day itinerary next. French text is added with the EN / FR switch.',
+  describeEdit: (name) => `Editing ${name || 'trek'}. Draft a tab from the trek title, then press Update to save.`,
   emptyHint: 'Fill in the title to get started',
   useRefs: useTrekRefs,
   cascade,
@@ -101,6 +81,13 @@ const TREK_FORM = {
       paths: ['/treks', ...(country && region && data.slug ? [`/${country}/${region}/${data.slug}`] : [])],
     };
   },
+  // One tab at a time. The title is enough; the draft stays on the form until Create or Update.
+  aiFill: {
+    endpoint: '/api/treks/admin/fill-tab',
+    tabs: ['basic', 'facts', 'pricing', 'content', 'seo'],
+    source: 'trek title',
+  },
+  loadUrl: (id) => `/api/treks/${id}?admin=true&view=form`,
   translationContext: (data, refs) => {
     const country = refs.country?.find((c) => c.value === data.countryId)?.label;
     return `Himalayan trek "${data.title || 'a trek'}"${country ? ` in ${country}` : ''} offered by a trekking company`;

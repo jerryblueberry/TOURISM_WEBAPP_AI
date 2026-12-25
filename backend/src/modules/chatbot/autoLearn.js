@@ -69,7 +69,10 @@ export const autoLearner = createAutoLearner();
 export function autoLearnMiddleware(learner = autoLearner) {
   return (req, res, next) => {
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
-    const type = typeForPath(req.originalUrl.split('?')[0].replace(/^\/api/, ''));
+    const path = req.originalUrl.split('?')[0].replace(/^\/api/, '');
+    // A tab draft is not saved yet, so the assistant has nothing new to learn.
+    if (path.endsWith('/admin/fill-tab')) return next();
+    const type = typeForPath(path);
     if (type) {
       res.on('finish', () => {
         if (res.statusCode < 300 && req.admin && process.env.NODE_ENV !== 'test') learner.schedule(type);

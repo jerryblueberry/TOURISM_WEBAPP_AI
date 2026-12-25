@@ -33,6 +33,11 @@ const ITINERARY_FORM = {
   extraActions: viewPublicPage,
   revalidate: revalidateTrek,
   translationContext: (data) => `Day-by-day itinerary of the Himalayan trek "${data.title || 'a trek'}" offered by a trekking company`,
+  // Route map images stay manual. The day cards are drafted from the trek title.
+  aiFill: {
+    endpoint: '/api/treks/admin/fill-tab',
+    tabs: ['days'],
+  },
 };
 
 /** Itinerary page of a trek: the day cards (English and French) and the route map images. */

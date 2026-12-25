@@ -623,3 +623,42 @@ export function TranslateActions({ busy = false, missing = 0, onTranslate, onOve
     </>
   );
 }
+
+/**
+ * Draft one English tab from the name or title. Nothing is saved until the editor presses Create or Update.
+ */
+export function FillTabActions({ busy = false, onFill, onReplace, source = 'trek title' }) {
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="secondary"
+        loading={busy}
+        disabled={busy}
+        onClick={onFill}
+        title={`Drafts empty fields on this tab from the ${source}. Text already on the form is kept.`}
+      >
+        {!busy && <Sparkles className="h-3.5 w-3.5" aria-hidden />}
+        Fill this tab
+      </Button>
+      {onReplace && (
+        <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirm(true)}>
+          Replace filled fields
+        </Button>
+      )}
+      <ConfirmDialog
+        open={confirm}
+        title="Replace the fields on this tab?"
+        description="This writes a new draft over the fields on this tab, including text you already entered. Photos, files, links, and the name stay as they are."
+        confirmLabel="Replace fields"
+        destructive
+        onCancel={() => setConfirm(false)}
+        onConfirm={() => {
+          setConfirm(false);
+          onReplace();
+        }}
+      />
+    </>
+  );
+}

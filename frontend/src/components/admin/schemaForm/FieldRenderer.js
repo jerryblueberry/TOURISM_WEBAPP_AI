@@ -336,7 +336,7 @@ function MonthsControl({ field, value, onChange, lang }) {
 }
 
 /** Multi-select shown as toggle chips (e.g. travel styles). Options are `{ value, label }`. */
-function ChipsControl({ field, value, onChange, options }) {
+function ChipsControl({ field, value, onChange, options, loading }) {
   const selected = Array.isArray(value) ? value : [];
   const toggle = (v) => onChange(selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v]);
   // Keep selected values that are no longer offered so they can still be removed.
@@ -348,7 +348,7 @@ function ChipsControl({ field, value, onChange, options }) {
       <span className="admin-label">{field.label}</span>
       {all.length === 0 ? (
         <p className="text-[color:var(--admin-fg-muted)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
-          {field.emptyText || 'Nothing to choose from yet.'}
+          {loading ? 'Loading…' : field.emptyText || 'Nothing to choose from yet.'}
         </p>
       ) : (
         <div role="group" aria-label={field.label} className="flex flex-wrap gap-1.5">
@@ -825,13 +825,16 @@ export default function FieldRenderer({ field, data, lang, errors = {}, onChange
       const refKey = field.refKey || 'country';
       const options = refs[refKey] || [];
       const blocked = field.dependsOn && !getAt(data, field.dependsOn);
+      const loading = Boolean(refs[`${refKey}Loading`]);
       const placeholder = blocked
         ? field.blockedPlaceholder || 'Choose the previous field first'
         : options.length
           ? field.placeholder || 'Choose…'
-          : refs[`${refKey}Loading`]
-            ? 'Loading…'
-            : field.emptyPlaceholder || (field.type === 'country' ? 'Loading countries…' : 'Nothing to choose from');
+          : loading
+            ? field.type === 'country' || refKey === 'country'
+              ? 'Loading countries…'
+              : 'Loading…'
+            : field.emptyPlaceholder || 'Nothing to choose from';
       control = (
         <SelectControl
           field={{ ...field, placeholder: field.type === 'country' && options.length ? 'Choose a country' : placeholder }}
@@ -848,7 +851,7 @@ export default function FieldRenderer({ field, data, lang, errors = {}, onChange
       control = <SelectControl field={field} value={value} onChange={set} error={error} />;
       break;
     case 'multiselect':
-      control = <ChipsControl field={field} value={value} onChange={set} options={refs[field.refKey] || []} />;
+      control = <ChipsControl field={field} value={value} onChange={set} options={refs[field.refKey] || []} loading={Boolean(refs[`${field.refKey}Loading`])} />;
       break;
     case 'checkbox':
       control = <CheckboxControl field={field} value={value} onChange={set} />;

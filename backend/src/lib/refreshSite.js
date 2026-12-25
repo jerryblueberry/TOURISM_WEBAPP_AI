@@ -33,9 +33,15 @@ function clearCdnSoon() {
   timer.unref();
 }
 
+/** Draft endpoints write no public content, so the website cache can stay as it is. */
+export function isDraftOnlyWrite(req) {
+  const path = String(req.originalUrl || req.url || '').split('?')[0];
+  return path.endsWith('/admin/fill-tab');
+}
+
 export function refreshSiteMiddleware(refresh = refreshSite) {
   return (req, res, next) => {
-    if (WRITES.has(req.method)) {
+    if (WRITES.has(req.method) && !isDraftOnlyWrite(req)) {
       res.on('finish', () => {
         if (res.statusCode < 300 && req.admin) refresh();
       });
