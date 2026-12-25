@@ -16,7 +16,6 @@ import {
   getKeywordsForContent,
 } from '@/lib/seo';
 import StructuredData from '@/app/components/StructuredData';
-import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
 import RefreshOnLanguageChange from '@/app/components/RefreshOnLanguageChange';
 import { sectionData, shownSections, withSections } from '@/lib/trekSections';
 import TrekHeroServer from './TrekHeroServer';
@@ -311,7 +310,6 @@ export default async function TrekPage({ params }) {
     <>
       <StructuredData data={structuredData} />
       <RefreshOnLanguageChange language={language} />
-      <CompactAppealingNavbar />
       <TrekHeroServer
         trek={translatedTrek}
         countryName={countryName}

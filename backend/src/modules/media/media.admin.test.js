@@ -46,7 +46,7 @@ describe('helpers', () => {
   });
   it('presents a name, scope and document flag', () => {
     const a = presentAsset({ path: '2026/12/x.pdf', folder: 'documents', mimeType: 'application/pdf' });
-    expect(a).toMatchObject({ name: 'x.pdf', scope: 'documents', isDocument: true });
+    expect(a).toMatchObject({ name: 'x.pdf', scope: 'documents', isDocument: true, thumbUrl: null });
   });
 });
 
@@ -76,12 +76,12 @@ describe('db helpers', () => {
       mediaAsset: {
         groupBy: vi.fn().mockResolvedValue([{ folder: 'Sushil_Project_countries' }, { folder: 'treks/x' }]),
         count: vi.fn().mockResolvedValue(30),
-        findMany: vi.fn().mockResolvedValue([{ id: 'a', path: '2026/12/a.jpg', folder: 'Sushil_Project_countries' }]),
+        findMany: vi.fn().mockResolvedValue([{ id: 'a', path: '2026/12/a.jpg', folder: 'Sushil_Project_countries', mimeType: 'image/jpeg' }]),
       },
     };
     const out = await listAdminMedia({ scope: 'countries', page: '2', limit: '10', sort: 'name' }, db);
     expect(db.mediaAsset.count.mock.calls[0][0].where.AND[0]).toEqual({ folder: { in: ['Sushil_Project_countries'] } });
-    expect(db.mediaAsset.findMany.mock.calls[0][0]).toMatchObject({ skip: 10, take: 10 });
+    expect(db.mediaAsset.findMany.mock.calls[0][0]).toMatchObject({ skip: 10, take: 10, select: { id: true, path: true, url: true } });
     expect(out).toMatchObject({ total: 30, page: 2, limit: 10 });
     expect(out.items[0]).toMatchObject({ name: 'a.jpg', scope: 'countries' });
   });

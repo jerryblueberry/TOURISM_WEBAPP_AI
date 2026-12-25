@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, Home, RefreshCw, Package } from 'lucide-react';
 
 export default function Error({ error, reset }) {
   useEffect(() => {
@@ -10,39 +9,23 @@ export default function Error({ error, reset }) {
   }, [error]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 px-4">
-      <div className="max-w-md w-full text-center">
-        <div className="mb-8">
-          <div className="w-24 h-24 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Package className="w-12 h-12 text-red-600" />
-          </div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-4">
-            Error Loading Tour
-          </h1>
-          <p className="text-gray-600 mb-8">
-            We couldn't load this tour. Please try again.
-          </p>
-        </div>
-
-        <div className="space-y-4">
-          <button
-            onClick={reset}
-            className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors"
-          >
-            <RefreshCw className="w-5 h-5" />
-            Try Again
+    <div className="flex min-h-[70vh] items-center justify-center bg-[var(--yh-snow)] px-4 py-16">
+      <div className="w-full max-w-md rounded-xl border border-[var(--yh-line)] bg-white p-8 text-center">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--yh-copper-deep)]">Tours</p>
+        <h1 className="yh-brand mt-3 text-3xl font-bold text-[var(--yh-ink)]">This tour could not load</h1>
+        <p className="mt-3 text-sm leading-6 text-[var(--yh-muted)]">Please try again, or browse the other tours.</p>
+        <div className="mt-8 flex flex-col gap-3">
+          <button type="button" onClick={reset} className="yh-cta-primary w-full">
+            Try again
           </button>
-          
           <Link
             href="/tours"
-            className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-white text-gray-700 font-semibold rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors"
+            className="inline-flex items-center justify-center rounded-[var(--yh-radius-md)] border border-[var(--yh-line)] px-4 py-3 text-sm font-semibold text-[var(--yh-ink)]"
           >
-            <Home className="w-5 h-5" />
-            Browse Tours
+            Browse tours
           </Link>
         </div>
       </div>
     </div>
   );
 }
-

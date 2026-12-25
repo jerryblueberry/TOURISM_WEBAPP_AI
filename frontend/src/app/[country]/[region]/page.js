@@ -16,7 +16,6 @@ import {
 } from '@/lib/seo';
 import { generateCTROptimizedDescription } from '@/app/components/MetaTags';
 import StructuredData from '@/app/components/StructuredData';
-import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
 import RegionPageClient from './RegionPageClient';
 import RegionHeroServer from './RegionHeroServer';
 import { withStaticParams } from '@/lib/staticParams';
@@ -195,7 +194,6 @@ export default async function RegionPage({ params }) {
   return (
     <>
       <StructuredData data={structuredData} />
-      <CompactAppealingNavbar />
       <RegionHeroServer
         translatedRegion={translatedRegion}
         translatedCountry={translatedCountry}

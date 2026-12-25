@@ -1,6 +1,5 @@
-import { TourPageSkeleton } from '@/app/components/LoadingSkeleton';
+import PublicPageLoader from '@/app/components/PublicPageLoader';
 
-export default function ActivityTypeLoading() {
-  return <TourPageSkeleton />;
+export default function Loading() {
+  return <PublicPageLoader />;
 }
-

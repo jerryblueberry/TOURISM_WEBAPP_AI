@@ -7,20 +7,32 @@ import { Check, Copy, ExternalLink, FileText, Loader2, Trash2, X } from 'lucide-
 import { csrfHeadersAsync } from '@/lib/csrf';
 import useAdminData from '@/hooks/useAdminData';
 import { describeApiError } from '@/hooks/useEntityGallery';
+import SiteImage from '@/components/SiteImage';
 import { Field, StatusPill } from '@/components/admin/ui';
 import { STATUS_NOTE, copyableUrl, dimensions, displayUrl, formatBytes, formatDate, scopeLabel } from './mediaMeta';
 
 const small = { fontSize: 'var(--admin-text-xs)' };
 
-export function Thumb({ item, className = '' }) {
-  const src = displayUrl(item.url || item.path);
+export function Thumb({ item, className = '', sizes = '96px' }) {
+  const original = displayUrl(item.url || item.path);
+  const preview = displayUrl(item.thumbUrl) || original;
+  const usingThumb = Boolean(item.thumbUrl);
   return (
-    <span className={`flex items-center justify-center overflow-hidden bg-[color:var(--admin-bg-muted)] text-[color:var(--admin-fg-muted)] ${className}`}>
+    <span
+      className={`relative flex items-center justify-center overflow-hidden bg-[color:var(--admin-bg-muted)] text-[color:var(--admin-fg-muted)] ${className}`}
+      style={item.blurHash ? { backgroundImage: `url(${item.blurHash})`, backgroundSize: 'cover' } : undefined}
+    >
       {item.isDocument ? (
         <FileText className="h-8 w-8" aria-hidden />
-      ) : src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={item.alt || ''} loading="lazy" className="h-full w-full object-cover" />
+      ) : preview ? (
+        <SiteImage
+          src={preview}
+          alt=""
+          fill
+          sizes={sizes}
+          unoptimized={usingThumb}
+          className="object-cover"
+        />
       ) : null}
     </span>
   );

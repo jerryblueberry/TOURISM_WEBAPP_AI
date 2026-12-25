@@ -1,5 +1,4 @@
 import { cookies } from 'next/headers';
-import CompactAppealingNavbar from "@/app/components/CompactAppealingNavbar";
 import Footer from "@/app/components/Footer";
 import { apiGet, withMongoId, listFromResponse } from '@/lib/apiClient';
 import { serializeForClient } from '@/lib/serialization';
@@ -20,7 +19,7 @@ const hasStyle = (item, slug) =>
 /** Public styles (the API only returns published + visible ones) and the treks that use them. */
 async function loadStyles() {
   const [stylesRes, treksRes] = await Promise.all([
-    apiGet('/travel-styles', { limit: 100 }).catch(() => null),
+    apiGet('/travel-styles', { limit: 100, view: 'card' }).catch(() => null),
     apiGet('/treks', { limit: 100, view: 'card' }).catch(() => null),
   ]);
   const styles = withMongoId(listFromResponse(stylesRes));
@@ -162,7 +161,6 @@ export default async function TravelStylesPage({ searchParams }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
-      <CompactAppealingNavbar />
       <TravelStylesPageClient
         styles={serializedStyles}
         allStylesCount={travelStyles.length}

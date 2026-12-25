@@ -179,9 +179,9 @@
 .yh-hero-shade {
   background: linear-gradient(
     180deg,
-    rgb(var(--brand-slate-rgb, 11 18 32) / 0.5) 0%,
-    rgb(var(--brand-slate-rgb, 11 18 32) / 0.4) 65%,
-    rgb(var(--brand-slate-rgb, 11 18 32) / 0.62) 100%
+    rgb(var(--brand-slate-rgb, 11 18 32) / 0.58) 0%,
+    rgb(var(--brand-slate-rgb, 11 18 32) / 0.46) 58%,
+    rgb(var(--brand-slate-rgb, 11 18 32) / 0.7) 100%
   );
 }
 @media (min-width: 768px) {
@@ -190,16 +190,100 @@
     background:
       linear-gradient(
         90deg,
-        rgb(var(--brand-slate-rgb, 11 18 32) / 0.55) 0%,
-        rgb(var(--brand-slate-rgb, 11 18 32) / 0.36) 40%,
-        rgb(var(--brand-slate-rgb, 11 18 32) / 0) 75%
+        rgb(var(--brand-slate-rgb, 11 18 32) / 0.68) 0%,
+        rgb(var(--brand-slate-rgb, 11 18 32) / 0.42) 42%,
+        rgb(var(--brand-slate-rgb, 11 18 32) / 0.08) 72%,
+        rgb(var(--brand-slate-rgb, 11 18 32) / 0) 100%
       ),
       linear-gradient(
         180deg,
-        rgb(var(--brand-slate-rgb, 11 18 32) / 0.3) 0%,
-        rgb(var(--brand-slate-rgb, 11 18 32) / 0.08) 65%,
-        rgb(var(--brand-slate-rgb, 11 18 32) / 0.6) 100%
+        rgb(var(--brand-slate-rgb, 11 18 32) / 0.34) 0%,
+        rgb(var(--brand-slate-rgb, 11 18 32) / 0.1) 58%,
+        rgb(var(--brand-slate-rgb, 11 18 32) / 0.64) 100%
       );
+  }
+}
+
+.yh-hero-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+  text-shadow: 0 2px 28px rgb(var(--brand-slate-rgb, 11 18 32) / 0.55);
+}
+.yh-hero-brand {
+  display: block;
+  max-width: 12ch;
+  font-size: clamp(2.85rem, 8.2vw, 5.85rem);
+  font-weight: 700;
+  line-height: 0.94;
+  letter-spacing: -0.03em;
+}
+.yh-hero-tagline {
+  display: block;
+  max-width: 28ch;
+  font-family: var(--yh-font-ui);
+  font-size: clamp(1.15rem, 2.2vw, 1.65rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: rgb(255 255 255 / 0.94);
+}
+.yh-hero-lead {
+  margin-top: 0.85rem;
+  max-width: 34rem;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  text-wrap: pretty;
+  color: rgb(255 255 255 / 0.9);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.42);
+}
+@media (min-width: 640px) {
+  .yh-hero-lead {
+    font-size: 1.125rem;
+  }
+}
+
+.yh-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1.15rem;
+  margin-top: 1.15rem;
+}
+.yh-hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.yh-hero-cta {
+  min-height: 3rem;
+  padding-inline: 1.35rem;
+}
+.yh-hero-cta-arrow {
+  transition: transform 200ms var(--yh-ease-out);
+}
+.yh-hero-cta:hover .yh-hero-cta-arrow,
+.yh-hero-link:hover svg {
+  transform: translateX(3px);
+}
+.yh-hero-cta:focus-visible,
+.yh-hero-search .yh-hero-search-submit:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+@media (max-width: 639px) {
+  .yh-hero-actions,
+  .yh-hero-cta-row {
+    width: 100%;
+  }
+  .yh-hero-cta-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .yh-hero-cta-row .yh-hero-cta {
+    width: 100%;
   }
 }
 
@@ -319,10 +403,17 @@
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
+  gap: 0.4rem;
+  color: #fff;
+  font-weight: 600;
   text-decoration: underline;
-  text-decoration-color: rgb(255 255 255 / 0.45);
+  text-decoration-color: rgb(255 255 255 / 0.55);
   text-underline-offset: 6px;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.5);
   transition: text-decoration-color 0.2s;
+}
+.yh-hero-link svg {
+  transition: transform 200ms var(--yh-ease-out);
 }
 .yh-hero-link:hover {
   text-decoration-color: #fff;
@@ -345,6 +436,14 @@
   background: rgb(var(--brand-slate-rgb, 11 18 32) / 0.46);
   border-color: rgb(255 255 255 / 0.65);
 }
+.yh-hero-search {
+  background: rgb(var(--brand-slate-rgb, 11 18 32) / 0.42);
+  border-color: rgb(255 255 255 / 0.46);
+}
+.yh-hero-search:focus-within {
+  background: rgb(var(--brand-slate-rgb, 11 18 32) / 0.58);
+  border-color: color-mix(in srgb, var(--yh-copper) 62%, white);
+}
 .yh-glass.yh-glass-panel {
   background: rgb(var(--brand-slate-rgb, 11 18 32) / 0.84);
   border-color: rgb(255 255 255 / 0.2);
@@ -364,10 +463,10 @@ button.yh-glass:focus-visible {
 /* Hero: phrases stacked in one grid cell, each visible for a fifth of the loop */
 .yh-rotate {
   display: grid;
-  margin-top: 1rem;
-  font-size: clamp(1.25rem, 3vw, 1.875rem);
+  margin-top: 1.15rem;
+  font-size: clamp(1.2rem, 2.6vw, 1.7rem);
   line-height: 1.35;
-  color: rgb(255 255 255 / 0.92);
+  color: rgb(255 255 255 / 0.88);
 }
 .yh-rotate > span {
   grid-area: 1 / 1;
@@ -390,6 +489,12 @@ button.yh-glass:focus-visible {
   100% {
     opacity: 0;
     transform: translateY(-0.5em);
+  }
+}
+@media (max-width: 639px) {
+  /* Longer phrases can wrap; keep the line the same height so the search bar stays put. */
+  .yh-rotate {
+    min-height: 2.7em;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -440,12 +545,71 @@ button.yh-glass:focus-visible {
   animation: yh-menu-swap 0.2s var(--yh-ease-out);
 }
 
+/* Quiet progress line under the Himalaya mark on public loading screens. */
+.yh-himalaya-ridge {
+  stroke-dasharray: 18 220;
+  animation: yh-himalaya-ridge 1.6s linear infinite;
+}
+
+@keyframes yh-himalaya-ridge {
+  to {
+    stroke-dashoffset: -238;
+  }
+}
+
+.yh-loader-line {
+  position: relative;
+  display: block;
+  width: 6.75rem;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(184 92 56 / 0.18);
+}
+
+.yh-loader-line::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  border-radius: inherit;
+  background: var(--yh-copper);
+  animation: yh-loader-line 1.15s var(--yh-ease-out) infinite;
+}
+
+@keyframes yh-loader-line {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .yh-menu-swap,
   .yh-scroll-mouse::after,
   .yh-scroll-arrow,
   .yh-home-intro > *,
-  .yh-hero-copy > * {
+  .yh-hero-copy > *,
+  .yh-loader-line::after,
+  .yh-himalaya-ridge {
     animation: none !important;
+  }
+
+  .yh-himalaya-ridge {
+    stroke-dasharray: none;
+  }
+
+  .yh-loader-line::after {
+    width: 100%;
+    transform: none;
+  }
+}
+
+/* Keep the assistant above the phone inquiry bar on trek and tour pages. */
+@media (max-width: 767px) {
+  body:has(.yh-sticky-cta) .yh-chat-anchor {
+    bottom: 5.75rem;
   }
 }

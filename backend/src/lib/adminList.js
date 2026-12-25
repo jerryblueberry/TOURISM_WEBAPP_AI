@@ -162,7 +162,6 @@ export const ADMIN_LIST_SELECT = {
     countryId: true,
     countryName: true,
     image: true,
-    content: true,
     status: true,
     visible: true,
     featured: true,

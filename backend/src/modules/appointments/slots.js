@@ -114,16 +114,23 @@ export function isValidEmail(email) {
   return /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)*\.[A-Za-z]{2,}$/.test(trimmed);
 }
 
+/** Public company mobile, used in examples instead of a personal number. */
+export const COMPANY_MOBILE = '9851134724';
+export const COMPANY_MOBILE_LOCAL = `0${COMPANY_MOBILE}`;
+
 export function normalizePhone(phone) {
-  const cleaned = String(phone || '').replace(/[^\d+]/g, '');
-  if (cleaned.startsWith('00977')) return `+977${cleaned.slice(5)}`;
-  if (/^977(?:9[6-8]\d{8}|[1-9]\d{7})$/.test(cleaned)) return `+${cleaned}`;
+  let cleaned = String(phone || '').replace(/[^\d+]/g, '');
+  if (cleaned.startsWith('00977')) cleaned = `+977${cleaned.slice(5)}`;
+  else if (/^977(?:9[6-8]\d{8}|[1-9]\d{7})$/.test(cleaned)) cleaned = `+${cleaned}`;
+  // Nepali mobiles are often typed with the local trunk prefix: 098XXXXXXXX.
+  if (/^09[6-8]\d{8}$/.test(cleaned)) cleaned = cleaned.slice(1);
+  if (/^\+97709[6-8]\d{8}$/.test(cleaned)) cleaned = `+977${cleaned.slice(5)}`;
   return cleaned;
 }
 
 /**
  * Nepali phone validation:
- * - Mobile: 10 digits starting with 98, 97, or 96 (optional +977 / 977 / 00977)
+ * - Mobile: 10 digits starting with 98, 97, or 96 (optional +977 / 977 / 00977 / leading 0)
  * - Landline: 0[1-9] + 7 digits (e.g. 01-4123456) or +977[1-9] + 7 digits
  */
 export function isValidNepalPhone(phone) {

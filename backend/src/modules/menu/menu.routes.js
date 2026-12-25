@@ -25,6 +25,7 @@ router.get(
   '/destinations',
   asyncHandler(async (req, res) => {
     const destinations = await buildDestinationsMenu();
+    res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     res.json({ success: true, destinations });
   })
 );

@@ -1,5 +1,7 @@
 "use client";
 
+import PublicPageLoader from './PublicPageLoader';
+
 // Navbar Skeleton - Matches CompactAppealingNavbar
 export function NavbarSkeleton() {
   return (
@@ -86,44 +88,7 @@ export function HeroSkeleton() {
 
 // Same shape as the real country and region pages, so nothing jumps when the content arrives
 export function PlacePageSkeleton() {
-  return (
-    <div role="status" aria-busy="true">
-      {/* The real menu is fixed over the page: a dark contact strip (from tablet up) and a white bar */}
-      <div className="fixed inset-x-0 top-0 z-50">
-        <div className="hidden h-8 bg-[var(--yh-slate)] md:block" />
-        <div className="flex h-16 items-center bg-white px-4 sm:px-6 md:h-20 lg:px-8">
-          <div className="h-12 w-12 animate-pulse rounded-full bg-[var(--yh-mist)] motion-reduce:animate-none md:h-16 md:w-16" />
-          <div className="ml-3 h-5 w-36 animate-pulse rounded bg-[var(--yh-mist)] motion-reduce:animate-none" />
-        </div>
-      </div>
-      <div className="h-16 md:h-24" />
-      <div className="flex min-h-[76vh] flex-col items-center justify-center gap-5 bg-[var(--yh-slate)] sm:min-h-[80vh]">
-        <span className="h-11 w-11 animate-spin rounded-full border-[3px] border-white/20 border-t-[var(--yh-copper)] motion-reduce:animate-none" />
-        <span className="text-sm font-medium text-white/80">Yatra Himalaya</span>
-        <span className="sr-only">Loading…</span>
-      </div>
-      <div className="border-b border-[var(--yh-line)] bg-white">
-        <div className="mx-auto grid max-w-7xl animate-pulse grid-cols-3 divide-x divide-[var(--yh-line)] motion-reduce:animate-none sm:px-6 lg:px-8">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="space-y-2 px-4 py-4 sm:px-6 sm:py-5">
-              <div className="h-7 w-12 rounded bg-[var(--yh-mist)]" />
-              <div className="h-4 w-20 rounded bg-[var(--yh-mist)]" />
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="bg-[var(--yh-snow)]">
-        <div className="mx-auto max-w-7xl animate-pulse px-4 py-14 motion-reduce:animate-none sm:px-6 sm:py-20 lg:px-8">
-          <div className="h-8 w-64 max-w-full rounded bg-[var(--yh-mist)]" />
-          <div className="mt-6 max-w-3xl space-y-3">
-            <div className="h-4 rounded bg-[var(--yh-mist)]" />
-            <div className="h-4 rounded bg-[var(--yh-mist)]" />
-            <div className="h-4 w-2/3 rounded bg-[var(--yh-mist)]" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  return <PublicPageLoader />;
 }
 
 export const CountryPageSkeleton = PlacePageSkeleton;
@@ -132,7 +97,6 @@ export const RegionPageSkeleton = PlacePageSkeleton;
 export function TrekPageSkeleton() {
   return (
     <>
-      <NavbarSkeleton />
       <section className="relative min-h-[600px] flex items-center overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-gray-300 via-gray-200 to-gray-300 animate-pulse">
           <div className="absolute inset-0 bg-gradient-to-t from-gray-900/60 to-transparent"></div>
@@ -208,7 +172,6 @@ export function TrekPageSkeleton() {
 export function TourPageSkeleton() {
   return (
     <>
-      <NavbarSkeleton />
       <section className="relative min-h-[600px] flex items-center overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-gray-300 via-gray-200 to-gray-300 animate-pulse">
           <div className="absolute inset-0 bg-gradient-to-t from-gray-900/60 to-transparent"></div>
@@ -256,7 +219,6 @@ export function TourPageSkeleton() {
 export function TravelStylePageSkeleton() {
   return (
     <>
-      <NavbarSkeleton />
       <HeroSkeleton />
       
       {/* Features Section Skeleton */}
@@ -320,7 +282,6 @@ export function TravelStylePageSkeleton() {
 export function TravelInfoPageSkeleton() {
   return (
     <>
-      <NavbarSkeleton />
       <section className="relative min-h-[400px] md:min-h-[500px] flex items-center overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-blue-300 via-indigo-300 to-purple-300 animate-pulse">
           <div className="absolute inset-0 bg-gradient-to-t from-gray-900/60 to-transparent"></div>
@@ -389,7 +350,6 @@ export function PageLoadingSpinner() {
 export function RegionsPageSkeleton() {
   return (
     <>
-      <NavbarSkeleton />
       {/* Hero Section Skeleton */}
       <section 
         className="relative py-16 sm:py-20 md:py-24 lg:py-28 overflow-hidden"
@@ -485,7 +445,6 @@ export function RegionsPageSkeleton() {
 export function TreksPageSkeleton() {
   return (
     <>
-      <NavbarSkeleton />
       {/* Hero Section Skeleton */}
       <section 
         className="relative py-16 sm:py-20 md:py-24 lg:py-28 overflow-hidden"
@@ -599,7 +558,6 @@ export function LoadingSpinner({ size = "md", className = "" }) {
 export function GenericPageSkeleton() {
   return (
     <div aria-busy="true" aria-live="polite">
-      <NavbarSkeleton />
       <section className="bg-gradient-to-br from-gray-200 via-gray-100 to-gray-200 animate-pulse">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-4">
           <div className="h-9 w-2/3 max-w-md bg-gray-300/70 rounded" />

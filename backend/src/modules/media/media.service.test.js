@@ -65,6 +65,10 @@ describe('saveUpload', () => {
     const meta = await sharp(onDisk).metadata();
     expect(meta.format).toBe('webp');
     expect(Math.max(meta.width, meta.height)).toBe(2560);
+    const thumbPath = res.path.replace(/\.webp$/, '-thumb.webp');
+    expect(fs.existsSync(path.join(tmp, thumbPath))).toBe(true);
+    const thumb = await sharp(fs.readFileSync(path.join(tmp, thumbPath))).metadata();
+    expect(Math.max(thumb.width, thumb.height)).toBeLessThanOrEqual(320);
   });
 
   it('uses a month folder when no entity is known', async () => {
@@ -102,8 +106,11 @@ describe('saveUpload', () => {
   it('delete removes the file and the now-empty folders', async () => {
     const res = await saveUpload(asFile(await photo()), { folder: 'tours/to-delete/seo' });
     expect(fs.existsSync(path.join(tmp, res.path))).toBe(true);
+    const thumbPath = res.path.replace(/\.webp$/, '-thumb.webp');
+    expect(fs.existsSync(path.join(tmp, thumbPath))).toBe(true);
     await deleteLocalAsset(res.publicId);
     expect(fs.existsSync(path.join(tmp, res.path))).toBe(false);
+    expect(fs.existsSync(path.join(tmp, thumbPath))).toBe(false);
     expect(fs.existsSync(path.join(tmp, 'tours/to-delete'))).toBe(false);
     expect(fs.existsSync(tmp)).toBe(true);
   });

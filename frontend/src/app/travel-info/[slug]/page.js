@@ -8,7 +8,6 @@ import { getTranslatedTravelInfo } from '@/lib/translationHelpers/travelInfo';
 import { getLanguageFromCookies } from '@/lib/translationHelpers';
 import { serializeForClient } from '@/lib/serialization';
 import { withStaticParams } from '@/lib/staticParams';
-import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
 import Footer from '@/app/components/Footer';
 import TravelInfoPageClient from './TravelInfoPageClient';
 
@@ -124,7 +123,6 @@ export default async function TravelInfoPage({ params }) {
   return (
     <>
       <StructuredData data={structuredData} />
-      <CompactAppealingNavbar />
       <TravelInfoPageClient
         guide={serializeForClient(guide)}
         related={serializeForClient(related)}

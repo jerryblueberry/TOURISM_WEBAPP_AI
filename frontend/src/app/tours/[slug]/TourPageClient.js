@@ -1,1112 +1,638 @@
 "use client";
-import { useMemo } from 'react';
+
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Image from '@/components/SiteImage';
 import Link from 'next/link';
-import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
-import Footer from '@/app/components/Footer';
-import GalleryDisplay from '@/app/components/GalleryDisplay';
+import StickyCtaBar from '@/components/StickyCtaBar';
 import { useTranslatedContent } from '@/hooks/useTranslatedContent';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useLanguage } from '@/app/contexts/LanguageContext';
 import { getTranslatedTour } from '@/lib/translationHelpers/tour';
-import { 
-  MapPin, 
-  Clock, 
-  Users, 
-  Package, 
-  Star, 
-  Calendar, 
-  DollarSign,
-  ArrowRight,
-  CheckCircle,
-  XCircle,
-  Share2,
-  Heart,
-  Eye,
-  Mountain,
-  Plane,
-  Camera,
-  Home,
-  Shield,
-  Award,
-  Globe,
-  Phone,
-  Mail,
-  MessageCircle,
-  TrendingUp,
-  Navigation,
-  Sun,
-  Zap
-} from 'lucide-react';
+import { SITE_CONTACT } from '@/lib/siteContact';
+import { mediaPath, photoAlt } from '@/lib/mediaPath';
+import useScrollSpy from '@/app/components/yh/useScrollSpy';
+import {
+  has,
+  list,
+  SectionHeader,
+  Panel,
+  BulletList,
+  Chips,
+  Fact,
+  SubLabel,
+} from '@/app/components/yh/primitives';
+
+const Footer = lazy(() => import('@/app/components/Footer'));
+
+const text = (value) => (typeof value === 'string' ? value.trim() : '');
+const items = (value) => list(value).map((item) => (typeof item === 'string' ? item.trim() : item?.name || item?.title || '')).filter(Boolean);
+
+function filledStay(stay) {
+  return Boolean(text(stay?.type) || text(stay?.name) || Number(stay?.rating) > 0 || items(stay?.amenities).length || text(stay?.description));
+}
+
+function filledService(service, keys) {
+  if (!service) return false;
+  if (service.included) return true;
+  return keys.some((key) => (Array.isArray(service[key]) ? items(service[key]).length > 0 : has(service[key])));
+}
+
+function durationLabel(duration, ui) {
+  const days = Number(duration?.days) || 0;
+  const nights = Number(duration?.nights) || 0;
+  if (!days && !nights) return '';
+  return [days ? `${days} ${ui(days === 1 ? 'tour.hero.day' : 'tour.hero.days')}` : null, nights ? `${nights} ${ui(nights === 1 ? 'tour.hero.night' : 'tour.hero.nights')}` : null]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function galleryImages(tour, tourGallery) {
+  const fromGallery = list(tourGallery?.images).map((image) => ({
+    url: image.url || image,
+    alt: image.alt || image.caption || tour.title,
+    caption: image.caption || '',
+  }));
+  const fromTour = [...list(tour.images), ...list(tour.gallery)].map((image) => ({
+    url: typeof image === 'string' ? image : image?.url,
+    alt: image?.alt || tour.title,
+    caption: image?.caption || '',
+  }));
+  const seen = new Set();
+  return [...fromGallery, ...fromTour].filter((image) => {
+    const url = typeof image.url === 'string' ? image.url : '';
+    if (!url || seen.has(url) || url === tour.heroImage?.url) return false;
+    seen.add(url);
+    return true;
+  });
+}
+
+function ItineraryList({ days, ui }) {
+  const [open, setOpen] = useState(0);
+  return (
+    <ol className="divide-y divide-[var(--yh-line)] overflow-hidden rounded-xl border border-[var(--yh-line)] bg-white">
+      {days.map((day, index) => {
+        const expanded = open === index;
+        const panelId = `tour-day-${day.day || index + 1}`;
+        const meta = [text(day.accommodation) ? `${ui('tour.detail.overnight')}: ${day.accommodation}` : null].filter(Boolean);
+        return (
+          <li key={day.day || index}>
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={panelId}
+              onClick={() => setOpen(expanded ? -1 : index)}
+              className="grid w-full grid-cols-[auto_1fr_auto] items-start gap-x-3 px-4 py-3.5 text-left sm:grid-cols-[4.5rem_1fr_auto] sm:gap-x-5 sm:px-6 sm:py-4"
+            >
+              <span className="pt-0.5 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--yh-copper-deep)] sm:text-sm sm:normal-case sm:tracking-normal">
+                {ui('tour.detail.day')} {day.day || index + 1}
+              </span>
+              <span className="min-w-0">
+                <span className="block font-semibold leading-snug text-[var(--yh-ink)]">
+                  {day.title || `${ui('tour.detail.day')} ${day.day || index + 1}`}
+                </span>
+                {meta.length > 0 && <span className="mt-1 block text-sm leading-5 text-[var(--yh-muted)]">{meta.join(' · ')}</span>}
+              </span>
+              <span aria-hidden="true" className="pt-0.5 text-xl leading-none text-[var(--yh-copper)]">
+                {expanded ? '−' : '+'}
+              </span>
+            </button>
+            {expanded && (
+              <div id={panelId} className="px-4 pb-5 sm:px-6 sm:pl-[6.25rem]">
+                {text(day.description) && <p className="text-[15px] leading-7 text-[var(--yh-ink-muted)]">{day.description}</p>}
+                {items(day.activities).length > 0 && (
+                  <div className="mt-3">
+                    <SubLabel>{ui('tour.detail.activities')}</SubLabel>
+                    <Chips items={items(day.activities)} />
+                  </div>
+                )}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 export default function TourPageClient({
   tour,
-  initialTranslatedTour,
   travelStyles,
   relatedTours,
+  relatedTrek,
   tourGallery,
-  resolvedParams
 }) {
-  // Use real-time translation hook - reacts to language changes
   const { language } = useLanguage();
-  const translatedTour = useTranslatedContent(tour, 'tour') || initialTranslatedTour;
-  const { t } = useTranslation(); // UI text translations
+  const translatedTour = useTranslatedContent(tour, 'tour') || tour;
+  const { t } = useTranslation();
+  const display = translatedTour || tour;
 
-  // Use translated tour throughout the component
-  const displayTour = translatedTour;
+  const related = useMemo(
+    () => (relatedTours || []).map((item) => getTranslatedTour(item, language) || item),
+    [relatedTours, language]
+  );
 
-  // Tour type icons
-  const typeIcons = {
-    trek: Mountain,
-    helicopter: Plane,
-    honeymoon: Heart,
-    lodge: Home,
-    package: Package,
-    tour: Camera,
-    safari: Camera,
-    expedition: Mountain,
-    other: Package,
-  };
+  const ui = (key, params) => t(key, params);
+  const typeKey = display.type ? `tour.types.${display.type}` : 'tour.types.tour';
+  const typeLabel = ui(typeKey) === typeKey ? ui('tour.types.tour') : ui(typeKey);
+  const difficultyKey = String(display.difficulty || '').toLowerCase();
+  const translatedDifficulty = difficultyKey ? ui(`common.difficulty.${difficultyKey}`) : '';
+  const difficulty =
+    display.difficulty && display.difficulty !== 'N/A'
+      ? translatedDifficulty && !translatedDifficulty.startsWith('common.')
+        ? translatedDifficulty
+        : display.difficulty
+      : '';
+  const duration = durationLabel(display.duration, ui);
+  const price = Number(display.price?.amount) > 0 ? display.price : null;
+  const highlights = items(display.highlights);
+  const days = list(display.itinerary).filter((day) => text(day?.title) || text(day?.description) || items(day?.activities).length);
+  const included = items(display.included);
+  const excluded = items(display.excluded);
+  const equipment = items(display.equipment);
+  const bestTime = items(display.bestTime);
+  const photos = galleryImages(display, tourGallery);
+  const overview = text(display.longDescription) || text(display.description);
+  const paragraphs = overview.split(/\n+/).map((part) => part.trim()).filter(Boolean);
+  const storedGroup = display.content?.groupSize;
+  const group =
+    storedGroup && (Number(storedGroup.min) > 0 || Number(storedGroup.max) > 0)
+      ? ui('tour.detail.people', {
+          min: Number(storedGroup.min) || 1,
+          max: Number(storedGroup.max) || Number(storedGroup.min) || 1,
+        })
+      : '';
+  const ageMin = Number(display.ageRequirement?.min) || 0;
+  const ageMax = Number(display.ageRequirement?.max) || 0;
+  const age = ageMin > 0 || (ageMax > 0 && ageMax < 100) ? ui('tour.detail.ageRange', { min: ageMin || 0, max: ageMax || ageMin }) : '';
+  const stay = display.accommodation || {};
+  const transport = display.transportation || {};
+  const guide = display.guide || {};
+  const meals = display.meals || {};
+  const booking = display.booking || {};
+  const showStay = filledStay(stay) || filledService(transport, ['type', 'details']) || filledService(guide, ['type', 'language']) || filledService(meals, ['type', 'dietaryOptions']);
+  const showPrepare = has(display.physicalRequirement) || bestTime.length > 0 || equipment.length > 0 || Boolean(age);
+  const showBooking = Number(booking.advanceBooking) > 0 || text(booking.cancellationPolicy) || text(booking.refundPolicy) || text(booking.terms);
+  const countryHref = display.countrySlug ? `/${display.countrySlug}` : null;
+  const regionHref = display.countrySlug && display.regionSlug ? `/${display.countrySlug}/${display.regionSlug}` : null;
+  const trekHref =
+    relatedTrek?.slug && display.countrySlug && (relatedTrek.region?.slug || relatedTrek.regionSlug || display.regionSlug)
+      ? `/${display.countrySlug}/${relatedTrek.region?.slug || relatedTrek.regionSlug || display.regionSlug}/${relatedTrek.slug}`
+      : null;
 
-  const TourIcon = typeIcons[displayTour.type] || Package;
+  const facts = [
+    duration ? [ui('tour.detail.duration'), duration, '#overview'] : null,
+    difficulty ? [ui('tour.detail.difficulty'), difficulty, '#overview'] : null,
+    display.destination || display.countryName ? [ui('tour.detail.destination'), display.destination || display.countryName, '#overview'] : null,
+    price ? [ui('tour.detail.price'), `${price.currency || 'USD'} ${Number(price.amount).toLocaleString()}`, '#book-now'] : null,
+  ].filter(Boolean);
 
-  // Get price per text
-  const getPricePerText = () => {
-    if (!displayTour.price?.pricePer) return t('tour.sidebar.perPerson');
-    switch (displayTour.price.pricePer) {
-      case 'person':
-        return t('tour.sidebar.perPerson');
-      case 'group':
-        return t('tour.sidebar.perGroup');
-      case 'package':
-        return t('tour.sidebar.perPackage');
-      default:
-        return t('tour.sidebar.perPerson');
-    }
-  };
+  const blocks = [];
+  const add = (id, label) => blocks.push({ id, label });
+  add('overview', ui('tour.detail.overview'));
+  if (days.length) add('itinerary', ui('tour.detail.itinerary'));
+  if (included.length || excluded.length) add('included', ui('tour.detail.included'));
+  if (showStay) add('stay', ui('tour.detail.stay'));
+  if (showPrepare) add('prepare', ui('tour.detail.prepare'));
+  if (showBooking) add('booking', ui('tour.detail.booking'));
+  if (photos.length) add('gallery', ui('tour.detail.gallery'));
+  if (related.length) add('related', ui('tour.detail.related'));
+  const active = useScrollSpy(blocks.map((block) => block.id));
+  const tabListRef = useRef(null);
 
-  // Generate structured data for SEO
-  const structuredData = useMemo(() => {
-    const tourUrl = `/tours/${resolvedParams.slug}`;
-    return {
-      "@context": "https://schema.org",
-      "@type": "TouristTrip",
-      "name": displayTour.title,
-      "description": displayTour.description || displayTour.longDescription,
-      "image": displayTour.heroImage?.url || displayTour.images?.[0]?.url,
-      "url": tourUrl,
-      "duration": displayTour.duration?.days ? `P${displayTour.duration.days}D` : undefined,
-      "itinerary": displayTour.itinerary?.map((day, index) => ({
-        "@type": "Action",
-        "name": day.title || `Day ${day.day || index + 1}`,
-        "description": day.description
-      })),
-      "offers": displayTour.price?.amount ? {
-        "@type": "Offer",
-        "price": displayTour.price.amount,
-        "priceCurrency": displayTour.price.currency || "USD",
-        "availability": "https://schema.org/InStock",
-        "url": tourUrl
-      } : undefined,
-      "provider": {
-        "@type": "TravelAgency",
-        "name": "Yatra Himalaya",
-        "url": "https://www.yatrahimalaya.com"
-      },
-      "location": {
-        "@type": "Place",
-        "name": displayTour.destination || "Nepal"
-      }
-    };
-  }, [displayTour, resolvedParams.slug]);
+  useEffect(() => {
+    const list = tabListRef.current;
+    const current = list?.querySelector('[aria-current="true"]');
+    if (!list || !current) return;
+    const left = current.offsetLeft - (list.clientWidth - current.clientWidth) / 2;
+    list.scrollTo({ left: Math.max(0, left) });
+  }, [active]);
+
+  const pricePer =
+    price?.pricePer === 'group'
+      ? ui('tour.sidebar.perGroup')
+      : price?.pricePer === 'package'
+        ? ui('tour.sidebar.perPackage')
+        : ui('tour.sidebar.perPerson');
 
   return (
     <>
-      <CompactAppealingNavbar />
-      
-      {/* Hero Section - Premium Design with Minimal Overlay */}
-      <section className="relative min-h-[85vh] sm:min-h-[90vh] lg:min-h-[95vh] flex flex-col overflow-hidden bg-stone-900">
-        {/* Hero Image with Minimal Overlay - Image First Approach */}
-        {displayTour.heroImage?.url ? (
-          <div className="absolute inset-0 z-0">
+      <section className="relative min-h-[76vh] w-full overflow-hidden bg-[var(--yh-slate)] sm:min-h-[80vh]">
+        {display.heroImage?.url && (
+          <div className="absolute inset-0 yh-hero-media">
             <Image
-              src={displayTour.heroImage.url}
-              alt={displayTour.heroImage.alt || `${displayTour.title} - Hero image`}
+              src={mediaPath(display.heroImage.url)}
+              alt={photoAlt(display.heroImage.alt, display.title)}
               fill
-              className="object-cover"
+              className="object-cover object-center"
               priority
               sizes="100vw"
-              placeholder="blur"
-              blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAIAAoDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkqGx0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknyJckliyjqTzSlT54b6bk+h0R//2Q=="
+              quality={75}
             />
-            {/* Very Subtle Brown Gradient Overlay - Minimal to Show Image */}
-            <div
-              className="absolute inset-0"
-              style={{
-                background: 'linear-gradient(180deg, rgb(var(--brand-ink-rgb, 59 36 22) / 0.15) 0%, rgb(var(--brand-primary-rgb, 111 63 35) / 0.1) 40%, rgb(var(--brand-ink-rgb, 59 36 22) / 0.2) 100%)'
-              }}
-            />
-            {/* Darker gradient at bottom for content visibility */}
-            <div
-              className="absolute inset-0"
-              style={{
-                background: 'linear-gradient(180deg, transparent 0%, transparent 50%, rgb(var(--brand-ink-rgb, 59 36 22) / 0.3) 80%, rgb(var(--brand-ink-rgb, 59 36 22) / 0.5) 100%)'
-              }}
-            />
+            <div className="yh-trek-hero-shade absolute inset-0" />
           </div>
-        ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-stone-800 via-stone-900 to-black" />
         )}
 
-        {/* Top Content - Title & Breadcrumb */}
-        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 lg:pt-16">
-          {/* Breadcrumb - Compact with brown tint */}
-          <nav className="mb-4 sm:mb-6" aria-label="Breadcrumb">
-            <ol className="flex items-center flex-wrap space-x-2 text-xs sm:text-sm">
-              <li>
-                <Link
-                  href="/"
-                  className="transition-colors backdrop-blur-sm px-2 py-1 rounded-lg"
-                  style={{
-                    color: 'rgba(255, 255, 255, 0.95)',
-                    textShadow: '0 2px 8px rgb(var(--brand-ink-rgb, 59 36 22) / 0.5)',
-                    background: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.2)'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.target.style.color = 'rgba(255, 255, 255, 1)';
-                    e.target.style.background = 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.3)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.target.style.color = 'rgba(255, 255, 255, 0.95)';
-                    e.target.style.background = 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.2)';
-                  }}
-                >
-                  {t('tour.hero.home')}
-                </Link>
-              </li>
-              <li className="text-white/60">/</li>
-              <li>
-                <Link
-                  href="/tours"
-                  className="transition-colors backdrop-blur-sm px-2 py-1 rounded-lg"
-                  style={{
-                    color: 'rgba(255, 255, 255, 0.95)',
-                    textShadow: '0 2px 8px rgb(var(--brand-ink-rgb, 59 36 22) / 0.5)',
-                    background: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.2)'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.target.style.color = 'rgba(255, 255, 255, 1)';
-                    e.target.style.background = 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.3)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.target.style.color = 'rgba(255, 255, 255, 0.95)';
-                    e.target.style.background = 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.2)';
-                  }}
-                >
-                  {t('tour.hero.tours')}
-                </Link>
-              </li>
-              <li className="text-white/60">/</li>
-              <li>
-                <span 
-                  className="text-white/95 font-medium truncate backdrop-blur-sm px-2 py-1 rounded-lg"
-                  style={{
-                    textShadow: '0 2px 8px rgb(var(--brand-ink-rgb, 59 36 22) / 0.5)',
-                    background: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.25)'
-                  }}
-                >
-                  {displayTour.title}
-                </span>
-              </li>
-            </ol>
-          </nav>
+        <div className="relative z-10 flex min-h-[76vh] w-full items-end sm:min-h-[80vh] sm:items-center">
+          <div className="yh-hero-copy yh-trek-hero-copy mx-auto w-full max-w-5xl px-5 pb-16 pt-28 sm:px-8 sm:pb-20 md:px-10">
+            <nav aria-label="Breadcrumb" className="mb-4 sm:mb-5">
+              <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-white/90">
+                <li>
+                  <Link href="/" className="underline-offset-4 hover:underline">{ui('tour.hero.home')}</Link>
+                </li>
+                <li aria-hidden="true">/</li>
+                <li>
+                  <Link href="/tours" className="underline-offset-4 hover:underline">{ui('tour.hero.tours')}</Link>
+                </li>
+                {display.countryName && countryHref && (
+                  <>
+                    <li aria-hidden="true">/</li>
+                    <li>
+                      <Link href={countryHref} className="underline-offset-4 hover:underline">{display.countryName}</Link>
+                    </li>
+                  </>
+                )}
+              </ol>
+            </nav>
 
-          {/* Main Title Section */}
-          <div className="text-center sm:text-left max-w-4xl">
-            {/* Badge Tags - Premium Style with Brown Theme */}
-            <div className="flex flex-wrap justify-center sm:justify-start gap-2.5 sm:gap-3 mb-4 sm:mb-6">
-              <span 
-                className="px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold rounded-full border backdrop-blur-md flex items-center gap-1.5 transition-all duration-300 hover:scale-110 hover:brightness-110"
-                style={{
-                  background: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.3)',
-                  borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.4)',
-                  color: '#ffffff',
-                  textShadow: '0 2px 8px rgb(var(--brand-ink-rgb, 59 36 22) / 0.5)'
-                }}
-              >
-                <TourIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span>{displayTour.type ? t(`tour.types.${displayTour.type}`) : t('tour.types.tour')}</span>
-              </span>
-              {displayTour.duration?.days > 0 && (
-                <span 
-                  className="px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold rounded-full border backdrop-blur-md flex items-center gap-1.5 transition-all duration-300 hover:scale-110 hover:brightness-110"
-                  style={{
-                    background: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.3)',
-                    borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.4)',
-                    color: '#ffffff',
-                    textShadow: '0 2px 8px rgb(var(--brand-ink-rgb, 59 36 22) / 0.5)'
-                  }}
-                >
-                  <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                  <span>{displayTour.duration.days} {t('tour.hero.days')}</span>
-                </span>
-              )}
-              {displayTour.duration?.nights > 0 && (
-                <span 
-                  className="px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold rounded-full border backdrop-blur-md flex items-center gap-1.5 transition-all duration-300 hover:scale-110 hover:brightness-110"
-                  style={{
-                    background: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.3)',
-                    borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.4)',
-                    color: '#ffffff',
-                    textShadow: '0 2px 8px rgb(var(--brand-ink-rgb, 59 36 22) / 0.5)'
-                  }}
-                >
-                  <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                  <span>{displayTour.duration.nights} {t('tour.hero.nights')}</span>
-                </span>
-              )}
-              {displayTour.difficulty && displayTour.difficulty !== 'N/A' && (
-                <span 
-                  className="px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold rounded-full border backdrop-blur-md transition-all duration-300 hover:scale-110 hover:brightness-110"
-                  style={{
-                    background: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.3)',
-                    borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.4)',
-                    color: '#ffffff',
-                    textShadow: '0 2px 8px rgb(var(--brand-ink-rgb, 59 36 22) / 0.5)'
-                  }}
-                >
-                  {displayTour.difficulty}
-                </span>
-              )}
-            </div>
-
-            {/* Main Title - Premium Large Heading */}
-            <h1 
-              className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black leading-tight tracking-tight mb-4 sm:mb-6"
-              style={{
-                color: '#ffffff',
-                textShadow: '0 4px 20px rgb(var(--brand-ink-rgb, 59 36 22) / 0.6), 0 2px 8px rgba(0, 0, 0, 0.3)'
-              }}
-            >
-              {displayTour.title}
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-white/80">{typeLabel}</p>
+            <h1 className="yh-brand mb-4 max-w-4xl text-balance text-[clamp(2.15rem,6.4vw,5.25rem)] font-bold leading-[1.02] tracking-[-0.02em] text-white">
+              {display.title}
             </h1>
-            
-            {/* Subtitle */}
-            {displayTour.subtitle && (
-              <h2 
-                className="text-lg sm:text-xl md:text-2xl font-light leading-relaxed mb-4 sm:mb-6"
-                style={{
-                  color: 'rgba(255, 255, 255, 0.95)',
-                  textShadow: '0 2px 12px rgb(var(--brand-ink-rgb, 59 36 22) / 0.5)'
-                }}
-              >
-                {displayTour.subtitle}
-              </h2>
-            )}
-            
-            {/* Description */}
-            {displayTour.description && (
-              <p 
-                className="text-sm sm:text-base md:text-lg leading-relaxed max-w-3xl mx-auto sm:mx-0 mb-6 sm:mb-8"
-                style={{
-                  color: 'rgba(255, 255, 255, 0.9)',
-                  textShadow: '0 2px 8px rgb(var(--brand-ink-rgb, 59 36 22) / 0.4)'
-                }}
-              >
-                {displayTour.description}
+            {(text(display.subtitle) || text(display.description)) && (
+              <p className="mb-7 max-w-xl text-base leading-relaxed text-white sm:mb-8 sm:text-lg md:text-xl">
+                {text(display.subtitle) || display.description}
               </p>
             )}
-
-            {/* Price & CTA */}
-            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6 mb-6 sm:mb-8">
-              {displayTour.price?.amount > 0 && (
-                <div className="text-center sm:text-left">
-                  <span 
-                    className="text-3xl sm:text-4xl md:text-5xl font-bold"
-                    style={{
-                      color: '#ffffff',
-                      textShadow: '0 2px 12px rgb(var(--brand-ink-rgb, 59 36 22) / 0.6)'
-                    }}
-                  >
-                    {displayTour.price.currency} {displayTour.price.amount.toLocaleString()}
-                  </span>
-                  {displayTour.price.pricePer && (
-                    <span 
-                      className="text-base sm:text-lg ml-2"
-                      style={{
-                        color: 'rgba(255, 255, 255, 0.85)',
-                        textShadow: '0 2px 8px rgb(var(--brand-ink-rgb, 59 36 22) / 0.4)'
-                      }}
-                    >
-                      {getPricePerText()}
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {/* Action Buttons - Premium Design */}
-              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
-                <Link
-                  href="#book-now"
-                  className="group px-6 sm:px-8 py-3.5 sm:py-4 rounded-xl font-semibold text-sm sm:text-base transition-all duration-300 shadow-2xl hover:shadow-3xl hover:scale-105 flex items-center justify-center gap-2 active:scale-95"
-                  style={{
-                    background: 'linear-gradient(135deg, #ff9a56 0%, #ff7a3d 100%)',
-                    color: '#ffffff'
-                  }}
-                >
-                  <span>{t('tour.hero.bookNow')}</span>
-                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />
-                </Link>
-                
-                <a
-                  href="https://wa.me/9779851087925"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-6 sm:px-8 py-3.5 sm:py-4 rounded-xl font-semibold text-sm sm:text-base transition-all duration-300 shadow-lg hover:shadow-2xl hover:scale-105 backdrop-blur-md border flex items-center justify-center gap-2 active:scale-95"
-                  style={{
-                    background: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.3)',
-                    borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.4)',
-                    color: '#ffffff',
-                    textShadow: '0 2px 8px rgb(var(--brand-ink-rgb, 59 36 22) / 0.5)'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.4)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.3)';
-                  }}
-                >
-                  <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
-                  <span>{t('tour.hero.whatsapp')}</span>
-                </a>
-              </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <a href="#book-now" className="yh-cta-primary">{ui('tour.detail.book')}</a>
+              <a
+                href={SITE_CONTACT.whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="yh-cta-secondary bg-[rgb(11_18_32_/_0.28)]"
+              >
+                {ui('tour.detail.whatsapp')}
+              </a>
             </div>
-
-            {/* Travel Styles */}
-            {travelStyles && travelStyles.length > 0 && (
-              <div className="flex flex-wrap justify-center sm:justify-start gap-2">
-                {travelStyles.map((style) => (
-                  <Link
-                    key={style.slug}
-                    href={`/styles/${style.slug}`}
-                    className="px-3 py-1.5 text-xs sm:text-sm rounded-full border backdrop-blur-md transition-all duration-300 hover:scale-110 hover:brightness-110"
-                    style={{
-                      background: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.3)',
-                      borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.4)',
-                      color: '#ffffff',
-                      textShadow: '0 2px 8px rgb(var(--brand-ink-rgb, 59 36 22) / 0.5)'
-                    }}
-                  >
-                    {style.name}
-                  </Link>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       </section>
 
-      {/* Quick Facts Section - Brown Theme */}
-      {displayTour.duration || displayTour.price || displayTour.groupSize || displayTour.difficulty ? (
-        <section className="py-2 md:py-2.5 lg:py-3 relative overflow-hidden" style={{
-          background: 'linear-gradient(180deg, #faf8f5 0%, #f5f1eb 50%, #ede8e0 100%)'
-        }}>
-          {/* Premium background effects - Subtle brown themed */}
-          <div className="absolute inset-0 overflow-hidden">
-            <div 
-              className="absolute top-0 left-1/4 w-40 h-40 rounded-full mix-blend-multiply filter blur-3xl opacity-3 animate-blob"
-              style={{
-                background: 'radial-gradient(circle, rgb(var(--brand-tan-rgb, 227 186 143) / 0.3) 0%, transparent 70%)'
-              }}
-            />
-            <div 
-              className="absolute top-0 right-1/4 w-40 h-40 rounded-full mix-blend-multiply filter blur-3xl opacity-3 animate-blob animation-delay-2000"
-              style={{
-                background: 'radial-gradient(circle, rgb(var(--brand-accent-rgb, 156 90 50) / 0.2) 0%, transparent 70%)'
-              }}
-            />
-          </div>
-
-          <div className="max-w-7xl mx-auto px-2 sm:px-3 lg:px-4 relative z-10">
-            <div className="flex flex-wrap gap-1 sm:gap-1.5 md:gap-2 lg:grid lg:grid-cols-4">
-              {displayTour.duration?.days > 0 && (
-                <div className="group relative flex-1 min-w-[calc(50%-0.125rem)] sm:min-w-[calc(33.333%-0.25rem)] md:min-w-[calc(25%-0.375rem)] lg:min-w-0">
-                  <div 
-                    className="absolute inset-0 rounded-md opacity-60 group-hover:opacity-80 transition-opacity duration-300"
-                    style={{
-                      background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgb(var(--brand-cream-rgb, 251 245 240) / 0.95) 100%)'
-                    }}
-                  />
-                  <div 
-                    className="absolute inset-0 rounded-md border transition-all duration-300 group-hover:border-opacity-60 group-hover:shadow-sm"
-                    style={{
-                      borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.3)'
-                    }}
-                  />
-                  <div className="relative p-1.5 sm:p-2 md:p-2 lg:p-2.5 flex flex-row lg:flex-col items-center lg:items-start gap-1 sm:gap-1.5 md:gap-1.5 lg:gap-1.5 min-h-[40px] sm:min-h-[44px] md:min-h-[48px] lg:min-h-[60px]">
-                    <div 
-                      className="w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 lg:w-8 lg:h-8 rounded flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300 shadow-sm"
-                      style={{
-                        background: 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)'
-                      }}
-                    >
-                      <Clock className="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5 lg:w-4 lg:h-4 text-white" strokeWidth={2.5} />
-                    </div>
-                    <div className="flex-grow lg:flex-grow-0 flex flex-col justify-center lg:justify-start min-w-0">
-                      <div 
-                        className="text-[11px] sm:text-xs md:text-sm lg:text-base font-bold leading-tight break-words mb-0 truncate lg:truncate-none"
-                        style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)' }}
-                      >
-                        {displayTour.duration.days} {t('tour.hero.days')}
-                      </div>
-                      <div 
-                        className="text-[8px] sm:text-[9px] md:text-[10px] font-medium uppercase tracking-wide truncate lg:truncate-none leading-tight"
-                        style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.65)' }}
-                      >
-                        {t('tour.quickFacts.duration')}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-              {displayTour.price?.amount > 0 && (
-                <div className="group relative flex-1 min-w-[calc(50%-0.125rem)] sm:min-w-[calc(33.333%-0.25rem)] md:min-w-[calc(25%-0.375rem)] lg:min-w-0">
-                  <div 
-                    className="absolute inset-0 rounded-md opacity-60 group-hover:opacity-80 transition-opacity duration-300"
-                    style={{
-                      background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgb(var(--brand-cream-rgb, 251 245 240) / 0.95) 100%)'
-                    }}
-                  />
-                  <div 
-                    className="absolute inset-0 rounded-md border transition-all duration-300 group-hover:border-opacity-60 group-hover:shadow-sm"
-                    style={{
-                      borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.3)'
-                    }}
-                  />
-                  <div className="relative p-1.5 sm:p-2 md:p-2 lg:p-2.5 flex flex-row lg:flex-col items-center lg:items-start gap-1 sm:gap-1.5 md:gap-1.5 lg:gap-1.5 min-h-[40px] sm:min-h-[44px] md:min-h-[48px] lg:min-h-[60px]">
-                    <div 
-                      className="w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 lg:w-8 lg:h-8 rounded flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300 shadow-sm"
-                      style={{
-                        background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)'
-                      }}
-                    >
-                      <DollarSign className="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5 lg:w-4 lg:h-4 text-white" strokeWidth={2.5} />
-                    </div>
-                    <div className="flex-grow lg:flex-grow-0 flex flex-col justify-center lg:justify-start min-w-0">
-                      <div 
-                        className="text-[11px] sm:text-xs md:text-sm lg:text-base font-bold leading-tight break-words mb-0 truncate lg:truncate-none"
-                        style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)' }}
-                      >
-                        {displayTour.price.currency} {displayTour.price.amount.toLocaleString()}
-                      </div>
-                      <div 
-                        className="text-[8px] sm:text-[9px] md:text-[10px] font-medium uppercase tracking-wide truncate lg:truncate-none leading-tight"
-                        style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.65)' }}
-                      >
-                        {t('tour.sidebar.price')}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-              {displayTour.groupSize && (
-                <div className="group relative flex-1 min-w-[calc(50%-0.125rem)] sm:min-w-[calc(33.333%-0.25rem)] md:min-w-[calc(25%-0.375rem)] lg:min-w-0">
-                  <div 
-                    className="absolute inset-0 rounded-md opacity-60 group-hover:opacity-80 transition-opacity duration-300"
-                    style={{
-                      background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgb(var(--brand-cream-rgb, 251 245 240) / 0.95) 100%)'
-                    }}
-                  />
-                  <div 
-                    className="absolute inset-0 rounded-md border transition-all duration-300 group-hover:border-opacity-60 group-hover:shadow-sm"
-                    style={{
-                      borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.3)'
-                    }}
-                  />
-                  <div className="relative p-1.5 sm:p-2 md:p-2 lg:p-2.5 flex flex-row lg:flex-col items-center lg:items-start gap-1 sm:gap-1.5 md:gap-1.5 lg:gap-1.5 min-h-[40px] sm:min-h-[44px] md:min-h-[48px] lg:min-h-[60px]">
-                    <div 
-                      className="w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 lg:w-8 lg:h-8 rounded flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300 shadow-sm"
-                      style={{
-                        background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'
-                      }}
-                    >
-                      <Users className="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5 lg:w-4 lg:h-4 text-white" strokeWidth={2.5} />
-                    </div>
-                    <div className="flex-grow lg:flex-grow-0 flex flex-col justify-center lg:justify-start min-w-0">
-                      <div 
-                        className="text-[11px] sm:text-xs md:text-sm lg:text-base font-bold leading-tight break-words mb-0 truncate lg:truncate-none"
-                        style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)' }}
-                      >
-                        {displayTour.groupSize.min}-{displayTour.groupSize.max}
-                      </div>
-                      <div 
-                        className="text-[8px] sm:text-[9px] md:text-[10px] font-medium uppercase tracking-wide truncate lg:truncate-none leading-tight"
-                        style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.65)' }}
-                      >
-                        {t('tour.sidebar.people')}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-              {displayTour.difficulty && displayTour.difficulty !== 'N/A' && (
-                <div className="group relative flex-1 min-w-[calc(50%-0.125rem)] sm:min-w-[calc(33.333%-0.25rem)] md:min-w-[calc(25%-0.375rem)] lg:min-w-0">
-                  <div 
-                    className="absolute inset-0 rounded-md opacity-60 group-hover:opacity-80 transition-opacity duration-300"
-                    style={{
-                      background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgb(var(--brand-cream-rgb, 251 245 240) / 0.95) 100%)'
-                    }}
-                  />
-                  <div 
-                    className="absolute inset-0 rounded-md border transition-all duration-300 group-hover:border-opacity-60 group-hover:shadow-sm"
-                    style={{
-                      borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.3)'
-                    }}
-                  />
-                  <div className="relative p-1.5 sm:p-2 md:p-2 lg:p-2.5 flex flex-row lg:flex-col items-center lg:items-start gap-1 sm:gap-1.5 md:gap-1.5 lg:gap-1.5 min-h-[40px] sm:min-h-[44px] md:min-h-[48px] lg:min-h-[60px]">
-                    <div 
-                      className="w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 lg:w-8 lg:h-8 rounded flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300 shadow-sm"
-                      style={{
-                        background: 'linear-gradient(135deg, #ea580c 0%, #d97706 100%)'
-                      }}
-                    >
-                      <Mountain className="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5 lg:w-4 lg:h-4 text-white" strokeWidth={2.5} />
-                    </div>
-                    <div className="flex-grow lg:flex-grow-0 flex flex-col justify-center lg:justify-start min-w-0">
-                      <div 
-                        className="text-[11px] sm:text-xs md:text-sm lg:text-base font-bold leading-tight break-words mb-0 truncate lg:truncate-none"
-                        style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)' }}
-                      >
-                        {displayTour.difficulty}
-                      </div>
-                      <div 
-                        className="text-[8px] sm:text-[9px] md:text-[10px] font-medium uppercase tracking-wide truncate lg:truncate-none leading-tight"
-                        style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.65)' }}
-                      >
-                        {t('tour.quickFacts.difficulty')}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <style jsx>{`
-            @keyframes blob {
-              0%, 100% { transform: translate(0, 0) scale(1); }
-              33% { transform: translate(20px, -30px) scale(1.05); }
-              66% { transform: translate(-15px, 15px) scale(0.95); }
-            }
-            .animate-blob {
-              animation: blob 7s infinite;
-            }
-            .animation-delay-2000 {
-              animation-delay: 2s;
-            }
-          `}</style>
+      {facts.length > 0 && (
+        <section className="border-b border-[var(--yh-line)] bg-white" aria-label={ui('tour.detail.facts')}>
+          <ul className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-[var(--yh-line)] sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none sm:divide-y-0 sm:px-6 lg:px-8">
+            {facts.map(([label, value, href]) => (
+              <li key={label} className="min-w-0">
+                <a href={href} className="block px-4 py-4 transition-colors hover:bg-[var(--yh-snow)] sm:px-6 sm:py-5">
+                  <span className="block text-base font-semibold leading-snug tabular-nums text-[var(--yh-ink)] sm:text-2xl">{value}</span>
+                  <span className="block truncate text-xs font-medium text-[var(--yh-muted)] sm:text-sm">{label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
-      ) : null}
+      )}
 
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-12">
-            {/* Long Description */}
-            {displayTour.longDescription && (
-              <section className="group">
-                <div 
-                  className="rounded-xl md:rounded-2xl overflow-hidden shadow-lg border transition-all duration-300 hover:shadow-xl p-6 md:p-8"
-                  style={{
-                    background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgb(var(--brand-cream-rgb, 251 245 240) / 0.95) 100%)',
-                    borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.3)'
-                  }}
+      <main className="bg-[var(--yh-snow)] pb-20 text-[var(--yh-ink)] md:pb-0">
+        <nav aria-label={ui('tour.detail.onThisPage')} className="sticky top-0 z-30 border-b border-[var(--yh-line)] bg-white md:top-8">
+          <ul
+            ref={tabListRef}
+            className="mx-auto flex max-w-7xl gap-1 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none] sm:px-6 lg:px-8 [&::-webkit-scrollbar]:hidden"
+          >
+            {blocks.map((block) => (
+              <li key={block.id} className="shrink-0">
+                <a
+                  href={`#${block.id}`}
+                  aria-current={active === block.id ? 'true' : undefined}
+                  className={`block border-b-2 px-3 py-3.5 text-sm font-medium transition-colors ${
+                    active === block.id ? 'border-[var(--yh-copper)] text-[var(--yh-ink)]' : 'border-transparent text-[var(--yh-muted)] hover:text-[var(--yh-ink)]'
+                  }`}
                 >
-                  <h2 
-                    className="text-2xl md:text-3xl font-bold mb-4 md:mb-6"
-                    style={{
-                      background: 'linear-gradient(135deg, rgb(var(--brand-ink-rgb, 59 36 22)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 50%, rgb(var(--brand-accent-rgb, 156 90 50)) 100%)',
-                      WebkitBackgroundClip: 'text',
-                      WebkitTextFillColor: 'transparent',
-                      backgroundClip: 'text'
-                    }}
-                  >
-                    {t('tour.content.overview')}
-                  </h2>
-                  <div 
-                    className="prose prose-lg max-w-none"
-                    style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.8)' }}
-                    dangerouslySetInnerHTML={{ __html: displayTour.longDescription.replace(/\n/g, '<br />') }}
-                  />
-                </div>
-              </section>
-            )}
+                  {block.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-            {/* Highlights */}
-            {displayTour.highlights && displayTour.highlights.length > 0 && (
-              <section className="group">
-                <div 
-                  className="rounded-xl md:rounded-2xl overflow-hidden shadow-lg border transition-all duration-300 hover:shadow-xl p-6 md:p-8"
-                  style={{
-                    background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgb(var(--brand-cream-rgb, 251 245 240) / 0.95) 100%)',
-                    borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.3)'
-                  }}
-                >
-                  <h2 
-                    className="text-2xl md:text-3xl font-bold mb-4 md:mb-6"
-                    style={{
-                      background: 'linear-gradient(135deg, rgb(var(--brand-ink-rgb, 59 36 22)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 50%, rgb(var(--brand-accent-rgb, 156 90 50)) 100%)',
-                      WebkitBackgroundClip: 'text',
-                      WebkitTextFillColor: 'transparent',
-                      backgroundClip: 'text'
-                    }}
-                  >
-                    {t('tour.content.highlights')}
-                  </h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
-                    {displayTour.highlights.map((highlight, index) => (
-                      <div key={index} className="flex items-start gap-3">
-                        <div 
-                          className="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0"
-                          style={{
-                            background: 'linear-gradient(135deg, rgb(var(--brand-accent-rgb, 156 90 50)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 100%)'
-                          }}
-                        />
-                        <span 
-                          className="text-sm md:text-base leading-relaxed"
-                          style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.85)' }}
-                        >
-                          {highlight}
-                        </span>
-                      </div>
+        <section id="overview" className="scroll-mt-14 md:scroll-mt-24">
+          <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-12 lg:gap-14 lg:px-8">
+            <div className="lg:col-span-8">
+              <SectionHeader title={ui('tour.detail.overview')} className="!mb-6 !max-w-none" />
+              {paragraphs.map((paragraph) => (
+                <p key={paragraph.slice(0, 40)} className="mt-4 text-base leading-8 text-[var(--yh-ink-muted)] first:mt-0 sm:text-[17px]">
+                  {paragraph}
+                </p>
+              ))}
+              {highlights.length > 0 && (
+                <div className="mt-8 border-t border-[var(--yh-line)] pt-8">
+                  <h3 className="yh-brand mb-4 text-lg font-bold text-[var(--yh-ink)]">{ui('tour.detail.highlights')}</h3>
+                  <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+                    {highlights.map((item) => (
+                      <li key={item} className="relative pl-5 text-[15px] leading-6 text-[var(--yh-ink)] before:absolute before:left-0 before:top-[0.6em] before:h-1.5 before:w-1.5 before:rounded-full before:bg-[var(--yh-copper)]">
+                        {item}
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </div>
-              </section>
-            )}
-
-            {/* Itinerary */}
-            {displayTour.itinerary && displayTour.itinerary.length > 0 && (
-              <section className="group">
-                <div 
-                  className="rounded-xl md:rounded-2xl overflow-hidden shadow-lg border transition-all duration-300 hover:shadow-xl p-6 md:p-8"
-                  style={{
-                    background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgb(var(--brand-cream-rgb, 251 245 240) / 0.95) 100%)',
-                    borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.3)'
-                  }}
-                >
-                  <h2 
-                    className="text-2xl md:text-3xl font-bold mb-6 md:mb-8"
-                    style={{
-                      background: 'linear-gradient(135deg, rgb(var(--brand-ink-rgb, 59 36 22)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 50%, rgb(var(--brand-accent-rgb, 156 90 50)) 100%)',
-                      WebkitBackgroundClip: 'text',
-                      WebkitTextFillColor: 'transparent',
-                      backgroundClip: 'text'
-                    }}
-                  >
-                    {t('tour.content.itinerary')}
-                  </h2>
-                  <div className="space-y-6">
-                    {displayTour.itinerary.map((day, index) => (
-                      <div 
-                        key={index} 
-                        className="border-l-4 pl-6 py-4 transition-all duration-300 hover:shadow-md rounded-r-lg"
-                        style={{
-                          borderLeftColor: 'rgb(var(--brand-accent-rgb, 156 90 50))',
-                          background: 'rgb(var(--brand-cream-rgb, 251 245 240) / 0.3)'
-                        }}
-                      >
-                        <div className="flex items-center gap-3 mb-2">
-                          <span 
-                            className="rounded-full w-8 h-8 flex items-center justify-center font-bold text-white shadow-sm"
-                            style={{
-                              background: 'linear-gradient(135deg, rgb(var(--brand-accent-rgb, 156 90 50)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 100%)'
-                            }}
-                          >
-                            {day.day || index + 1}
-                          </span>
-                          <h3 
-                            className="text-lg md:text-xl font-bold"
-                            style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)' }}
-                          >
-                            {day.title || `${t('tour.content.day')} ${day.day || index + 1}`}
-                          </h3>
-                        </div>
-                        {day.description && (
-                          <p 
-                            className="mb-3 leading-relaxed"
-                            style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.8)' }}
-                          >
-                            {day.description}
-                          </p>
-                        )}
-                        {day.activities && day.activities.length > 0 && (
-                          <ul className="list-disc list-inside space-y-1" style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.7)' }}>
-                            {day.activities.map((activity, i) => (
-                              <li key={i}>{activity}</li>
-                            ))}
-                          </ul>
-                        )}
-                        {day.accommodation && (
-                          <p 
-                            className="text-sm mt-2 font-medium"
-                            style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.75)' }}
-                          >
-                            <strong>{t('tour.content.accommodation')}:</strong> {day.accommodation}
-                          </p>
-                        )}
-                      </div>
+              )}
+              {(travelStyles || []).length > 0 && (
+                <div className="mt-8">
+                  <SubLabel>{ui('tour.detail.styles')}</SubLabel>
+                  <ul className="flex flex-wrap gap-2">
+                    {travelStyles.map((style) => (
+                      <li key={style.slug}>
+                        <Link href={`/styles/${style.slug}`} className="inline-flex rounded-full border border-[var(--yh-line)] bg-white px-3 py-1 text-sm text-[var(--yh-ink)] hover:border-[var(--yh-copper)]">
+                          {style.name}
+                        </Link>
+                      </li>
                     ))}
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {/* Gallery */}
-            {tourGallery && tourGallery.images && tourGallery.images.length > 0 && (
-              <section className="group">
-                <div className="flex items-center mb-6 md:mb-8">
-                  <div 
-                    className="w-12 h-12 bg-gradient-to-br rounded-2xl flex items-center justify-center mr-4 group-hover:scale-110 transition-transform duration-300 shadow-lg"
-                    style={{
-                      background: 'linear-gradient(135deg, rgb(var(--brand-accent-rgb, 156 90 50)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 100%)'
-                    }}
-                  >
-                    <Camera className="w-6 h-6 text-white" />
-                  </div>
-                  <h2 
-                    className="text-3xl md:text-4xl font-bold"
-                    style={{
-                      background: 'linear-gradient(135deg, rgb(var(--brand-ink-rgb, 59 36 22)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 50%, rgb(var(--brand-accent-rgb, 156 90 50)) 100%)',
-                      WebkitBackgroundClip: 'text',
-                      WebkitTextFillColor: 'transparent',
-                      backgroundClip: 'text'
-                    }}
-                  >
-                    {t('tour.content.photoGallery')}
-                  </h2>
-                </div>
-                <div 
-                  className="bg-white rounded-3xl p-6 md:p-8 shadow-lg border"
-                  style={{
-                    borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.3)'
-                  }}
-                >
-                  <p 
-                    className="text-base md:text-lg mb-6 md:mb-8 text-center"
-                    style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.7)' }}
-                  >
-                    {t('tour.content.exploreImages', {
-                      count: tourGallery.images.length,
-                      word: tourGallery.images.length === 1 ? t('tour.content.image') : t('tour.content.images')
-                    })}
-                  </p>
-                  <GalleryDisplay
-                    images={tourGallery.images}
-                    title={displayTour.title}
-                    layout={tourGallery.settings?.layout || "grid"}
-                    showCaptions={tourGallery.settings?.showCaptions !== false}
-                    showThumbnails={tourGallery.settings?.showThumbnails !== false}
-                    autoPlay={tourGallery.settings?.autoPlay || false}
-                  />
-                </div>
-              </section>
-            )}
-          </div>
-
-          {/* Sidebar */}
-          <div className="lg:col-span-1">
-            <div id="book-now" className="sticky top-24 space-y-6">
-              {/* Premium Booking Card */}
-              <div 
-                className="rounded-3xl p-6 md:p-8 shadow-2xl transition-shadow duration-300 hover:shadow-3xl"
-                style={{
-                  background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgb(var(--brand-cream-rgb, 251 245 240) / 0.95) 100%)',
-                  border: '2px solid rgb(var(--brand-tan-rgb, 227 186 143) / 0.3)'
-                }}
-              >
-                <div className="text-center mb-6">
-                  <h3 
-                    className="text-xl md:text-2xl font-bold mb-2"
-                    style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)' }}
-                  >
-                    {t('tour.sidebar.bookThisTour')}
-                  </h3>
-                  <p style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.7)' }}>
-                    {t('tour.sidebar.startAdventure')}
-                  </p>
-                </div>
-
-                <div className="space-y-4">
-                  {displayTour.price?.amount > 0 && (
-                    <div className="mb-4 pb-4 border-b" style={{ borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.3)' }}>
-                      <div className="text-xs md:text-sm mb-1" style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.7)' }}>
-                        {t('tour.sidebar.price')}
-                      </div>
-                      <div 
-                        className="text-2xl md:text-3xl font-bold"
-                        style={{
-                          background: 'linear-gradient(135deg, rgb(var(--brand-accent-rgb, 156 90 50)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 100%)',
-                          WebkitBackgroundClip: 'text',
-                          WebkitTextFillColor: 'transparent',
-                          backgroundClip: 'text'
-                        }}
-                      >
-                        {displayTour.price.currency} {displayTour.price.amount.toLocaleString()}
-                        {displayTour.price.pricePer && (
-                          <span className="text-base text-gray-600 font-normal ml-1">
-                            {getPricePerText()}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  <Link
-                    href="/contact"
-                    className="group w-full py-4 px-6 rounded-2xl font-bold text-center transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 hover:-translate-y-0.5 flex items-center justify-center gap-2"
-                    style={{
-                      background: 'linear-gradient(135deg, #ff9a56 0%, #ff7a3d 100%)',
-                      color: '#ffffff'
-                    }}
-                  >
-                    <span>{t('tour.sidebar.bookThisTour')}</span>
-                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                  </Link>
-                  
-                  <a
-                    href="https://wa.me/9779851087925"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group w-full py-4 px-6 rounded-2xl font-semibold text-center transition-all duration-300 hover:shadow-md flex items-center justify-center gap-2 border-2"
-                    style={{
-                      borderColor: '#10b981',
-                      color: '#10b981',
-                      background: 'rgba(16, 185, 129, 0.05)'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = 'rgba(16, 185, 129, 0.1)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'rgba(16, 185, 129, 0.05)';
-                    }}
-                  >
-                    <MessageCircle className="w-5 h-5" />
-                    <span>{t('tour.sidebar.whatsappInquiry')}</span>
-                  </a>
-                </div>
-
-                {/* Trust Indicators */}
-                <div className="mt-6 pt-6 border-t" style={{ borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.3)' }}>
-                  <div className="flex items-center justify-center space-x-4 text-xs md:text-sm" style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.7)' }}>
-                    <div className="flex items-center">
-                      <Shield className="w-4 h-4 mr-1" style={{ color: '#10b981' }} />
-                      {t('tour.sidebar.secureBooking')}
-                    </div>
-                    <div className="flex items-center">
-                      <Award className="w-4 h-4 mr-1" style={{ color: 'rgb(var(--brand-accent-rgb, 156 90 50))' }} />
-                      {t('tour.sidebar.trustIndicators.expertGuides')}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Quick Info Card */}
-              <div 
-                className="rounded-3xl p-6 md:p-8 shadow-lg border"
-                style={{
-                  background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgb(var(--brand-cream-rgb, 251 245 240) / 0.95) 100%)',
-                  borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.3)'
-                }}
-              >
-                <h3 
-                  className="text-xl md:text-2xl font-bold mb-6 text-center"
-                  style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)' }}
-                >
-                  {t('tour.sidebar.tourFacts')}
-                </h3>
-                <div className="space-y-4">
-                  {displayTour.duration?.days > 0 && (
-                    <div className="flex items-center justify-between p-4 rounded-2xl" style={{ background: 'rgb(var(--brand-cream-rgb, 251 245 240) / 0.5)' }}>
-                      <div className="flex items-center">
-                        <Clock className="w-5 h-5 mr-3" style={{ color: 'rgb(var(--brand-accent-rgb, 156 90 50))' }} />
-                        <span className="font-medium" style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.8)' }}>
-                          {t('tour.sidebar.duration')}
-                        </span>
-                      </div>
-                      <span className="font-bold" style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)' }}>
-                        {displayTour.duration.days} {t('tour.sidebar.days')}
-                      </span>
-                    </div>
-                  )}
-                  
-                  {displayTour.groupSize && (
-                    <div className="flex items-center justify-between p-4 rounded-2xl" style={{ background: 'rgb(var(--brand-cream-rgb, 251 245 240) / 0.5)' }}>
-                      <div className="flex items-center">
-                        <Users className="w-5 h-5 mr-3" style={{ color: 'rgb(var(--brand-accent-rgb, 156 90 50))' }} />
-                        <span className="font-medium" style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.8)' }}>
-                          {t('tour.sidebar.groupSize')}
-                        </span>
-                      </div>
-                      <span className="font-bold" style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)' }}>
-                        {displayTour.groupSize.min}-{displayTour.groupSize.max}
-                      </span>
-                    </div>
-                  )}
-
-                  {displayTour.difficulty && displayTour.difficulty !== 'N/A' && (
-                    <div className="flex items-center justify-between p-4 rounded-2xl" style={{ background: 'rgb(var(--brand-cream-rgb, 251 245 240) / 0.5)' }}>
-                      <div className="flex items-center">
-                        <Mountain className="w-5 h-5 mr-3" style={{ color: 'rgb(var(--brand-accent-rgb, 156 90 50))' }} />
-                        <span className="font-medium" style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.8)' }}>
-                          {t('tour.quickFacts.difficulty')}
-                        </span>
-                      </div>
-                      <span className="font-bold" style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)' }}>
-                        {displayTour.difficulty}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Included/Excluded */}
-              {(displayTour.included?.length > 0 || displayTour.excluded?.length > 0) && (
-                <div 
-                  className="rounded-3xl p-6 md:p-8 shadow-lg border space-y-4"
-                  style={{
-                    background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgb(var(--brand-cream-rgb, 251 245 240) / 0.95) 100%)',
-                    borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.3)'
-                  }}
-                >
-                  {displayTour.included?.length > 0 && (
-                    <div>
-                      <h3 className="font-bold mb-3 flex items-center gap-2" style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)' }}>
-                        <CheckCircle className="w-5 h-5" style={{ color: '#10b981' }} />
-                        {t('tour.content.included')}
-                      </h3>
-                      <ul className="space-y-2 text-sm">
-                        {displayTour.included.map((item, i) => (
-                          <li key={i} className="flex items-start gap-2">
-                            <CheckCircle className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: '#10b981' }} />
-                            <span style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.8)' }}>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {displayTour.excluded?.length > 0 && (
-                    <div>
-                      <h3 className="font-bold mb-3 flex items-center gap-2" style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)' }}>
-                        <XCircle className="w-5 h-5" style={{ color: '#ef4444' }} />
-                        {t('tour.content.excluded')}
-                      </h3>
-                      <ul className="space-y-2 text-sm">
-                        {displayTour.excluded.map((item, i) => (
-                          <li key={i} className="flex items-start gap-2">
-                            <XCircle className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: '#ef4444' }} />
-                            <span style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.8)' }}>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                  </ul>
                 </div>
               )}
             </div>
-          </div>
-        </div>
 
-        {/* Related Tours */}
-        {relatedTours && relatedTours.length > 0 && (
-          <section className="mt-16 md:mt-20">
-            <div className="flex items-center mb-8 md:mb-10">
-              <div 
-                className="w-12 h-12 bg-gradient-to-br rounded-2xl flex items-center justify-center mr-4 shadow-lg"
-                style={{
-                  background: 'linear-gradient(135deg, rgb(var(--brand-accent-rgb, 156 90 50)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 100%)'
-                }}
-              >
-                <TrendingUp className="w-6 h-6 text-white" />
-              </div>
-              <h2 
-                className="text-3xl md:text-4xl font-bold"
-                style={{
-                  background: 'linear-gradient(135deg, rgb(var(--brand-ink-rgb, 59 36 22)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 50%, rgb(var(--brand-accent-rgb, 156 90 50)) 100%)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text'
-                }}
-              >
-                {t('tour.related.relatedTours')}
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {relatedTours.map((relatedTour) => {
-                const translatedRelatedTour = useMemo(() => 
-                  getTranslatedTour(relatedTour, language) || relatedTour,
-                  [relatedTour, language]
-                );
-                return (
-                  <Link
-                    key={relatedTour._id}
-                    href={`/tours/${relatedTour.slug}`}
-                    className="group bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 hover:scale-105 border"
-                    style={{
-                      borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.3)'
-                    }}
-                  >
-                    {translatedRelatedTour.heroImage?.url && (
-                      <div className="relative h-48 w-full">
-                        <Image
-                          src={translatedRelatedTour.heroImage.url}
-                          alt={translatedRelatedTour.title}
-                          fill
-                          className="object-cover group-hover:scale-110 transition-transform duration-300"
-                          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
-                        />
-                      </div>
-                    )}
-                    <div className="p-4">
-                      <h3 
-                        className="font-bold text-lg mb-2 line-clamp-2"
-                        style={{ color: 'rgb(var(--brand-ink-rgb, 59 36 22) / 0.95)' }}
-                      >
-                        {translatedRelatedTour.title}
-                      </h3>
-                      {translatedRelatedTour.price?.amount > 0 && (
-                        <div 
-                          className="font-bold"
-                          style={{
-                            background: 'linear-gradient(135deg, rgb(var(--brand-accent-rgb, 156 90 50)) 0%, rgb(var(--brand-primary-rgb, 111 63 35)) 100%)',
-                            WebkitBackgroundClip: 'text',
-                            WebkitTextFillColor: 'transparent',
-                            backgroundClip: 'text'
-                          }}
-                        >
-                          {translatedRelatedTour.price.currency} {translatedRelatedTour.price.amount.toLocaleString()}
-                        </div>
+            <aside className="lg:col-span-4">
+              <div className="space-y-5 lg:sticky lg:top-32">
+                <div id="book-now" className="rounded-xl border border-[var(--yh-line)] bg-white p-5 sm:p-6">
+                  <h2 className="yh-brand text-xl font-bold text-[var(--yh-ink)]">{ui('tour.sidebar.bookThisTour')}</h2>
+                  <p className="mt-2 text-sm leading-6 text-[var(--yh-muted)]">{ui('tour.sidebar.startAdventure')}</p>
+                  {price && (
+                    <p className="mt-4 text-sm text-[var(--yh-muted)]">
+                      {ui('tour.detail.price')}{' '}
+                      <span className="text-2xl font-semibold text-[var(--yh-ink)]">
+                        {price.currency || 'USD'} {Number(price.amount).toLocaleString()}
+                      </span>{' '}
+                      {pricePer}
+                      {Number(price.discount) > 0 && (
+                        <span className="mt-1 block text-[var(--yh-copper-deep)]">{ui('tour.detail.discount', { percent: price.discount })}</span>
                       )}
-                    </div>
-                  </Link>
-                );
-              })}
+                    </p>
+                  )}
+                  <div className="mt-5 flex flex-col gap-3">
+                    <Link href="/contact" className="yh-cta-primary w-full">{ui('tour.detail.book')}</Link>
+                    <a href={SITE_CONTACT.whatsappHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center rounded-[var(--yh-radius-md)] border border-[var(--yh-line)] px-4 py-3 text-sm font-semibold text-[var(--yh-ink)]">
+                      {ui('tour.sidebar.whatsappInquiry')}
+                    </a>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-[var(--yh-line)] bg-white p-5 sm:p-6">
+                  <h3 className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--yh-copper-deep)]">{ui('tour.detail.atAGlance')}</h3>
+                  <dl>
+                    {duration && <Fact label={ui('tour.detail.duration')}>{duration}</Fact>}
+                    {difficulty && <Fact label={ui('tour.detail.difficulty')}>{difficulty}</Fact>}
+                    {group && <Fact label={ui('tour.detail.group')}>{group}</Fact>}
+                    {age && <Fact label={ui('tour.detail.age')}>{age}</Fact>}
+                    {bestTime.length > 0 && <Fact label={ui('tour.detail.bestTime')}>{bestTime.join(', ')}</Fact>}
+                    {display.countryName && countryHref && (
+                      <Fact label={ui('tour.detail.country')}>
+                        <Link href={countryHref} className="underline-offset-4 hover:underline">{display.countryName}</Link>
+                      </Fact>
+                    )}
+                    {display.regionName && regionHref && (
+                      <Fact label={ui('tour.detail.region')}>
+                        <Link href={regionHref} className="underline-offset-4 hover:underline">{display.regionName}</Link>
+                      </Fact>
+                    )}
+                    {relatedTrek?.title && trekHref && (
+                      <Fact label={ui('tour.detail.trek')}>
+                        <Link href={trekHref} className="underline-offset-4 hover:underline">{relatedTrek.title}</Link>
+                      </Fact>
+                    )}
+                  </dl>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        {days.length > 0 && (
+          <section id="itinerary" className="scroll-mt-14 border-y border-[var(--yh-line)] bg-white md:scroll-mt-24">
+            <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+              <SectionHeader title={ui('tour.detail.itinerary')} />
+              <ItineraryList days={days} ui={ui} />
             </div>
           </section>
         )}
-      </div>
 
-      {/* Structured Data for SEO */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(structuredData)
-        }}
+        {(included.length > 0 || excluded.length > 0) && (
+          <section id="included" className="scroll-mt-14 md:scroll-mt-24">
+            <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+              <SectionHeader title={ui('tour.detail.included')} />
+              <div className="grid gap-5 md:grid-cols-2">
+                {included.length > 0 && (
+                  <Panel title={ui('tour.detail.includedTitle')}>
+                    <BulletList items={included} className="!text-sm" />
+                  </Panel>
+                )}
+                {excluded.length > 0 && (
+                  <Panel title={ui('tour.detail.excludedTitle')}>
+                    <BulletList items={excluded} className="!text-sm" />
+                  </Panel>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {showStay && (
+          <section id="stay" className="scroll-mt-14 border-y border-[var(--yh-line)] bg-white md:scroll-mt-24">
+            <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+              <SectionHeader title={ui('tour.detail.stay')} />
+              <div className="grid gap-5 md:grid-cols-2">
+                {filledStay(stay) && (
+                  <Panel title={ui('tour.detail.accommodation')}>
+                    <dl>
+                      {text(stay.type) && <Fact label={ui('tour.detail.kind')}>{stay.type}</Fact>}
+                      {text(stay.name) && <Fact label={ui('tour.detail.accommodation')}>{stay.name}</Fact>}
+                      {Number(stay.rating) > 0 && <Fact label={ui('tour.detail.rating')}>{stay.rating}</Fact>}
+                    </dl>
+                    {text(stay.description) && <p className="mt-3 text-sm leading-6 text-[var(--yh-ink-muted)]">{stay.description}</p>}
+                    {items(stay.amenities).length > 0 && (
+                      <div className="mt-4">
+                        <SubLabel>{ui('tour.detail.amenities')}</SubLabel>
+                        <Chips items={items(stay.amenities)} />
+                      </div>
+                    )}
+                  </Panel>
+                )}
+                {filledService(transport, ['type', 'details']) && (
+                  <Panel title={ui('tour.detail.transport')}>
+                    {transport.included && <Fact label={ui('tour.detail.transport')}>{ui('tour.detail.includedYes')}</Fact>}
+                    {text(transport.type) && <Fact label={ui('tour.detail.kind')}>{transport.type}</Fact>}
+                    {text(transport.details) && <p className="mt-3 text-sm leading-6 text-[var(--yh-ink-muted)]">{transport.details}</p>}
+                  </Panel>
+                )}
+                {filledService(guide, ['type', 'language']) && (
+                  <Panel title={ui('tour.detail.guide')}>
+                    {guide.included && <Fact label={ui('tour.detail.guide')}>{ui('tour.detail.includedYes')}</Fact>}
+                    {text(guide.type) && <Fact label={ui('tour.detail.kind')}>{guide.type}</Fact>}
+                    {items(guide.language).length > 0 && (
+                      <div className="mt-4">
+                        <SubLabel>{ui('tour.detail.languages')}</SubLabel>
+                        <Chips items={items(guide.language)} />
+                      </div>
+                    )}
+                  </Panel>
+                )}
+                {filledService(meals, ['type', 'dietaryOptions']) && (
+                  <Panel title={ui('tour.detail.meals')}>
+                    {meals.included && <Fact label={ui('tour.detail.meals')}>{ui('tour.detail.includedYes')}</Fact>}
+                    {text(meals.type) && <Fact label={ui('tour.detail.kind')}>{meals.type}</Fact>}
+                    {items(meals.dietaryOptions).length > 0 && (
+                      <div className="mt-4">
+                        <SubLabel>{ui('tour.detail.diet')}</SubLabel>
+                        <Chips items={items(meals.dietaryOptions)} />
+                      </div>
+                    )}
+                  </Panel>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {showPrepare && (
+          <section id="prepare" className="scroll-mt-14 md:scroll-mt-24">
+            <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+              <SectionHeader title={ui('tour.detail.prepare')} />
+              <dl className="mb-8 grid gap-x-10 sm:grid-cols-2">
+                {age && <Fact label={ui('tour.detail.age')}>{age}</Fact>}
+                {bestTime.length > 0 && <Fact label={ui('tour.detail.bestTime')}>{bestTime.join(', ')}</Fact>}
+              </dl>
+              {text(display.physicalRequirement) && (
+                <p className="mb-6 max-w-3xl text-[15px] leading-7 text-[var(--yh-ink-muted)]">{display.physicalRequirement}</p>
+              )}
+              {equipment.length > 0 && (
+                <Panel title={ui('tour.detail.bring')}>
+                  <BulletList items={equipment} className="!text-sm" />
+                </Panel>
+              )}
+            </div>
+          </section>
+        )}
+
+        {showBooking && (
+          <section id="booking" className="scroll-mt-14 border-y border-[var(--yh-line)] bg-white md:scroll-mt-24">
+            <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+              <SectionHeader title={ui('tour.detail.booking')} />
+              {Number(booking.advanceBooking) > 0 && (
+                <p className="mb-6 text-[15px] text-[var(--yh-ink)]">{ui('tour.detail.advance', { days: booking.advanceBooking })}</p>
+              )}
+              <div className="grid gap-5 md:grid-cols-2">
+                {text(booking.cancellationPolicy) && (
+                  <Panel title={ui('tour.detail.cancellation')}>
+                    <p className="text-sm leading-6 text-[var(--yh-ink-muted)]">{booking.cancellationPolicy}</p>
+                  </Panel>
+                )}
+                {text(booking.refundPolicy) && (
+                  <Panel title={ui('tour.detail.refund')}>
+                    <p className="text-sm leading-6 text-[var(--yh-ink-muted)]">{booking.refundPolicy}</p>
+                  </Panel>
+                )}
+              </div>
+              {text(booking.terms) && (
+                <div className="mt-6 rounded-xl border border-[var(--yh-line)] border-l-[3px] border-l-[var(--yh-copper)] bg-white p-5">
+                  <SubLabel>{ui('tour.detail.terms')}</SubLabel>
+                  <p className="text-[15px] leading-7 text-[var(--yh-ink-muted)]">{booking.terms}</p>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {photos.length > 0 && (
+          <section id="gallery" className="scroll-mt-14 md:scroll-mt-24">
+            <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+              <SectionHeader title={ui('tour.detail.gallery')} />
+              <ul className={`grid gap-4 ${photos.length === 1 ? 'max-w-3xl' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
+                {photos.map((image) => (
+                  <li key={image.url} className="overflow-hidden rounded-xl border border-[var(--yh-line)] bg-white">
+                    <div className="relative aspect-[4/3] bg-[var(--yh-mist)]">
+                      <Image
+                        src={mediaPath(image.url)}
+                        alt={photoAlt(image.alt, display.title)}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-cover"
+                        loading="lazy"
+                      />
+                    </div>
+                    {image.caption && <p className="px-4 py-3 text-sm text-[var(--yh-muted)]">{image.caption}</p>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
+
+        {related.length > 0 && (
+          <section id="related" className="scroll-mt-14 border-t border-[var(--yh-line)] bg-white md:scroll-mt-24">
+            <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+              <SectionHeader title={ui('tour.detail.related')} intro={ui('tour.detail.relatedIntro')} />
+              <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {related.map((item) => (
+                  <li key={item._id || item.slug}>
+                    <Link
+                      href={`/tours/${item.slug}`}
+                      className="group flex h-full flex-col overflow-hidden rounded-xl border border-[var(--yh-line)] bg-white transition-colors hover:border-[var(--yh-copper)]"
+                    >
+                      <div className="relative aspect-[16/10] bg-[var(--yh-mist)]">
+                        {item.heroImage?.url && (
+                          <Image
+                            src={mediaPath(item.heroImage.url)}
+                            alt={photoAlt(item.heroImage.alt, item.title)}
+                            fill
+                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                            className="object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
+                            loading="lazy"
+                          />
+                        )}
+                      </div>
+                      <div className="flex flex-1 flex-col p-5">
+                        <h3 className="text-lg font-semibold leading-snug text-[var(--yh-ink)] group-hover:text-[var(--yh-copper-deep)]">{item.title}</h3>
+                        <p className="mt-1.5 text-sm text-[var(--yh-muted)]">
+                          {[item.destination || item.countryName, durationLabel(item.duration, ui)].filter(Boolean).join(' · ')}
+                        </p>
+                        {item.description && <p className="mt-3 line-clamp-2 text-[15px] leading-6 text-[var(--yh-muted)]">{item.description}</p>}
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
+
+        <section className="bg-[var(--yh-slate)] text-white">
+          <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-14 sm:px-6 sm:py-16 md:flex-row md:items-center md:justify-between lg:px-8">
+            <div className="max-w-xl">
+              <h2 className="yh-brand text-[1.75rem] font-bold leading-tight sm:text-3xl">{ui('tour.detail.ctaTitle', { tour: display.title })}</h2>
+              <p className="mt-3 text-base leading-7 text-[var(--yh-mist)]">{ui('tour.detail.ctaBody')}</p>
+              <p className="mt-4 text-sm text-[var(--yh-mist-deep)]">
+                {ui('tour.detail.ctaCall')}:{' '}
+                <a href={SITE_CONTACT.phoneHref} className="font-semibold text-white underline underline-offset-4">
+                  {SITE_CONTACT.phone}
+                </a>
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <a href="#book-now" className="yh-cta-primary">{ui('tour.detail.book')}</a>
+              <Link href="/tours" className="yh-cta-secondary">{ui('tour.detail.browse')}</Link>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <StickyCtaBar
+        whatsappNumber="9779851087925"
+        inquiryLabel={ui('tour.detail.book')}
+        onInquiryClick={() => document.getElementById('book-now')?.scrollIntoView({ behavior: 'smooth' })}
       />
-
-      <Footer />
+      <Suspense fallback={null}>
+        <Footer />
+      </Suspense>
     </>
   );
 }

@@ -5,6 +5,11 @@ describe('toCard', () => {
   it('keeps what a card shows and drops the rest', () => {
     const card = toCard({ id: '1', title: 'EBC', featured: false, priceFrom: 0, content: { faq: [1] }, itinerary: [{}], meta: {}, subtitle: null });
     expect(card).toEqual({ id: '1', title: 'EBC', featured: false, priceFrom: 0 });
+    expect(toCard({ id: '2', type: 'cultural', category: 'trekking', itinerary: [{}] })).toEqual({
+      id: '2',
+      type: 'cultural',
+      category: 'trekking',
+    });
   });
 
   it('keeps only the card text of each language', () => {

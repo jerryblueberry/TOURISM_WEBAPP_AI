@@ -5,7 +5,6 @@ import Category from '@/models/Category';
 import Country from '@/models/Country';
 import Region from '@/models/Region';
 import Trek from '@/models/Trek';
-import CompactAppealingNavbar from "@/app/components/CompactAppealingNavbar";
 import Link from 'next/link';
 import Image from '@/components/SiteImage';
 import { serializeForClient, serializeBatch } from '@/lib/serialization';
@@ -150,7 +149,6 @@ export default async function CategoryPage({ params }) {
     
     return (
       <>
-        <CompactAppealingNavbar />
         
         {/* Hero Section */}
         <section className="relative h-[400px] overflow-hidden">

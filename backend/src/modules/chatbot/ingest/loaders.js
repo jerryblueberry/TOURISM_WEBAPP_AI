@@ -28,7 +28,10 @@ export async function loadTrekDocs() {
 
   const docs = [];
   for (const trek of treks) {
-    const href = `/${trek.slug}`;
+    const href =
+      trek.country?.slug && trek.region?.slug
+        ? `/${trek.country.slug}/${trek.region.slug}/${trek.slug}`
+        : `/${trek.slug}`;
     const baseMeta = {
       entityType: 'trek',
       entityId: trek.id,
@@ -49,6 +52,7 @@ export async function loadTrekDocs() {
       trek.bestMonths?.length && `Best months: ${trek.bestMonths.join(', ')}`,
       trek.country?.name && `Country: ${trek.country.name}`,
       trek.region?.name && `Region: ${trek.region.name}`,
+      `Page: ${href}`,
       ...flattenJson(trek.content, ''),
       ...flattenJson(trek.pricing, 'Pricing '),
       ...flattenJson(trek.industry, ''),
@@ -114,7 +118,7 @@ export async function loadCountryDocs() {
     title: c.name,
     href: `/${c.slug}`,
     section: 'Country',
-    pageContent: [`Country: ${c.name}`, ...flattenText(c.content), ...flattenText(c.meta)].join('\n'),
+    pageContent: [`Country: ${c.name}`, `Page: /${c.slug}`, ...flattenText(c.content), ...flattenText(c.stats), ...flattenText(c.meta)].join('\n'),
   }));
 }
 
@@ -133,6 +137,7 @@ export async function loadRegionDocs() {
     pageContent: [
       `Region: ${r.name}`,
       r.country?.name && `Country: ${r.country.name}`,
+      r.country?.slug && `Page: /${r.country.slug}/${r.slug}`,
       ...flattenText(r.content),
       ...flattenText(r.meta),
     ]
@@ -144,18 +149,81 @@ export async function loadRegionDocs() {
 export async function loadTourDocs() {
   const rows = await prisma.tour.findMany({
     where: { visible: true },
+    include: {
+      country: { select: { name: true, slug: true } },
+      region: { select: { name: true, slug: true } },
+    },
   });
-  return rows.map((t) => ({
-    entityType: 'tour',
-    entityId: t.id,
-    slug: t.slug,
-    title: t.title,
-    href: t.slug ? `/tours/${t.slug}` : '/',
-    section: 'Tour',
-    pageContent: [`Tour: ${t.title}`, ...flattenJson(t.content), ...flattenJson(t.pricing)]
-      .filter(Boolean)
-      .join('\n'),
-  }));
+  const docs = [];
+  for (const t of rows) {
+    const href = t.slug ? `/tours/${t.slug}` : '/tours';
+    const content = t.content && typeof t.content === 'object' ? t.content : {};
+    const base = {
+      entityType: 'tour',
+      entityId: t.id,
+      slug: t.slug,
+      title: t.title,
+      href,
+    };
+    docs.push({
+      ...base,
+      section: 'Tour',
+      pageContent: [
+        `Tour: ${t.title}`,
+        `Page: ${href}`,
+        t.type && `Type: ${t.type}`,
+        content.subtitle && `Subtitle: ${content.subtitle}`,
+        content.shortDescription && `Summary: ${content.shortDescription}`,
+        content.longDescription && `Description: ${content.longDescription}`,
+        content.destination && `Destination: ${content.destination}`,
+        content.difficulty && `Difficulty: ${content.difficulty}`,
+        content.durationDays && `Duration: ${content.durationDays} days`,
+        content.durationNights && `Nights: ${content.durationNights}`,
+        t.country?.name && `Country: ${t.country.name}`,
+        t.region?.name && `Region: ${t.region.name}`,
+        ...flattenText(content.highlights, 'Highlight'),
+        ...flattenText(content.included, 'Included'),
+        ...flattenText(content.excluded, 'Not included'),
+        ...flattenText(content.bestTime, 'Best time'),
+        ...flattenText(content.physicalRequirement, 'Physical requirement'),
+        ...flattenText(content.groupSize, 'Group size'),
+        ...flattenText(content.accommodation, 'Accommodation'),
+        ...flattenText(content.meals, 'Meals'),
+        ...flattenText(content.transportation, 'Transport'),
+        ...flattenText(content.guide, 'Guide'),
+        ...flattenText(t.pricing, 'Pricing'),
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    });
+    if (Array.isArray(content.itinerary) && content.itinerary.length) {
+      docs.push({
+        ...base,
+        section: 'Itinerary',
+        pageContent: content.itinerary
+          .map((day, i) => {
+            const meals =
+              day.meals && typeof day.meals === 'object'
+                ? Object.entries(day.meals)
+                    .filter(([, on]) => on)
+                    .map(([name]) => name)
+                    .join(', ')
+                : day.meals;
+            return [
+              `Day ${day.day || day.dayNumber || i + 1}: ${day.title || ''}`.trim(),
+              day.description,
+              Array.isArray(day.activities) && day.activities.length && `Activities: ${day.activities.join(', ')}`,
+              meals && `Meals: ${meals}`,
+              day.accommodation && `Stay: ${day.accommodation}`,
+            ]
+              .filter(Boolean)
+              .join('\n');
+          })
+          .join('\n\n'),
+      });
+    }
+  }
+  return docs;
 }
 
 export async function loadCompanyDocs() {

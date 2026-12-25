@@ -84,7 +84,7 @@ export async function cachedQuery(queryFn, cacheKey, options = {}) {
   const {
     revalidate = CACHE_CONFIG.MEDIUM.revalidate,
     tags = [],
-    keyPrefix = 'query-v2' // bump when the API response shape changes
+    keyPrefix = 'query-v3' // bump when the API response shape changes
   } = options;
 
   const fullKey = `${keyPrefix}:${cacheKey}`;
@@ -133,10 +133,10 @@ export async function getCachedFeaturedCountries(limit = 3) {
 
   return cachedQuery(
     async () => {
-      const data = await apiGet('/countries', { featured: 'true', limit });
+      const data = await apiGet('/countries', { featured: 'true', limit, view: 'card' });
       return serializeBatch(withMongoId(data.items || []));
     },
-    `featured-countries-${limit}`,
+    `featured-countries-card-${limit}`,
     {
       revalidate: CACHE_CONFIG.MEDIUM.revalidate,
       tags: [CACHE_CONFIG.TAGS.COUNTRIES]
@@ -193,10 +193,10 @@ export async function getCachedTours({ featured = false, limit = 100 } = {}) {
 
   return cachedQuery(
     async () => {
-      const data = await apiGet('/tours', { featured: featured ? 'true' : undefined, limit });
+      const data = await apiGet('/tours', { featured: featured ? 'true' : undefined, limit, view: 'card' });
       return serializeBatch(withMongoId(data.items || []));
     },
-    `tours-${featured ? 'featured' : 'all'}-${limit}`,
+    `tours-card-${featured ? 'featured' : 'all'}-${limit}`,
     {
       revalidate: CACHE_CONFIG.MEDIUM.revalidate,
       tags: [CACHE_CONFIG.TAGS.TOURS]
@@ -703,6 +703,9 @@ export async function getCachedRegionGallery(regionId) {
 }
 
 const TREK_PAGE_SIZE = 9;
+const REGION_PAGE_SIZE = 9;
+const REGION_CARD_LIMIT = 100;
+const REGION_SORTS = new Set(['name', 'treks', 'altitude']);
 const TREK_SORTS = {
   name: { sort: 'title', dir: 'asc' },
   duration: { sort: 'days', dir: 'asc' },
@@ -725,6 +728,151 @@ function slimRegionCard(region) {
     trekCount: region.trekCount || region.stats?.totalTreks || 0,
     translations: region.translations || undefined,
   };
+}
+
+function slimRegionIndexCard(region) {
+  const country = slugOf(region.country) || region.countrySlug || '';
+  const translations = region.translations && typeof region.translations === 'object'
+    ? Object.fromEntries(
+        Object.entries(region.translations).map(([language, text]) => [
+          language,
+          {
+            name: text?.name,
+            shortDescription: text?.shortDescription || text?.description,
+          },
+        ])
+      )
+    : undefined;
+  return {
+    slug: region.slug,
+    name: region.name,
+    image: region.image || region.featuredImage || null,
+    country,
+    countryName: region.countryName || region.countryLabel || nameOf(region.country, ''),
+    shortDescription: region.shortDescription || region.description || '',
+    trekCount: Number(region.trekCount || region.stats?.totalTreks || 0) || 0,
+    accessibility: String(region.accessibility || '').toLowerCase(),
+    altitudeMax: Number(region.altitude?.max || 0) || 0,
+    featured: Boolean(region.featured),
+    translations,
+  };
+}
+
+function compareRegions(sort) {
+  if (sort === 'treks') return (a, b) => b.trekCount - a.trekCount || a.name.localeCompare(b.name);
+  if (sort === 'altitude') return (a, b) => b.altitudeMax - a.altitudeMax || a.name.localeCompare(b.name);
+  return (a, b) => a.name.localeCompare(b.name);
+}
+
+async function fetchRegionCards(apiGet, listFromResponse, withMongoId) {
+  const first = await apiGet('/regions', { page: 1, limit: REGION_CARD_LIMIT, view: 'card', sort: 'name', dir: 'asc' });
+  const items = withMongoId(listFromResponse(first));
+  const pages = Math.max(1, Number(first.pages) || 1);
+  for (let page = 2; page <= pages; page += 1) {
+    const next = await apiGet('/regions', { page, limit: REGION_CARD_LIMIT, view: 'card', sort: 'name', dir: 'asc' });
+    items.push(...withMongoId(listFromResponse(next)));
+  }
+  return items;
+}
+
+/**
+ * Public regions index. One slim card list is enough to filter, sort and page
+ * without downloading full region records or running a trek aggregate.
+ */
+export async function getCachedRegionIndex(options = {}) {
+  const { apiGet, withMongoId, listFromResponse } = await import('@/lib/apiClient');
+  const { serializeBatch } = await import('@/lib/serialization');
+  const { mediaPath } = await import('@/lib/mediaPath');
+
+  const page = Math.max(1, Number(options.page) || 1);
+  const country = String(options.country || '').toLowerCase();
+  const accessibility = String(options.accessibility || '').toLowerCase();
+  const featured = options.featured === 'true' || options.featured === true;
+  const sort = REGION_SORTS.has(options.sort) ? options.sort : 'name';
+
+  return cachedQuery(
+    async () => {
+      const [rawRegions, trekFiltersRes, featuredTreksRes] = await Promise.all([
+        fetchRegionCards(apiGet, listFromResponse, withMongoId),
+        apiGet('/treks/filters').catch(() => ({ data: {} })),
+        apiGet('/treks', { featured: 'true', limit: 6, view: 'card', sort: 'title', dir: 'asc' }),
+      ]);
+
+      const allRegions = serializeBatch(rawRegions).map((region) => {
+        const card = slimRegionIndexCard(region);
+        return { ...card, image: mediaPath(card.image || '') || null };
+      });
+
+      const countries = [];
+      const seenCountries = new Set();
+      const accessSet = new Set();
+      for (const region of allRegions) {
+        if (region.country && !seenCountries.has(region.country)) {
+          seenCountries.add(region.country);
+          countries.push({ slug: region.country, name: region.countryName || region.country });
+        }
+        if (region.accessibility) accessSet.add(region.accessibility);
+      }
+      countries.sort((a, b) => a.name.localeCompare(b.name));
+
+      let filtered = allRegions;
+      if (country) filtered = filtered.filter((region) => region.country === country);
+      if (accessibility) filtered = filtered.filter((region) => region.accessibility === accessibility);
+      if (featured) filtered = filtered.filter((region) => region.featured);
+      filtered = [...filtered].sort(compareRegions(sort));
+
+      const total = filtered.length;
+      const pages = Math.max(1, Math.ceil(total / REGION_PAGE_SIZE) || 1);
+      const currentPage = Math.min(page, pages);
+      const start = (currentPage - 1) * REGION_PAGE_SIZE;
+      const regions = filtered.slice(start, start + REGION_PAGE_SIZE);
+
+      const trekFilters = trekFiltersRes?.data || {};
+      const treks = serializeBatch(withMongoId(listFromResponse(featuredTreksRes))).map((trek) => {
+        const card = slimTrekCard(trek);
+        return {
+          ...card,
+          featuredImage: mediaPath(trek.featuredImage || trek.image || '') || null,
+        };
+      });
+
+      const heroImage =
+        allRegions.find((region) => region.featured && region.image)?.image ||
+        allRegions.find((region) => region.image)?.image ||
+        treks[0]?.featuredImage ||
+        null;
+
+      return {
+        regions,
+        treks,
+        filters: {
+          countries,
+          accessibility: [...accessSet].sort(),
+        },
+        stats: {
+          regions: allRegions.length,
+          treks: Number(trekFilters.total) || allRegions.reduce((sum, region) => sum + region.trekCount, 0),
+          countries: countries.length,
+          featured: allRegions.filter((region) => region.featured).length,
+        },
+        heroImage,
+        pagination: {
+          page: currentPage,
+          limit: REGION_PAGE_SIZE,
+          total,
+          pages,
+          hasNextPage: currentPage < pages,
+          hasPrevPage: currentPage > 1,
+        },
+        query: { page: currentPage, country, accessibility, featured, sort },
+      };
+    },
+    `region-index-v1-${page}-${country}-${accessibility}-${featured}-${sort}`,
+    {
+      revalidate: CACHE_CONFIG.SHORT.revalidate,
+      tags: [CACHE_CONFIG.TAGS.TREKS, CACHE_CONFIG.TAGS.REGIONS, CACHE_CONFIG.TAGS.COUNTRIES],
+    }
+  );
 }
 
 /**

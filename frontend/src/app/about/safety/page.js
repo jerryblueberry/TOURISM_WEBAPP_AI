@@ -1,4 +1,3 @@
-import CompactAppealingNavbar from "@/app/components/CompactAppealingNavbar";
 import Footer from "@/app/components/Footer";
 import { generateMetadata as generateSEOMetadata, getKeywordsForContent } from '@/lib/seo';
 import SafetyPageClient from "./SafetyPageClient";
@@ -25,7 +24,6 @@ export const metadata = generateSEOMetadata({
 export default async function SafetyPage() {
   return (
     <>
-      <CompactAppealingNavbar />
       <SafetyPageClient />
       <Footer />
     </>

@@ -1,9 +1,10 @@
+import { cache } from 'react';
 import { getApiBaseUrl } from './apiClient';
 
 const MAX_DESTINATIONS = 6;
 
 /** Live menu data. Refreshed after every admin change; a slow or failed API returns {} so callers just show less. */
-export async function getMenu(path) {
+export const getMenu = cache(async function getMenu(path) {
   try {
     const res = await fetch(`${getApiBaseUrl().replace(/\/$/, '')}/menu/${path}`, {
       next: { revalidate: 300, tags: ['content', 'menu'] },
@@ -14,13 +15,13 @@ export async function getMenu(path) {
     console.error(`Footer: could not load ${path}:`, error.message);
     return {};
   }
-}
+});
 
 /**
  * Footer links, taken from Admin > Menu and the published regions.
  * Loaded on the server so the links are in the page HTML, and trimmed to what the footer shows.
  */
-export async function getFooterData() {
+export const getFooterData = cache(async function getFooterData() {
   const [menu, places, about] = await Promise.all([
     getMenu('headers'),
     getMenu('destinations'),
@@ -47,4 +48,4 @@ export async function getFooterData() {
     : [];
 
   return { destinations, explore, company };
-}
+});

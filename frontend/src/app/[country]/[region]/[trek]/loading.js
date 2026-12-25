@@ -1,5 +1,5 @@
-import { PlacePageSkeleton } from '@/app/components/LoadingSkeleton';
+import PublicPageLoader from '@/app/components/PublicPageLoader';
 
-export default function TrekLoading() {
-  return <PlacePageSkeleton />;
+export default function Loading() {
+  return <PublicPageLoader />;
 }

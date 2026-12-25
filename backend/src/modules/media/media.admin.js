@@ -87,13 +87,30 @@ export function buildMediaWhere({ q, scope, type, status, foldersInScope } = {})
   return and.length ? { AND: and } : {};
 }
 
+const LIST_FIELDS = {
+  id: true,
+  path: true,
+  url: true,
+  alt: true,
+  size: true,
+  width: true,
+  height: true,
+  mimeType: true,
+  folder: true,
+  status: true,
+  blurHash: true,
+  createdAt: true,
+};
+
 /** Adds the fields the screens need (display name, scope) without touching the stored row. */
 export function presentAsset(asset) {
+  const isDocument = asset.mimeType === 'application/pdf';
   return {
     ...asset,
     name: fileNameOf(asset.path) || fileNameOf(asset.url),
     scope: scopeOfFolder(asset.folder),
-    isDocument: asset.mimeType === 'application/pdf',
+    isDocument,
+    thumbUrl: isDocument ? null : asset.thumbUrl || null,
   };
 }
 
@@ -109,7 +126,7 @@ export async function listAdminMedia(query = {}, db = prisma) {
   const where = buildMediaWhere({ q: query.q, scope, type: query.type, status: query.status, foldersInScope });
   const [total, items] = await Promise.all([
     db.mediaAsset.count({ where }),
-    db.mediaAsset.findMany({ where, orderBy: mediaOrderBy(query.sort), skip, take: limit }),
+    db.mediaAsset.findMany({ where, orderBy: mediaOrderBy(query.sort), skip, take: limit, select: LIST_FIELDS }),
   ]);
   return { items: items.map(presentAsset), total, page, limit };
 }

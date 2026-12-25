@@ -1,4 +1,3 @@
-import CompactAppealingNavbar from "@/app/components/CompactAppealingNavbar";
 import Footer from "@/app/components/Footer";
 import ContactPageClient from "./ContactPageClient";
 
@@ -18,7 +17,6 @@ export const metadata = {
 export default function ContactPage() {
   return (
     <>
-      <CompactAppealingNavbar />
       <ContactPageClient />
       <Footer />
     </>

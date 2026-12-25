@@ -52,7 +52,8 @@ describe('appointmentFlow helpers', () => {
   });
 
   it('rejects non-Nepali phone numbers and does not confuse dates with phones', () => {
-    expect(extractContact('9861816233').phone).toBe('9861816233');
+    expect(extractContact('9851134724').phone).toBe('9851134724');
+    expect(extractContact('09851134724').phone).toBe('9851134724');
     expect(extractContact('+1 415 555 1234').phone).toBe(null);
     expect(extractContact('2026-12-16 15:00').phone).toBe(null);
   });

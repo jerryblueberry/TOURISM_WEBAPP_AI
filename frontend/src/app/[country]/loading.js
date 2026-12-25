@@ -1,6 +1,5 @@
-import { CountryPageSkeleton } from '@/app/components/LoadingSkeleton';
+import PublicPageLoader from '@/app/components/PublicPageLoader';
 
-export default function CountryLoading() {
-  return <CountryPageSkeleton />;
+export default function Loading() {
+  return <PublicPageLoader />;
 }
-

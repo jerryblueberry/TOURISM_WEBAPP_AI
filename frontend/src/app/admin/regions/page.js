@@ -141,7 +141,17 @@ function RegionsList() {
   const [page, setPage] = useState(1);
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  // null until the viewport is known, so the hidden layout never downloads its photos
+  const [wide, setWide] = useState(null);
   const q = useDebounced(query.trim());
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   const countries = useAdminData('/api/countries?admin=true&limit=100&fields=options');
   const countryList = useMemo(
@@ -280,7 +290,7 @@ function RegionsList() {
 
       {error && !data ? (
         <ErrorState message="We couldn't load the regions." onRetry={refresh} />
-      ) : isLoading ? (
+      ) : isLoading || wide === null ? (
         <Surface className="space-y-3 p-4">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="flex items-center gap-3">
@@ -321,84 +331,84 @@ function RegionsList() {
         />
       ) : (
         <>
-          {/* Desktop / tablet: table */}
-          <Surface className="hidden overflow-hidden p-0 md:block">
-            <div className="overflow-x-auto">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>Region</th>
-                    <th>Status</th>
-                    <th className="text-right">Treks</th>
-                    <th className="text-right">Tours</th>
-                    <th>Visible</th>
-                    <th>Featured</th>
-                    <th className="text-right">
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {regions.map((r) => (
-                    <tr key={r.id}>
-                      <td className="max-w-[22rem]">
-                        <NameCell region={r} />
-                      </td>
-                      <td>
-                        <StatusPill tone={STATUS_TONE[r.status] || 'neutral'}>{STATUS_LABEL[r.status] || r.status}</StatusPill>
-                      </td>
-                      <td className="text-right tabular-nums">{r.treks}</td>
-                      <td className="text-right tabular-nums">{r.tours}</td>
-                      <td>
-                        <Switch checked={r.visible} onChange={() => toggle(r, 'visible')} label={r.visible ? 'Hide from website' : 'Show on website'} />
-                      </td>
-                      <td>
-                        <FeaturedToggle region={r} onToggle={toggle} />
-                      </td>
-                      <td>
-                        <RowActions region={r} onDelete={setToDelete} />
-                      </td>
+          {wide ? (
+            <Surface className="overflow-hidden p-0">
+              <div className="overflow-x-auto">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Region</th>
+                      <th>Status</th>
+                      <th className="text-right">Treks</th>
+                      <th className="text-right">Tours</th>
+                      <th>Visible</th>
+                      <th>Featured</th>
+                      <th className="text-right">
+                        <span className="sr-only">Actions</span>
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Surface>
-
-          {/* Mobile: cards */}
-          <ul className="space-y-3 md:hidden">
-            {regions.map((r) => (
-              <li key={r.id} className="admin-surface p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <NameCell region={r} />
-                  <FeaturedToggle region={r} onToggle={toggle} />
-                </div>
-                {r.summary && (
-                  <p className="mt-3 line-clamp-2 text-[color:var(--admin-fg-secondary)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
-                    {r.summary}
-                  </p>
-                )}
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <StatusPill tone={STATUS_TONE[r.status] || 'neutral'}>{STATUS_LABEL[r.status] || r.status}</StatusPill>
-                  <StatusPill tone={r.visible ? 'success' : 'neutral'}>{r.visible ? 'Visible' : 'Hidden'}</StatusPill>
-                  <StatusPill tone="accent">
-                    {r.treks} {r.treks === 1 ? 'trek' : 'treks'}
-                  </StatusPill>
-                </div>
-                <div className="mt-4 flex items-center justify-between border-t border-[color:var(--admin-border)] pt-3">
-                  <label className="flex items-center gap-2" style={{ fontSize: 'var(--admin-text-sm)' }}>
-                    <Switch checked={r.visible} onChange={() => toggle(r, 'visible')} label={r.visible ? 'Hide from website' : 'Show on website'} />
-                    {r.visible ? (
-                      <Eye className="h-4 w-4 text-[color:var(--admin-fg-muted)]" aria-hidden />
-                    ) : (
-                      <EyeOff className="h-4 w-4 text-[color:var(--admin-fg-muted)]" aria-hidden />
-                    )}
-                  </label>
-                  <RowActions region={r} onDelete={setToDelete} />
-                </div>
-              </li>
-            ))}
-          </ul>
+                  </thead>
+                  <tbody>
+                    {regions.map((r) => (
+                      <tr key={r.id}>
+                        <td className="max-w-[22rem]">
+                          <NameCell region={r} />
+                        </td>
+                        <td>
+                          <StatusPill tone={STATUS_TONE[r.status] || 'neutral'}>{STATUS_LABEL[r.status] || r.status}</StatusPill>
+                        </td>
+                        <td className="text-right tabular-nums">{r.treks}</td>
+                        <td className="text-right tabular-nums">{r.tours}</td>
+                        <td>
+                          <Switch checked={r.visible} onChange={() => toggle(r, 'visible')} label={r.visible ? 'Hide from website' : 'Show on website'} />
+                        </td>
+                        <td>
+                          <FeaturedToggle region={r} onToggle={toggle} />
+                        </td>
+                        <td>
+                          <RowActions region={r} onDelete={setToDelete} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Surface>
+          ) : (
+            <ul className="space-y-3">
+              {regions.map((r) => (
+                <li key={r.id} className="admin-surface p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <NameCell region={r} />
+                    <FeaturedToggle region={r} onToggle={toggle} />
+                  </div>
+                  {r.summary && (
+                    <p className="mt-3 line-clamp-2 text-[color:var(--admin-fg-secondary)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
+                      {r.summary}
+                    </p>
+                  )}
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <StatusPill tone={STATUS_TONE[r.status] || 'neutral'}>{STATUS_LABEL[r.status] || r.status}</StatusPill>
+                    <StatusPill tone={r.visible ? 'success' : 'neutral'}>{r.visible ? 'Visible' : 'Hidden'}</StatusPill>
+                    <StatusPill tone="accent">
+                      {r.treks} {r.treks === 1 ? 'trek' : 'treks'}
+                    </StatusPill>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between border-t border-[color:var(--admin-border)] pt-3">
+                    <label className="flex items-center gap-2" style={{ fontSize: 'var(--admin-text-sm)' }}>
+                      <Switch checked={r.visible} onChange={() => toggle(r, 'visible')} label={r.visible ? 'Hide from website' : 'Show on website'} />
+                      {r.visible ? (
+                        <Eye className="h-4 w-4 text-[color:var(--admin-fg-muted)]" aria-hidden />
+                      ) : (
+                        <EyeOff className="h-4 w-4 text-[color:var(--admin-fg-muted)]" aria-hidden />
+                      )}
+                    </label>
+                    <RowActions region={r} onDelete={setToDelete} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
 
           <div className="mt-3 flex items-center justify-between gap-3">
             <p className="text-[color:var(--admin-fg-muted)]" style={{ fontSize: 'var(--admin-text-xs)' }}>

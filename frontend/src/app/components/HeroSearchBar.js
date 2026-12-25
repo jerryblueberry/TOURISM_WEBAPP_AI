@@ -104,7 +104,7 @@ export default function HeroSearchBar() {
       className="relative z-20 w-full max-w-2xl scroll-mt-24"
       onBlur={(e) => e.relatedTarget && !root.current?.contains(e.relatedTarget) && setOpen(false)}
     >
-      <form role="search" onSubmit={onSubmit} className="yh-glass flex h-14 items-center gap-3 rounded-full pl-5 pr-1.5 sm:h-16 sm:pl-6 sm:pr-2">
+      <form role="search" onSubmit={onSubmit} className="yh-glass yh-hero-search flex h-14 items-center gap-3 rounded-full pl-5 pr-1.5 sm:h-16 sm:pl-6 sm:pr-2">
         <Search className="h-5 w-5 flex-shrink-0 text-white/80" aria-hidden />
         <input
           ref={input}
@@ -147,7 +147,7 @@ export default function HeroSearchBar() {
         <button
           type="submit"
           aria-label={t('search.submit')}
-          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-[var(--yh-copper)] text-white transition-colors hover:bg-[var(--yh-copper-deep)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-12 sm:w-12"
+          className="yh-hero-search-submit flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-[var(--yh-copper)] text-white transition-colors hover:bg-[var(--yh-copper-deep)] sm:h-12 sm:w-12"
         >
           <ArrowRight className="h-5 w-5" aria-hidden />
         </button>

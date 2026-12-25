@@ -3,17 +3,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
-  MessageCircle,
   X,
   Send,
   ThumbsUp,
   ThumbsDown,
   RotateCcw,
-  Mountain,
   Sparkles,
   CalendarClock,
 } from 'lucide-react';
+import LOGO from '@/app/assets/brand/logo.webp';
+import ChatLauncher from './ChatLauncher';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/$/, '');
 const SESSION_KEY = 'yh_chat_session';
@@ -21,11 +22,50 @@ const APPOINTMENT_PROMPT = 'I would like to book an office appointment';
 const MANAGE_APPOINTMENT_PROMPT = 'I need to cancel or reschedule my appointment';
 const RENTAL_PROMPT = 'I would like to rent trek gear';
 
-const STARTERS = [
-  'Where is your office?',
-  'Best trek for beginners?',
-  'How hard is Everest Classic?',
-];
+const SKIP_PAGE = new Set([
+  'admin',
+  'api',
+  'blog',
+  'styles',
+  'travel-info',
+  'tours',
+  'contact',
+  'about',
+  'gallery',
+  'treks',
+  'resources',
+  'legal',
+  'activities',
+]);
+
+function pageFromPath(pathname) {
+  const clean = String(pathname || '').split('?')[0].replace(/\/+$/, '') || '/';
+  const parts = clean.split('/').filter(Boolean);
+  if (!parts.length) return { kind: 'home', path: '/', trekSlug: null };
+  if (parts[0] === 'tours' && parts[1]) return { kind: 'tour', path: `/tours/${parts[1]}`, trekSlug: null };
+  if (parts.length === 3 && !SKIP_PAGE.has(parts[0])) {
+    return { kind: 'trek', path: clean, trekSlug: parts[2] };
+  }
+  if (parts.length === 2 && !SKIP_PAGE.has(parts[0])) return { kind: 'region', path: clean, trekSlug: null };
+  if (parts.length === 1 && !SKIP_PAGE.has(parts[0])) return { kind: 'country', path: clean, trekSlug: null };
+  return { kind: 'page', path: clean, trekSlug: null };
+}
+
+function startersFor(page) {
+  if (page.kind === 'trek') {
+    return ['How difficult is this trek?', 'What is the best season for this trek?', 'How many days is this trek?'];
+  }
+  if (page.kind === 'tour') {
+    return ['How long is this tour?', 'What is included in this tour?', 'What is the best time for this tour?'];
+  }
+  if (page.kind === 'region') {
+    return ['Which treks are in this region?', 'What is the best season here?', 'How do I reach this region?'];
+  }
+  if (page.kind === 'country') {
+    return ['Which treks do you offer here?', 'What is the best season to visit?', 'Where is your office?'];
+  }
+  return ['Where is your office?', 'Which trek is best for beginners?', 'How difficult is Everest Classic?'];
+}
 
 const KTM_OFFSET_MS = (5 * 60 + 45) * 60 * 1000;
 const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -38,9 +78,11 @@ function isValidEmailClient(email) {
 }
 
 function normalizeNepalPhoneClient(phone) {
-  const cleaned = String(phone || '').replace(/[^\d+]/g, '');
-  if (cleaned.startsWith('00977')) return `+977${cleaned.slice(5)}`;
-  if (/^977(?:9[6-8]\d{8}|[1-9]\d{7})$/.test(cleaned)) return `+${cleaned}`;
+  let cleaned = String(phone || '').replace(/[^\d+]/g, '');
+  if (cleaned.startsWith('00977')) cleaned = `+977${cleaned.slice(5)}`;
+  else if (/^977(?:9[6-8]\d{8}|[1-9]\d{7})$/.test(cleaned)) cleaned = `+${cleaned}`;
+  if (/^09[6-8]\d{8}$/.test(cleaned)) cleaned = cleaned.slice(1);
+  if (/^\+97709[6-8]\d{8}$/.test(cleaned)) cleaned = `+977${cleaned.slice(5)}`;
   return cleaned;
 }
 
@@ -143,15 +185,6 @@ function SlotPickerCard({ slots, interactive, busy, onSelect }) {
   );
 }
 
-function detectTrekSlug(pathname) {
-  if (!pathname) return null;
-  const parts = pathname.split('/').filter(Boolean);
-  if (parts.length >= 1 && !['admin', 'api', 'blog', 'styles', 'travel-info', 'tours'].includes(parts[0])) {
-    return parts[parts.length - 1];
-  }
-  return null;
-}
-
 /** Light markdown → React nodes (paragraphs, bullets, bold). */
 function MessageBody({ text }) {
   if (!text) return null;
@@ -220,7 +253,9 @@ function TypingDots() {
 /** Mounted by ChatWidget on the first click, so it starts open. */
 export default function ChatAssistant() {
   const pathname = usePathname();
-  const trekSlug = useMemo(() => detectTrekSlug(pathname), [pathname]);
+  const page = useMemo(() => pageFromPath(pathname), [pathname]);
+  const trekSlug = page.trekSlug;
+  const starters = useMemo(() => startersFor(page), [page]);
   const [open, setOpen] = useState(true);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -284,7 +319,7 @@ export default function ChatAssistant() {
       if (!isControlOrQuestion && expectingField === 'phone') {
         if (!isValidNepalPhoneClient(message)) {
           setValidationError(
-            'Enter a valid Nepali phone number: 10-digit mobile (98/97/96XXXXXXXX, with or without +977) or Nepali landline (e.g. 01-4123456).'
+            'Enter a valid Nepali phone number, such as 09851134724, 9851134724, or +977 9851134724, or a landline like 01-4123456.'
           );
           inputRef.current?.focus();
           return;
@@ -306,6 +341,7 @@ export default function ChatAssistant() {
         body: JSON.stringify({
           message,
           trekSlug: trekSlug || undefined,
+          pagePath: page.path || undefined,
           sessionId: sessionId || undefined,
         }),
       });
@@ -390,15 +426,15 @@ export default function ChatAssistant() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-[60]" style={{ fontFamily: 'var(--yh-font-ui)' }}>
+    <div className="yh-chat-anchor fixed bottom-4 right-4 z-[60] flex flex-col items-end" style={{ fontFamily: 'var(--yh-font-ui)' }}>
       {open && (
         <div
-          className="mb-3 flex h-[min(72vh,580px)] w-[min(100vw-1.5rem,400px)] flex-col overflow-hidden rounded-[18px] border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-[color:var(--yh-snow,#F4F7FA)] shadow-[0_20px_50px_-24px_rgba(11,18,32,0.45)]"
+          className="mb-3 flex h-[min(62vh,520px)] w-[min(100vw-1.5rem,400px)] flex-col overflow-hidden rounded-[18px] border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-[color:var(--yh-snow,#F4F7FA)] shadow-[0_20px_50px_-24px_rgba(11,18,32,0.45)]"
           role="dialog"
           aria-label="Yatra Himalaya trek assistant"
         >
           {/* Header */}
-          <div className="relative overflow-hidden bg-[color:var(--yh-slate,#0B1220)] px-4 py-3.5 text-white">
+          <div className="relative overflow-hidden bg-[color:var(--yh-slate,#0B1220)] px-4 py-3 text-white">
             <div
               className="pointer-events-none absolute inset-0 opacity-40"
               style={{
@@ -406,14 +442,17 @@ export default function ChatAssistant() {
                   'radial-gradient(600px 120px at 10% -20%, rgb(var(--brand-cta-rgb, 184 92 56) / 0.35), transparent), linear-gradient(135deg, rgb(var(--brand-slate-rgb, 11 18 32)) 0%, rgb(var(--brand-slate-mid-rgb, 21 32 51)) 100%)',
               }}
             />
-            <div className="relative flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/15">
-                  <Mountain className="h-4 w-4 text-[color:var(--yh-mist,#DCE6EF)]" />
+            <div className="relative flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-white ring-1 ring-white/30">
+                  <Image src={LOGO} alt="Yatra Himalaya" width={40} height={40} className="h-full w-full object-contain p-0.5" />
                 </div>
-                <div>
-                  <p className="text-[15px] font-semibold tracking-tight">Yatra assistant</p>
-                  <p className="mt-0.5 text-[11px] text-white/65">Polite trek guidance from our knowledge base</p>
+                <div className="min-w-0">
+                  <p className="truncate text-[15px] font-semibold tracking-tight">Yatra Himalaya</p>
+                  <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-white/70">
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                    Trek and tour assistant
+                  </p>
                 </div>
               </div>
               <div className="flex gap-0.5">
@@ -447,11 +486,10 @@ export default function ChatAssistant() {
                     <p className="text-xs font-semibold uppercase tracking-[0.08em]">Namaste</p>
                   </div>
                   <p className="text-[13.5px] leading-relaxed text-[color:var(--yh-ink-muted,#3d4f66)]">
-                    I can help with difficulty, seasons, itineraries, and how to get in touch
-                    {trekSlug ? <> — including this trek page.</> : '.'}
+                    Ask about this page, seasons, difficulty, itineraries, or how to reach our Kathmandu office.
                   </p>
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    {STARTERS.map((s) => (
+                    {starters.map((s) => (
                       <button
                         key={s}
                         type="button"
@@ -464,81 +502,69 @@ export default function ChatAssistant() {
                   </div>
                 </div>
 
-                {/* Dedicated appointment section — starts AI booking flow */}
-                <div className="overflow-hidden rounded-2xl border border-[color:var(--yh-copper,#B85C38)]/25 bg-gradient-to-br from-white via-white to-[color:var(--yh-snow,#F4F7FA)] p-3.5 shadow-sm">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--yh-copper,#B85C38)]/10 text-[color:var(--yh-copper,#B85C38)]">
+                <div className="rounded-2xl border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-white p-3 shadow-sm">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--yh-copper,#B85C38)]/10 text-[color:var(--yh-copper,#B85C38)]">
                       <CalendarClock className="h-4 w-4" />
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-semibold text-[color:var(--yh-ink,#0B1220)]">
-                        Book an office appointment
-                      </p>
-                      <p className="mt-0.5 text-[12px] leading-relaxed text-[color:var(--yh-ink-muted,#3d4f66)]">
-                        Would you like to visit us in Kathmandu? The assistant will collect your name,
-                        email, phone, and a free time slot.
-                      </p>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={startAppointment}
-                        className="mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[color:var(--yh-copper,#B85C38)] px-3 py-2.5 text-[12.5px] font-semibold text-white transition hover:brightness-105 disabled:opacity-50"
-                      >
-                        <CalendarClock className="h-3.5 w-3.5" />
-                        Start booking with AI
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={startManageAppointment}
-                        className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-white px-3 py-2 text-[12px] font-medium text-[color:var(--yh-ink,#0B1220)] transition hover:border-[color:var(--yh-copper,#B85C38)] hover:text-[color:var(--yh-copper,#B85C38)] disabled:opacity-50"
-                      >
-                        Cancel or reschedule
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={startRental}
-                        className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-white px-3 py-2 text-[12px] font-medium text-[color:var(--yh-ink,#0B1220)] transition hover:border-[color:var(--yh-copper,#B85C38)] hover:text-[color:var(--yh-copper,#B85C38)] disabled:opacity-50"
-                      >
-                        Rent trek gear
-                      </button>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold text-[color:var(--yh-ink,#0B1220)]">Office appointment</p>
+                      <p className="text-[11.5px] text-[color:var(--yh-ink-muted,#3d4f66)]">Kathmandu office, a free time slot</p>
                     </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={startAppointment}
+                    className="mt-2.5 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-[color:var(--yh-copper,#B85C38)] px-3 text-[12.5px] font-semibold text-white transition hover:brightness-105 disabled:opacity-50"
+                  >
+                    Book a visit
+                  </button>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={startManageAppointment}
+                      className="inline-flex h-8 items-center justify-center rounded-lg border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-[color:var(--yh-snow,#F4F7FA)] px-2 text-[11.5px] font-medium text-[color:var(--yh-ink,#0B1220)] transition hover:border-[color:var(--yh-copper,#B85C38)] hover:text-[color:var(--yh-copper,#B85C38)] disabled:opacity-50"
+                    >
+                      Change a visit
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={startRental}
+                      className="inline-flex h-8 items-center justify-center rounded-lg border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-[color:var(--yh-snow,#F4F7FA)] px-2 text-[11.5px] font-medium text-[color:var(--yh-ink,#0B1220)] transition hover:border-[color:var(--yh-copper,#B85C38)] hover:text-[color:var(--yh-copper,#B85C38)] disabled:opacity-50"
+                    >
+                      Rent trek gear
+                    </button>
                   </div>
                 </div>
               </div>
             )}
 
             {messages.length > 0 && !bookingActive && !busy && (
-              <div className="space-y-2">
+              <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
                   onClick={startAppointment}
-                  className="flex w-full items-center gap-2.5 rounded-2xl border border-dashed border-[color:var(--yh-copper,#B85C38)]/40 bg-white/70 px-3 py-2.5 text-left transition hover:border-[color:var(--yh-copper,#B85C38)] hover:bg-white"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--yh-copper,#B85C38)]/35 bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[color:var(--yh-ink,#0B1220)] transition hover:border-[color:var(--yh-copper,#B85C38)] hover:text-[color:var(--yh-copper,#B85C38)]"
                 >
-                  <CalendarClock className="h-4 w-4 shrink-0 text-[color:var(--yh-copper,#B85C38)]" />
-                  <span className="min-w-0">
-                    <span className="block text-[12px] font-semibold text-[color:var(--yh-ink,#0B1220)]">
-                      Would you like to book an appointment?
-                    </span>
-                    <span className="block text-[11px] text-[color:var(--yh-ink-muted,#3d4f66)]">
-                      Office visit in Kathmandu — guided by the assistant
-                    </span>
-                  </span>
+                  <CalendarClock className="h-3.5 w-3.5 text-[color:var(--yh-copper,#B85C38)]" />
+                  Book a visit
                 </button>
                 <button
                   type="button"
                   onClick={startManageAppointment}
-                  className="flex w-full items-center justify-center rounded-xl border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-white/80 px-3 py-2 text-[11.5px] font-medium text-[color:var(--yh-ink-muted,#3d4f66)] transition hover:border-[color:var(--yh-copper,#B85C38)] hover:text-[color:var(--yh-copper,#B85C38)]"
+                  className="rounded-full border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[color:var(--yh-ink-muted,#3d4f66)] transition hover:border-[color:var(--yh-copper,#B85C38)] hover:text-[color:var(--yh-copper,#B85C38)]"
                 >
-                  Cancel or reschedule an existing visit
+                  Change a visit
                 </button>
                 <button
                   type="button"
                   onClick={startRental}
-                  className="flex w-full items-center justify-center rounded-xl border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-white/80 px-3 py-2 text-[11.5px] font-medium text-[color:var(--yh-ink-muted,#3d4f66)] transition hover:border-[color:var(--yh-copper,#B85C38)] hover:text-[color:var(--yh-copper,#B85C38)]"
+                  className="rounded-full border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[color:var(--yh-ink-muted,#3d4f66)] transition hover:border-[color:var(--yh-copper,#B85C38)] hover:text-[color:var(--yh-copper,#B85C38)]"
                 >
-                  Rent sleeping bags, jackets, and poles
+                  Rent trek gear
                 </button>
               </div>
             )}
@@ -750,7 +776,7 @@ export default function ChatAssistant() {
                 </button>
               </div>
               <p className="text-[10px] text-[color:var(--yh-ink-muted,#3d4f66)]">
-                {bookingActive ? 'Booking via assistant' : 'Trek knowledge + booking'}
+                {bookingActive ? 'Booking' : 'Ask or book'}
               </p>
             </div>
             {validationError && (
@@ -765,7 +791,7 @@ export default function ChatAssistant() {
                 expectingField === 'slot') && (
                 <p className="mb-1.5 px-1 text-[10.5px] text-[color:var(--yh-ink-muted,#3d4f66)]">
                   {expectingField === 'phone'
-                    ? 'Nepali phone: 98/97/96XXXXXXXX, +977 98XXXXXXXX, or 01-XXXXXXX'
+                    ? 'Nepali phone: 09851134724, 9851134724, +977 9851134724, or 01-4123456'
                     : expectingField === 'slot'
                       ? 'Click a slot above, or type 1, 3:00 PM, or 2026-12-16 15:00'
                       : 'Email format: name@example.com'}
@@ -784,12 +810,12 @@ export default function ChatAssistant() {
                   expectingField === 'email' || expectingField === 'manage_email'
                     ? 'Enter your email (e.g. name@example.com)…'
                     : expectingField === 'phone'
-                      ? 'Nepali phone (e.g. 9861816233)…'
+                      ? 'Nepali phone (e.g. 09851134724)…'
                       : expectingField === 'slot'
                         ? 'Click a slot or type time (e.g. 1 or 3:30 PM)…'
                         : bookingActive
                           ? 'Reply with name, email, phone, or a time…'
-                          : 'Ask politely about a trek…'
+                          : 'Ask a question about this trip…'
                 }
                 value={input}
                 onChange={(e) => {
@@ -813,14 +839,7 @@ export default function ChatAssistant() {
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="ml-auto flex h-14 w-14 items-center justify-center rounded-full bg-[color:var(--yh-slate,#0B1220)] text-white shadow-[0_12px_28px_-10px_rgba(11,18,32,0.55)] transition hover:scale-[1.03] hover:bg-[color:var(--yh-slate-mid,#152033)]"
-        aria-label={open ? 'Close chat' : 'Open trek assistant'}
-      >
-        {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
-      </button>
+      <ChatLauncher open={open} onClick={() => setOpen((v) => !v)} />
     </div>
   );
 }

@@ -1,4 +1,3 @@
-import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
 import Footer from '@/app/components/Footer';
 import GearRentalClient from './GearRentalClient';
 
@@ -25,7 +24,6 @@ export default async function GearRentalPage() {
 
   return (
     <>
-      <CompactAppealingNavbar />
       <GearRentalClient initialItems={initialItems} />
       <Footer />
     </>

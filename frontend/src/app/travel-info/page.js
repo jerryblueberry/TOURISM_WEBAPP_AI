@@ -3,7 +3,6 @@ import { apiGet, withMongoId, listFromResponse } from '@/lib/apiClient';
 import { serializeForClient } from '@/lib/serialization';
 import { getLanguageFromCookies } from '@/lib/translationHelpers';
 import { generateMetadata as generateSEOMetadata } from '@/lib/seo';
-import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
 import Footer from '@/app/components/Footer';
 import TravelInfoListClient from './TravelInfoListClient';
 
@@ -39,7 +38,6 @@ export default async function TravelInfoListPage({ searchParams }) {
 
   return (
     <>
-      <CompactAppealingNavbar />
       <TravelInfoListClient
         guides={serializeForClient(guides)}
         activeCategory={typeof params?.category === 'string' ? params.category : ''}

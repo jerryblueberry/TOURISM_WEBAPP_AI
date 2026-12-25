@@ -15,6 +15,7 @@ import {
   mergeRentalDraftFromHistory,
 } from './agent/rentalFlow.js';
 import { buildSmalltalkReply, looksLikeSmalltalk } from './generation/smalltalk.js';
+import { parsePagePath } from './generation/pageContext.js';
 
 /**
  * Public ask entry — RAG or agent mode from config.
@@ -24,18 +25,21 @@ export async function askTrekBot({
   question,
   k,
   trekSlug,
+  pagePath,
   history = [],
   debug = false,
   chatSessionId,
 } = {}) {
   const cfg = getChatbotConfig();
+  const page = parsePagePath(pagePath);
+  const slug = trekSlug || page.trekSlug || undefined;
   if (!cfg.groqApiKey) {
     throw new ChatbotError(ChatbotErrorCode.LLM_UNAVAILABLE, 'Chatbot is not configured (missing GROQ_API_KEY)', 503);
   }
 
   // Greetings before index/RAG — "hi" must not hit empty-context inquiry fallback
   if (looksLikeSmalltalk(question)) {
-    return buildSmalltalkReply(question);
+    return buildSmalltalkReply(question, page);
   }
 
   const stats = await getVectorStore().stats();
@@ -77,16 +81,17 @@ export async function askTrekBot({
   }
 
   if (cfg.mode === 'agent') {
-    const result = await runAgent({ question, trekSlug, history, chatSessionId });
+    const result = await runAgent({ question, trekSlug: slug, page, history, chatSessionId });
     if (!debug) delete result.debug;
     return result;
   }
 
-  const retrieval = await retrieve({ question, trekSlug, k: k || cfg.topK, history });
+  const retrieval = await retrieve({ question, trekSlug: slug, k: k || cfg.topK, history, page });
   const generated = await generateAnswer({
     question,
     chunks: retrieval.chunks,
     empty: retrieval.empty,
+    page,
   });
 
   return {

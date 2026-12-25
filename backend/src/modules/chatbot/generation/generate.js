@@ -4,8 +4,10 @@ import { StringOutputParser } from '@langchain/core/output_parsers';
 import { RunnableSequence } from '@langchain/core/runnables';
 import { invokeWithFallback } from '../llm.js';
 import { wrapUntrustedContext, sanitizeOutput } from '../guardrails.js';
-import { contactContext } from './contact.js';
+import { contactContext, enforceKnownContacts } from './contact.js';
 import { ASSISTANT_VOICE, STRUCTURED_REPLY_HINT, EMPTY_ANSWER } from './voice.js';
+import { travelerFollowUps } from './followUps.js';
+import { pageFollowUps, pageHint } from './pageContext.js';
 
 const structuredSchema = z.object({
   answer: z.string(),
@@ -50,20 +52,25 @@ function polishPlainText(text) {
   return String(text || '')
     .replace(/^```json\s*/i, '')
     .replace(/```$/i, '')
+    .split('\n')
+    .filter((line) => !/contact details not provided/i.test(line))
+    .join('\n')
     .trim();
 }
 
-export async function generateAnswer({ question, chunks, empty }) {
+const DEFAULT_FOLLOW_UPS = [
+  'Where is your Kathmandu office?',
+  'Which trek is best for beginners?',
+  'How do I book with you?',
+];
+
+export async function generateAnswer({ question, chunks, empty, page }) {
   if (empty || !chunks?.length) {
     return {
       answer: EMPTY_ANSWER,
       sources: [],
       confidence: 'low',
-      suggestedFollowUps: [
-        'Where is your Kathmandu office?',
-        'Which trek suits beginners?',
-        'How do I book with you?',
-      ],
+      suggestedFollowUps: travelerFollowUps(pageFollowUps(page), DEFAULT_FOLLOW_UPS),
       usedSources: [],
     };
   }
@@ -74,10 +81,11 @@ export async function generateAnswer({ question, chunks, empty }) {
   ]);
 
   const contact = await contactContext();
+  const hint = pageHint(page);
   const answer = await invokeWithFallback(async (llm) => {
     const chain = RunnableSequence.from([prompt, llm, new StringOutputParser()]);
     return chain.invoke({
-      context: wrapUntrustedContext(chunks) + contact,
+      context: wrapUntrustedContext(chunks) + contact + (hint ? `\n\n${hint}` : ''),
       question,
     });
   });
@@ -85,7 +93,7 @@ export async function generateAnswer({ question, chunks, empty }) {
   const parsed = parseStructured(answer);
   if (parsed) {
     return {
-      answer: sanitizeOutput(polishPlainText(parsed.answer)),
+      answer: await enforceKnownContacts(sanitizeOutput(polishPlainText(parsed.answer))),
       sources: mapSources(
         (() => {
           if (!parsed.usedSources?.length) return chunks;
@@ -94,16 +102,16 @@ export async function generateAnswer({ question, chunks, empty }) {
         })()
       ).slice(0, 6),
       confidence: parsed.confidence,
-      suggestedFollowUps: parsed.suggestedFollowUps.slice(0, 3),
+      suggestedFollowUps: travelerFollowUps(parsed.suggestedFollowUps, pageFollowUps(page)),
       usedSources: parsed.usedSources,
     };
   }
 
   return {
-    answer: sanitizeOutput(polishPlainText(answer)),
+    answer: await enforceKnownContacts(sanitizeOutput(polishPlainText(answer))),
     sources: mapSources(chunks).slice(0, 6),
     confidence: 'medium',
-    suggestedFollowUps: ['Tell me the best season', 'How difficult is it?', 'Help me book'],
+    suggestedFollowUps: travelerFollowUps(pageFollowUps(page)),
     usedSources: chunks.map((c) => c.id),
   };
 }

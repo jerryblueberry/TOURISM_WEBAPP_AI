@@ -7,7 +7,7 @@ const CARD_KEYS = [
   'image', 'featuredImage', 'heroImage', 'description', 'shortDescription', 'overview', 'highlights',
   'country', 'countryId', 'countryName', 'countrySlug', 'region', 'regionId', 'regionName',
   'duration', 'durationDays', 'maxAltitude', 'difficulty', 'altitude', 'accessibility',
-  'pricing', 'priceFrom', 'stats', 'trekCount', 'travelStyles', 'categories',
+  'pricing', 'priceFrom', 'stats', 'trekCount', 'travelStyles', 'categories', 'category', 'type',
   'featured', 'popular', 'visible', 'updatedAt',
 ];
 const TEXT_KEYS = ['name', 'title', 'subtitle', 'description', 'shortDescription', 'overview', 'highlights', 'accessibility'];

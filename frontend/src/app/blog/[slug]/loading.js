@@ -1,6 +1,5 @@
-import { TravelInfoPageSkeleton } from '@/app/components/LoadingSkeleton';
+import PublicPageLoader from '@/app/components/PublicPageLoader';
 
-export default function BlogPostLoading() {
-  return <TravelInfoPageSkeleton />;
+export default function Loading() {
+  return <PublicPageLoader />;
 }
-

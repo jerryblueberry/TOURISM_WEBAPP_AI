@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from '@/components/SiteImage';
 import { ArrowRight, Calendar, Check, ChevronDown, Clock, Link2, Mountain, Newspaper, Share2, User } from 'lucide-react';
-import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
 import Footer from '@/app/components/Footer';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useLanguage } from '@/app/contexts/LanguageContext';
@@ -124,7 +123,6 @@ export default function BlogPostClient({ post, related, treks, places }) {
 
   return (
     <>
-      <CompactAppealingNavbar />
 
       <header className="relative isolate overflow-hidden bg-[#3b2416]">
         {p.featuredImage && <Image src={p.featuredImage} alt={p.featuredImageAlt || p.title} fill priority sizes="100vw" className="-z-10 object-cover opacity-45" />}

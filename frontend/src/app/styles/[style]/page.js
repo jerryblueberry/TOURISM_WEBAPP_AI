@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
-import CompactAppealingNavbar from "@/app/components/CompactAppealingNavbar";
 import StructuredData from '@/app/components/StructuredData';
 import StylePageContentClient from './StylePageContentClient';
 import Footer from '@/app/components/Footer';
@@ -256,7 +255,6 @@ export default async function StylePage({ params, searchParams }) {
   return (
     <>
       <StructuredData schemas={structuredDataSchemas} />
-      <CompactAppealingNavbar />
       
       {/* Client Component for Real-time Translation */}
       <StylePageContentClient
@@ -276,7 +274,7 @@ export default async function StylePage({ params, searchParams }) {
 export async function generateStaticParams() {
   return withStaticParams(async () => {
     const { apiGet, listFromResponse } = await import('@/lib/apiClient');
-    const data = await apiGet('/travel-styles', { limit: 100 });
+    const data = await apiGet('/travel-styles', { limit: 100, view: 'card' });
     return listFromResponse(data)
       .filter((style) => style?.slug && style.visible !== false && style.settings?.visible !== false)
       .map((style) => ({ style: style.slug }));

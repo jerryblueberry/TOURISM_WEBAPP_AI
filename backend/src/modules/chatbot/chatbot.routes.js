@@ -18,6 +18,8 @@ import {
   deleteSession,
 } from './memory/sessions.js';
 import { retrieve } from './retrieval/retriever.js';
+import { travelerFollowUps } from './generation/followUps.js';
+import { parsePagePath, pageHint } from './generation/pageContext.js';
 import { enqueue, QUEUES } from '../jobs/boss.js';
 import { prisma } from '../../lib/prisma.js';
 import { warmEmbeddings } from './embeddings.js';
@@ -35,6 +37,7 @@ const chatSchema = z.object({
   message: z.string().min(1).max(2000),
   k: z.coerce.number().int().min(1).max(8).optional(),
   trekSlug: z.string().max(200).optional(),
+  pagePath: z.string().max(300).optional(),
   sessionId: z.string().max(100).optional(),
   debug: z.boolean().optional(),
 });
@@ -106,9 +109,11 @@ router.post(
         });
       }
 
+      const page = parsePagePath(body.pagePath);
+      const trekSlug = body.trekSlug || page.trekSlug || undefined;
       const session = await getOrCreateSession({
         anonymousId: body.sessionId,
-        trekSlug: body.trekSlug,
+        trekSlug,
       });
       assertRateLimit(`session:${session.id}`);
       await maybeSummarize(session);
@@ -124,14 +129,15 @@ router.post(
         /appoint|office visit|book (an? )?(office|visit|call|meeting)|rent|gear/i.test(gate.text) ||
         hist.some((m) => ['appointment', 'rental'].includes(m.meta?.agent?.intent));
       if (!skipCache) {
-        const cached = getCachedAnswer(gate.text, body.trekSlug);
+        const cached = getCachedAnswer(gate.text, trekSlug, page.path);
         if (cached) return res.json({ success: true, ...cached, cached: true });
       }
 
       const result = await askTrekBot({
         question: gate.text,
         k: body.k,
-        trekSlug: body.trekSlug,
+        trekSlug,
+        pagePath: page.path,
         history: hist,
         debug: body.debug,
         chatSessionId: session.id,
@@ -154,12 +160,12 @@ router.post(
         sources: result.sources || [],
         sessionId: session.anonymousId,
         confidence: result.confidence,
-        suggestedFollowUps: result.suggestedFollowUps || [],
+        suggestedFollowUps: travelerFollowUps(result.suggestedFollowUps || []),
         agent: result.agent || undefined,
         ...(body.debug ? { debug: result.debug } : {}),
       };
       if (!skipCache && !['appointment', 'rental'].includes(result.agent?.intent)) {
-        setCachedAnswer(gate.text, body.trekSlug, payload);
+        setCachedAnswer(gate.text, trekSlug, payload, page.path);
       }
       res.json({ success: true, ...payload });
     } catch (err) {
@@ -196,16 +202,19 @@ router.post(
         return res.end();
       }
 
+      const page = parsePagePath(body.pagePath);
+      const trekSlug = body.trekSlug || page.trekSlug || undefined;
       const session = await getOrCreateSession({
         anonymousId: body.sessionId,
-        trekSlug: body.trekSlug,
+        trekSlug,
       });
       send('meta', { sessionId: session.anonymousId });
 
       const history = await getRecentMessages(session.id);
       const retrieval = await retrieve({
         question: gate.text,
-        trekSlug: body.trekSlug,
+        trekSlug,
+        page,
         history: history.map((m) => ({ role: m.role, content: m.content })),
       });
       send('sources', {
@@ -239,7 +248,7 @@ router.post(
       await invokeWithFallback(async (llm) => {
         const chain = RunnableSequence.from([prompt, llm]);
         const stream = await chain.stream({
-          context: wrapUntrustedContext(retrieval.chunks) + contact,
+          context: wrapUntrustedContext(retrieval.chunks) + contact + (pageHint(page) ? `\n\n${pageHint(page)}` : ''),
           question: gate.text,
         });
         for await (const chunk of stream) {
@@ -257,7 +266,8 @@ router.post(
         }
       });
 
-      full = sanitizeOutput(full);
+      const { enforceKnownContacts } = await import('./generation/contact.js');
+      full = await enforceKnownContacts(sanitizeOutput(full));
       await appendMessage(session.id, { role: 'user', content: gate.text });
       await appendMessage(session.id, { role: 'assistant', content: full });
       send('done', { success: true });

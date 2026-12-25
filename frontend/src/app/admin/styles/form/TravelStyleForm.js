@@ -40,8 +40,8 @@ const TRAVEL_STYLE_FORM = {
   nameField: 'name',
   slugField: 'slug',
   maxGalleryImages: 20,
-  describeNew: 'Create a travel style, a way of grouping treks and tours such as "Peak Climbing". You can add French text with the EN / FR switch.',
-  describeEdit: (name) => `Editing ${name || 'style'}. Changes are saved when you press Update.`,
+  describeNew: 'Create a travel style, a way of grouping treks and tours such as "Peak Climbing". Enter the name, then draft each tab from it. French text is added with the EN / FR switch.',
+  describeEdit: (name) => `Editing ${name || 'style'}. Draft a tab from the style name, then press Update to save.`,
   emptyHint: 'Fill in the name to get started',
   useRefs: useTravelStyleRefs,
   translationContext: (data) =>
@@ -51,6 +51,12 @@ const TRAVEL_STYLE_FORM = {
     tags: ['travel-styles', 'menu', ...(data.slug ? [`travel-style-${data.slug}`] : [])],
     paths: ['/travel-styles', ...(data.slug ? [`/styles/${data.slug}`] : [])],
   }),
+  // One tab at a time. Photos, icons, and status stay manual. The draft stays on the form until Create or Update.
+  aiFill: {
+    endpoint: '/api/travel-styles/admin/fill-tab',
+    tabs: ['basic', 'header', 'highlights', 'faqs', 'seo'],
+    source: 'style name',
+  },
 };
 
 /** Add / edit travel style form (one component for both pages). */

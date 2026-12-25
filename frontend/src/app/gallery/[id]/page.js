@@ -2,7 +2,6 @@ import { notFound } from 'next/navigation';
 import Image from '@/components/SiteImage';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Camera, Grid, Calendar, MapPin, ExternalLink, Image as ImageIcon } from 'lucide-react';
-import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
 import Footer from '@/app/components/Footer';
 import GalleryDisplay from '@/app/components/GalleryDisplay';
 import { apiGet, itemFromResponse, listFromResponse } from '@/lib/apiClient';
@@ -66,7 +65,6 @@ export default async function GalleryDetailPage({ params }) {
 
   return (
     <>
-      <CompactAppealingNavbar />
 
       <section className="relative bg-white overflow-hidden border-b border-slate-100">
         <div className="absolute top-0 right-0 w-64 h-64 bg-blue-100/20 rounded-full blur-3xl" />

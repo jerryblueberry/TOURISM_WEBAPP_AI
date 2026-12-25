@@ -1,6 +1,5 @@
-import { GenericPageSkeleton } from '@/app/components/LoadingSkeleton';
+import PublicPageLoader from '@/app/components/PublicPageLoader';
 
-// Default loading UI for every public route that has no loading.js of its own.
-export default function RootLoading() {
-  return <GenericPageSkeleton />;
+export default function Loading() {
+  return <PublicPageLoader />;
 }

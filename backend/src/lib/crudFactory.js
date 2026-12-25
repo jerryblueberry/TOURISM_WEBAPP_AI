@@ -18,10 +18,16 @@ export function createCrudRouter(modelName, options = {}) {
     adminListInclude = undefined,
     // Lighter `include` for the admin edit form (`?admin=true&view=form`)
     adminFormInclude = undefined,
+    // Prisma `select` for the admin edit form. Prefer this over `adminFormInclude` when the form does not need counts.
+    adminFormSelect = undefined,
+    // Optional reshape after `mapItem`, so the edit screen does not download a second copy of the same fields
+    adminFormMap = undefined,
     // Row shape for the admin list: tables and pickers get only the fields they show (see adminList.js)
     adminListMap = undefined,
     // Prisma `select` for the admin list, so the database does not read itineraries, galleries and long copy
     adminListSelect = undefined,
+    // Optional extra fields for the admin list after the slim `select` (for example one JSON key)
+    adminListHydrate = undefined,
     // Prisma `include`/`omit` for `?view=card`, so heavy child rows and columns are not even read
     cardQuery = undefined,
     // Optional mapper for `?view=card`. Defaults to the trek/country card shape.
@@ -149,12 +155,13 @@ export function createCrudRouter(modelName, options = {}) {
       ]);
       const pages = Math.max(1, Math.ceil(total / limit) || 1);
       const page = total === 0 ? 1 : Math.min(requestedPage, pages);
-      const items = page === requestedPage
+      let items = page === requestedPage
         ? firstItems
         : await prisma[modelName].findMany({
             ...listArgs,
             skip: (page - 1) * limit,
           });
+      if (adminView && !optionView && adminListHydrate) items = await adminListHydrate(items);
 
       if (optionView) {
         const list = items.map(toOptionRow);
@@ -177,7 +184,7 @@ export function createCrudRouter(modelName, options = {}) {
         delete payload.data; // the same list again, only kept for older admin screens
       } else if (adminView && adminListMap) {
         payload.items = payload.items.map(adminListMap);
-        payload.data = payload.items;
+        delete payload.data; // admin tables read `items`; sending the same rows again doubles the response
       }
       if (!adminView && publicCache) res.set('Cache-Control', publicCache);
       res.json(payload);
@@ -190,7 +197,7 @@ export function createCrudRouter(modelName, options = {}) {
     asyncHandler(async (req, res) => {
       const key = req.params.idOrSlug;
       const adminView = req.query.admin === 'true' && req.admin;
-      const formView = adminView && req.query.view === 'form' && adminFormInclude;
+      const formView = adminView && req.query.view === 'form' && (adminFormInclude || adminFormSelect);
       const item = await prisma[modelName].findFirst({
         where: {
           OR: [{ id: key }, ...(slugField ? [{ [slugField]: key }] : [])],
@@ -198,10 +205,18 @@ export function createCrudRouter(modelName, options = {}) {
           ...(adminView ? {} : { visible: true, status: 'PUBLISHED' }),
           ...(modelName === 'trek' && !adminView ? { deletedAt: null } : {}),
         },
-        include: formView ? adminFormInclude : include,
+        ...(formView && adminFormSelect
+          ? { select: adminFormSelect }
+          : { include: formView ? adminFormInclude : include }),
       });
       if (!item) throw new AppError('Not found', 404);
       if (!adminView && publicCache) res.set('Cache-Control', publicCache);
+      if (formView) {
+        const mapped = present(item);
+        const data = adminFormMap ? adminFormMap(mapped) : mapped;
+        // The edit form reads `data`. Repeating the document as `item` doubles the download.
+        return res.json({ success: true, data });
+      }
       const { body } = itemPayload(item);
       res.json(body);
     })

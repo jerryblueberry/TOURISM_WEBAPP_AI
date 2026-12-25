@@ -5,7 +5,6 @@ import connectDB from '@/lib/mongodb';
 import Country from '@/models/Country';
 import Region from '@/models/Region';
 import Trek from '@/models/Trek';
-import CompactAppealingNavbar from "@/app/components/CompactAppealingNavbar";
 import TrekFilters from '@/app/components/TrekFilters';
 import Footer from "@/app/components/Footer";
 import { withStaticParams } from '@/lib/staticParams';
@@ -328,7 +327,6 @@ export default async function TreksPage({ params, searchParams }) {
 
   return (
     <>
-      <CompactAppealingNavbar />
       
       {/* Hero Section */}
       <section className="relative bg-gradient-to-br from-[#4d2c1a] via-[#6b3f2a] to-[#4d2c1a] text-white">

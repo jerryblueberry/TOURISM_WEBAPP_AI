@@ -3,6 +3,71 @@ import { useState, useRef, useEffect } from 'react';
 import Image from '@/components/SiteImage';
 import { Upload, X, Loader2, ImageIcon, Maximize2, Trash2, RefreshCw, AlertTriangle } from 'lucide-react';
 
+/** Pixel size from the first bytes of JPEG, PNG, or WebP. Returns null when the header is incomplete. */
+function sizeFromHeader(buffer) {
+  const b = new Uint8Array(buffer);
+  if (b.length >= 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
+    const view = new DataView(buffer);
+    return { w: view.getUint32(16), h: view.getUint32(20) };
+  }
+  if (b.length > 4 && b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i < b.length - 8) {
+      if (b[i] !== 0xff) {
+        i += 1;
+        continue;
+      }
+      const marker = b[i + 1];
+      if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+        return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8] };
+      }
+      const len = (b[i + 2] << 8) | b[i + 3];
+      if (len < 2) break;
+      i += 2 + len;
+    }
+  }
+  if (b.length >= 30 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) {
+    const chunk = String.fromCharCode(b[12], b[13], b[14], b[15]);
+    if (chunk === 'VP8X' && b.length >= 30) {
+      return { w: 1 + b[24] + (b[25] << 8) + (b[26] << 16), h: 1 + b[27] + (b[28] << 8) + (b[29] << 16) };
+    }
+    if (chunk === 'VP8 ' && b.length >= 30) {
+      return { w: b[26] | ((b[27] & 0x3f) << 8), h: b[28] | ((b[29] & 0x3f) << 8) };
+    }
+    if (chunk === 'VP8L' && b.length >= 25) {
+      const bits = b[21] | (b[22] << 8) | (b[23] << 16) | (b[24] << 24);
+      return { w: (bits & 0x3fff) + 1, h: ((bits >> 14) & 0x3fff) + 1 };
+    }
+  }
+  return null;
+}
+
+function probeWithImage(url) {
+  return new Promise((resolve) => {
+    const probe = new window.Image();
+    probe.onload = () => resolve(probe.naturalWidth ? { w: probe.naturalWidth, h: probe.naturalHeight } : null);
+    probe.onerror = () => resolve(null);
+    probe.src = url;
+  });
+}
+
+/** Prefer a short range request so the edit page does not download the full original. */
+async function readImageSize(url, signal) {
+  try {
+    // JPEG/PNG/WebP dimensions sit in the first few kilobytes, ahead of the pixel data.
+    const res = await fetch(url, { headers: { Range: 'bytes=0-16383' }, signal });
+    if (res.ok || res.status === 206) {
+      const size = sizeFromHeader(await res.arrayBuffer());
+      if (size?.w && size?.h) return size;
+    }
+  } catch (err) {
+    if (err?.name === 'AbortError') return null;
+    // Fall through to the image element when the header cannot be read.
+  }
+  if (signal?.aborted) return null;
+  return probeWithImage(url);
+}
+
 export default function ImageUpload({ 
   onUpload, 
   currentImage, 
@@ -33,17 +98,18 @@ export default function ImageUpload({
     setDims(null);
   }, [currentImage]);
 
-  // Read the real pixel size from the original file (next/image serves a resized copy)
+  // Read the real pixel size from the file header. The preview itself is a resized copy,
+  // and downloading the whole original just to show "3000×2000" slows the edit page.
   useEffect(() => {
     if (!preview) return undefined;
     let cancelled = false;
-    const probe = new window.Image();
-    probe.onload = () => {
-      if (!cancelled && probe.naturalWidth) setDims({ w: probe.naturalWidth, h: probe.naturalHeight });
-    };
-    probe.src = preview;
+    const controller = new AbortController();
+    readImageSize(preview, controller.signal).then((size) => {
+      if (!cancelled && size) setDims(size);
+    });
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [preview]);
 

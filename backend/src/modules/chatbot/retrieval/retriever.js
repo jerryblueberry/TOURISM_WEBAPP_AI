@@ -4,8 +4,12 @@ import { getVectorStore } from '../stores/index.js';
 import { getChatModel } from '../llm.js';
 import { reciprocalRankFusion, mmr } from './rrf.js';
 
+const FOLLOW_UP = /\b(it|this|that|those|there|them|same|also|what about)\b/i;
+
 async function maybeRewriteQuery(question, history = []) {
   if (!history.length) return question;
+  // A complete question does not need a second model call.
+  if (!FOLLOW_UP.test(question) && String(question).trim().split(/\s+/).length >= 5) return question;
   try {
     const llm = getChatModel({ temperature: 0 });
     const res = await llm.invoke([
@@ -29,7 +33,7 @@ async function maybeRewriteQuery(question, history = []) {
 const CONTACT_INTENT =
   /\b(where|location|located|address|office|hq|headquarters|based|contact|phone|email|whatsapp|call you|visit you)\b/i;
 
-export async function retrieve({ question, trekSlug, entityTypes, history = [], k } = {}) {
+export async function retrieve({ question, trekSlug, entityTypes, history = [], k, page } = {}) {
   const cfg = getChatbotConfig();
   const topK = k || cfg.topK;
   const timingsMs = {};
@@ -45,11 +49,14 @@ export async function retrieve({ question, trekSlug, entityTypes, history = [], 
   }
 
   const tEmbed = Date.now();
-  const embedding = await getEmbeddings().embedQuery(
+  const pageLabel = page?.slug ? String(page.slug).replace(/-/g, ' ') : '';
+  const embedQuery =
     CONTACT_INTENT.test(rewritten)
       ? `${rewritten} Yatra Himalaya office address Kathmandu Nepal contact phone email`
-      : rewritten
-  );
+      : pageLabel && /\b(this|here|it)\b/i.test(rewritten)
+        ? `${rewritten} ${pageLabel}`
+        : rewritten;
+  const embedding = await getEmbeddings().embedQuery(embedQuery);
   timingsMs.embed = Date.now() - tEmbed;
 
   const store = getVectorStore();
@@ -71,6 +78,15 @@ export async function retrieve({ question, trekSlug, entityTypes, history = [], 
           ? { ...c, rrfScore: (c.rrfScore || 0) + 0.15 }
           : c
       )
+      .sort((a, b) => (b.rrfScore || 0) - (a.rrfScore || 0));
+  }
+  if (page?.kind && page.kind !== 'home' && (page.slug || page.path)) {
+    fused = fused
+      .map((c) => {
+        const href = c.metadata?.href || '';
+        const onPage = c.slug === page.slug || href === page.path;
+        return onPage ? { ...c, rrfScore: (c.rrfScore || 0) + 0.12 } : c;
+      })
       .sort((a, b) => (b.rrfScore || 0) - (a.rrfScore || 0));
   }
   // Answers the team wrote themselves win ties against automatically read website content.

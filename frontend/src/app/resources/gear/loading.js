@@ -1,5 +1,5 @@
-import { GenericPageSkeleton } from '@/app/components/LoadingSkeleton';
+import PublicPageLoader from '@/app/components/PublicPageLoader';
 
-export default function GearLoading() {
-  return <GenericPageSkeleton />;
+export default function Loading() {
+  return <PublicPageLoader />;
 }

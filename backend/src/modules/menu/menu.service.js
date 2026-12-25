@@ -30,16 +30,42 @@ function normalizeCategory(raw) {
   return canonicalCategory(trimmed) || trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
 }
 
+/** The destinations menu only shows the French name. Full country translations are tens of KB. */
+function menuNameTranslation(translations) {
+  const name = translations?.fr?.name;
+  return name ? { fr: { name } } : {};
+}
+
 /** Nested destinations mega-menu payload for CompactAppealingNavbar. */
 export async function buildDestinationsMenu() {
   const [countries, regions, treks, tours] = await Promise.all([
     prisma.country.findMany({
       where: { visible: true },
       orderBy: [{ featured: 'desc' }, { name: 'asc' }],
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        code: true,
+        featured: true,
+        image: true,
+        content: true,
+        translations: true,
+      },
     }),
     prisma.region.findMany({
       where: { visible: true },
       orderBy: [{ featured: 'desc' }, { name: 'asc' }],
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        countryId: true,
+        featured: true,
+        image: true,
+        content: true,
+        translations: true,
+      },
     }),
     prisma.trek.findMany({
       where: { visible: true, deletedAt: null },
@@ -143,6 +169,7 @@ export async function buildDestinationsMenu() {
           tourCount: regionTours.length,
           featured: Boolean(region.featured),
           image: region.image || null,
+          translations: menuNameTranslation(region.translations),
           items,
         };
       });
@@ -164,7 +191,7 @@ export async function buildDestinationsMenu() {
         totalTreks,
         totalTours,
         regions: regionPayload,
-        translations: country.translations || {},
+        translations: menuNameTranslation(country.translations),
       };
     })
     .filter((c) => c.regions.length > 0);

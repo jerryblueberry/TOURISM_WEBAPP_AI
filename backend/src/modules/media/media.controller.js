@@ -1,6 +1,7 @@
 import { asyncHandler, AppError } from '../../lib/errors.js';
 import * as mediaService from './media.service.js';
 import { findMediaUsage, listAdminMedia, mediaSummary, updateMediaAlt } from './media.admin.js';
+import { ensureThumbs } from './mediaThumb.js';
 
 function toClientPayload(result) {
   return {
@@ -69,6 +70,7 @@ export const remove = asyncHandler(async (req, res) => {
 
 export const list = asyncHandler(async (req, res) => {
   const { items, total, page, limit } = await listAdminMedia(req.query);
+  await ensureThumbs(items);
   res.json({ success: true, items, total, page, limit });
 });
 

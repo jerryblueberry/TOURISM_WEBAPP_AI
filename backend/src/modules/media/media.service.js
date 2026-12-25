@@ -4,6 +4,7 @@ import { AppError } from '../../lib/errors.js';
 import { getStorage } from './storage.js';
 import { validateImageUpload, validateDocumentUpload } from './uploadSafety.js';
 import { optimizeImage } from './imageOptimizer.js';
+import { deleteThumb, ensureThumb } from './mediaThumb.js';
 import { normalizeFolder, buildMediaPath } from './mediaPaths.js';
 import { writeAudit } from '../audit/audit.service.js';
 import { assertStorageQuota, bumpStorageUsed } from '../../lib/entitlements.js';
@@ -36,6 +37,7 @@ export async function saveUpload(file, { folder = 'general', alt, actorId, reque
     where: { checksum, folder: normalizedFolder, status: 'READY' },
   });
   if (existing) {
+    if (existing.path && existing.mimeType !== 'application/pdf') await ensureThumb(existing.path).catch(() => {});
     return {
       success: true,
       deduped: true,
@@ -64,6 +66,7 @@ export async function saveUpload(file, { folder = 'general', alt, actorId, reque
   const relativePath = buildMediaPath({ folder: normalizedFolder, id: randomUUID(), ext: output.ext });
   const storage = getStorage();
   const put = await storage.put(relativePath, output.buffer, { contentType: output.mime });
+  if (!isDocument) await ensureThumb(put.path).catch(() => {});
 
   let asset;
   try {
@@ -128,7 +131,10 @@ export async function deleteLocalAsset(assetId, { actorId, requestId } = {}) {
   if (!asset) throw new AppError('Media not found', 404);
 
   const storage = getStorage();
-  if (asset.path) await storage.delete(asset.path);
+  if (asset.path) {
+    await storage.delete(asset.path);
+    await deleteThumb(asset.path);
+  }
   // Responsive variants made by the legacy background job live next to the main file.
   if (asset.variants && typeof asset.variants === 'object' && asset.path) {
     const dir = asset.path.split('/').slice(0, -1).join('/');

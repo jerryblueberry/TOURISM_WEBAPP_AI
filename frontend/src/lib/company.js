@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { apiGet } from './apiClient';
 
 const FALLBACK = {
@@ -12,7 +13,7 @@ const FALLBACK = {
   defaultCurrency: 'USD',
 };
 
-export async function getCompanySettings() {
+export const getCompanySettings = cache(async function getCompanySettings() {
   try {
     const data = await apiGet('/company');
     return data.company || FALLBACK;
@@ -20,7 +21,7 @@ export async function getCompanySettings() {
     console.error('Failed to load company settings:', error.message);
     return FALLBACK;
   }
-}
+});
 
 /** @deprecated use getCompanySettings */
 export async function getCurrentTenant() {

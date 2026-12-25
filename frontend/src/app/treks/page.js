@@ -1,4 +1,3 @@
-import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
 import Footer from '@/app/components/Footer';
 import StructuredData from '@/app/components/StructuredData';
 import { getCachedTrekIndex } from '@/lib/cache';
@@ -84,7 +83,6 @@ export default async function TreksPage({ searchParams }) {
   return (
     <>
       <StructuredData data={structuredData} />
-      <CompactAppealingNavbar />
       <TreksPageContent data={data} />
       <Footer />
     </>

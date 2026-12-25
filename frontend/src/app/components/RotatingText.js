@@ -15,7 +15,7 @@ export default function RotatingText({ phrases }) {
           key={word}
           style={{ animationDelay: `${i * SECONDS_EACH - HEAD_START}s`, animationDuration: `${phrases.length * SECONDS_EACH}s` }}
         >
-          <strong className="font-bold text-white">{word}</strong> {rest}
+          <strong className="font-semibold text-white">{word}</strong> {rest}
         </span>
       ))}
     </p>

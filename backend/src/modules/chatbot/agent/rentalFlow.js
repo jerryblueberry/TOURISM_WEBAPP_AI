@@ -2,6 +2,7 @@ import { env } from '../../../config/env.js';
 import { isValidEmail } from '../../appointments/slots.js';
 import { isLoosePhone } from '../../rentals/availability.js';
 import { runTool } from './tools.js';
+import { travelerFollowUps } from '../generation/followUps.js';
 
 const RENTAL_RE =
   /\b(rent(al|ing)?|gear\s+rental|hire\s+(gear|equipment)|sleeping\s+bag|down\s+jacket|trekking\s+poles?|crampons?|duffel)\b/i;
@@ -92,7 +93,7 @@ function answer(text, agent, followUps = []) {
     answer: text,
     sources: [],
     confidence: 'high',
-    suggestedFollowUps: followUps,
+    suggestedFollowUps: travelerFollowUps(followUps),
     agent: { intent: 'rental', ...agent },
   };
 }

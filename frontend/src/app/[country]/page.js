@@ -21,7 +21,6 @@ import { sectionData, shownSections, withSections } from '@/lib/countrySections'
 import CountryPageClient from './CountryPageClient';
 import RefreshOnLanguageChange from '@/app/components/RefreshOnLanguageChange';
 import CountryHeroServer from './CountryHeroServer';
-import CompactAppealingNavbar from "@/app/components/CompactAppealingNavbar";
 import { withStaticParams } from '@/lib/staticParams';
 import { serializeForClient } from '@/lib/serialization';
 import { toCardFields } from '@/lib/cardFields';
@@ -218,7 +217,6 @@ export default async function CountryPage({ params }) {
     <>
       <StructuredData data={structuredDataSchemas} />
       <RefreshOnLanguageChange language={language} />
-      <CompactAppealingNavbar />
       <CountryHeroServer
         translatedCountry={initialTranslatedCountry}
         totalTreks={totalTreks}

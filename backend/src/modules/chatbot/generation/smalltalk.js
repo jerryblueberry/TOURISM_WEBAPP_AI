@@ -1,6 +1,7 @@
 /**
  * Fast-path greetings / thanks — skip RAG empty-fallback (which sounds like an inquiry pitch).
  */
+import { pageFollowUps } from './pageContext.js';
 
 const GREETING_RE =
   /^(hi|hii+|hello|hey|hey there|hiya|yo|namaste|namaskar|good\s*(morning|afternoon|evening)|hola|howdy)[\s!.?]*$/i;
@@ -27,8 +28,9 @@ export function looksLikeSmalltalk(text) {
   return looksLikeGreeting(text) || looksLikeThanks(text) || looksLikeBye(text);
 }
 
-export function buildSmalltalkReply(question) {
+export function buildSmalltalkReply(question, page) {
   const t = String(question || '').trim();
+  const followUps = pageFollowUps(page);
 
   if (looksLikeThanks(t)) {
     return {
@@ -36,11 +38,7 @@ export function buildSmalltalkReply(question) {
         "You're very welcome! Happy to help anytime — ask about a trek, seasons, or book a visit to our Kathmandu office.",
       sources: [],
       confidence: 'high',
-      suggestedFollowUps: [
-        'Best trek for beginners?',
-        'Where is your office?',
-        'Book an office visit',
-      ],
+      suggestedFollowUps: followUps,
       agent: { intent: 'smalltalk', kind: 'thanks' },
     };
   }
@@ -51,7 +49,7 @@ export function buildSmalltalkReply(question) {
         'Safe travels — and namaste from Kathmandu. Come back anytime if you need trek advice or want to plan with us.',
       sources: [],
       confidence: 'high',
-      suggestedFollowUps: ['Best trek for beginners?', 'Office hours?'],
+      suggestedFollowUps: followUps.slice(0, 2),
       agent: { intent: 'smalltalk', kind: 'bye' },
     };
   }
@@ -62,11 +60,7 @@ export function buildSmalltalkReply(question) {
       "Namaste — welcome to **Yatra Himalaya**! I'm your trek assistant in Kathmandu.\n\nI can help with difficulty, seasons, itineraries, or booking an office visit. What would you like to explore?",
     sources: [],
     confidence: 'high',
-    suggestedFollowUps: [
-      'Best trek for beginners?',
-      'Where is your office?',
-      'Book an office visit',
-    ],
+    suggestedFollowUps: followUps,
     agent: { intent: 'smalltalk', kind: 'greeting' },
   };
 }

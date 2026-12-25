@@ -52,14 +52,20 @@ const TOUR_FORM = {
   nameField: 'title',
   slugField: 'slug',
   maxGalleryImages: 40,
-  describeNew: 'Create a tour or package. You can add French text with the EN / FR switch.',
-  describeEdit: (name) => `Editing ${name || 'tour'}. Changes are saved when you press Update.`,
+  describeNew: 'Create a tour or package. Enter the title, then draft each tab from it. French text is added with the EN / FR switch.',
+  describeEdit: (name) => `Editing ${name || 'tour'}. Draft a tab from the tour title, then press Update to save.`,
   emptyHint: 'Fill in the title to get started',
   useRefs: useTourRefs,
   cascade,
   translationContext: (data, refs) => {
     const country = refs.country?.find((c) => c.value === data.countryId)?.label;
     return `Travel ${data.type || 'tour'} "${data.title || 'a Himalayan tour'}"${country ? ` in ${country}` : ''} offered by a trekking company`;
+  },
+  // One tab at a time. Photos, links, and status stay manual. The draft stays on the form until Create or Update.
+  aiFill: {
+    endpoint: '/api/tours/admin/fill-tab',
+    tabs: ['basic', 'location', 'pricing', 'itinerary', 'inclusions', 'services', 'booking', 'seo'],
+    source: 'tour title',
   },
 };
 

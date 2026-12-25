@@ -141,7 +141,7 @@ export default function SchemaForm({ config, entityId = null }) {
       if (!res.ok || !result.success) {
         throw new Error(res.status === 404 ? `This ${singular} no longer exists.` : describeApiError(result, `Could not load the ${singular}`));
       }
-      const data = engine.buildFormData(result.data);
+      const data = engine.buildFormData(result.data || result.item);
       fillBaseline.current = data;
       setFormData(data);
       setSnapshot(JSON.stringify(engine.toPayload(data)));
@@ -331,11 +331,15 @@ export default function SchemaForm({ config, entityId = null }) {
           tab: id,
           trekId: singular === 'trek' ? entityId || undefined : undefined,
           regionId: singular === 'region' ? entityId || undefined : undefined,
+          tourId: singular === 'tour' ? entityId || undefined : undefined,
+          styleId: singular === 'style' ? entityId || undefined : undefined,
           known: {
             country: country || undefined,
             region: region || undefined,
+            type: formData.type || undefined,
+            category: formData.category || undefined,
             difficulty: formData.difficulty || undefined,
-            durationDays: formData.durationDays || undefined,
+            durationDays: formData.durationDays || formData.duration?.days || undefined,
           },
         }),
       });

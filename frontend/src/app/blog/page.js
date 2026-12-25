@@ -5,7 +5,6 @@ import { getLanguageFromCookies } from '@/lib/translationHelpers';
 import { generateMetadata as generateSEOMetadata, generateBreadcrumbSchema } from '@/lib/seo';
 import StructuredData from '@/app/components/StructuredData';
 import { BLOG_CATEGORIES } from '@tourism/shared';
-import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
 import Footer from '@/app/components/Footer';
 import BlogListClient from './BlogListClient';
 
@@ -82,7 +81,6 @@ export default async function BlogPage({ searchParams }) {
   return (
     <>
       <StructuredData data={structuredData} />
-      <CompactAppealingNavbar />
       <BlogListClient
         posts={serializeForClient(posts)}
         featured={featured ? serializeForClient(featured) : null}

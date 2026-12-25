@@ -321,3 +321,48 @@ export function flattenTravelStyle(row) {
     settings: { ...settings, visible: row.visible !== false },
   };
 }
+
+const STYLE_CARD_TEXT = ['name', 'description', 'shortDescription', 'tagline'];
+
+/** Public list card: photo, category, and the short copy the styles page shows. */
+export function toTravelStyleCard(row) {
+  const style = flattenTravelStyle(row);
+  const translations = style.translations && typeof style.translations === 'object' ? style.translations : {};
+  return {
+    id: style.id,
+    _id: style.id,
+    slug: style.slug,
+    name: style.name,
+    description: style.description,
+    shortDescription: style.shortDescription,
+    tagline: style.tagline,
+    category: style.category,
+    icon: style.icon,
+    featured: style.featured,
+    menuOrder: style.menuOrder,
+    visible: style.visible !== false,
+    hero: { image: style.hero?.image || { url: '', alt: style.name } },
+    settings: { featured: Boolean(style.featured), visible: style.visible !== false, category: style.category },
+    translations: Object.fromEntries(
+      Object.entries(translations)
+        .filter(([, text]) => text && typeof text === 'object')
+        .map(([language, text]) => [
+          language,
+          Object.fromEntries(STYLE_CARD_TEXT.filter((key) => text[key]).map((key) => [key, text[key]])),
+        ])
+    ),
+  };
+}
+
+export const TRAVEL_STYLE_CARD_SELECT = {
+  id: true,
+  slug: true,
+  name: true,
+  hero: true,
+  content: true,
+  settings: true,
+  translations: true,
+  status: true,
+  visible: true,
+  updatedAt: true,
+};

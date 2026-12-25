@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import Image from '@/components/SiteImage';
 import Link from 'next/link';
-import CompactAppealingNavbar from "@/app/components/CompactAppealingNavbar";
 import Footer from "@/app/components/Footer";
 import { apiGet, withMongoId, listFromResponse } from '@/lib/apiClient';
 
@@ -154,7 +153,6 @@ export default async function ActivityTypePage({ params, searchParams }) {
   
   return (
     <>
-      <CompactAppealingNavbar />
       
       {/* Hero Section */}
       <section className="relative min-h-[500px] overflow-hidden bg-gradient-to-br">

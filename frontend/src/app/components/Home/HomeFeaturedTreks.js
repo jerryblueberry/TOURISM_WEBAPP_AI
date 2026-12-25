@@ -1,7 +1,7 @@
 "use client";
 import { useTranslation } from '@/hooks/useTranslation';
 import { TrekCard } from '../yh/primitives';
-import { ShowcaseSection } from './Showcase';
+import { ShowcaseCarouselSection } from './ShowcaseCarousel';
 
 const DIFFICULTIES = ['easy', 'moderate', 'challenging', 'strenuous'];
 
@@ -10,7 +10,7 @@ export default function HomeFeaturedTreks({ treks }) {
   if (!treks?.length) return null;
 
   return (
-    <ShowcaseSection
+    <ShowcaseCarouselSection
       headingId="featured-treks-heading"
       tone="snow"
       title={t('home.showcaseTreks.heading')}

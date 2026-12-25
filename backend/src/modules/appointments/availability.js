@@ -25,7 +25,7 @@ function assertContact({ name, email, phone }) {
   }
   if (!isValidPhone(phone)) {
     const err = new Error(
-      'Please share a valid Nepali phone number (10-digit mobile starting with 98/97/96, e.g. 9861816233 or +977 9861816233, or Nepali landline like 01-4123456).'
+      'Please share a valid Nepali phone number (mobile such as 09851134724, 9851134724, or +977 9851134724, or a landline like 01-4123456).'
     );
     err.code = 'VALIDATION';
     throw err;

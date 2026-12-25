@@ -1,7 +1,6 @@
 import Image from '@/components/SiteImage';
 import Link from 'next/link';
 import { Camera, ArrowRight, Image as ImageIcon } from 'lucide-react';
-import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
 import Footer from '@/app/components/Footer';
 import { apiGet, listFromResponse } from '@/lib/apiClient';
 import { SITE_CONTACT } from '@/lib/siteContact';
@@ -101,7 +100,6 @@ export default async function GalleryPage({ searchParams }) {
 
   return (
     <>
-      <CompactAppealingNavbar />
 
       <div className="bg-[var(--yh-snow)]">
         <section className="border-b border-[var(--yh-line)] bg-white">

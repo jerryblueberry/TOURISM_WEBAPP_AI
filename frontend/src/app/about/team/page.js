@@ -1,4 +1,3 @@
-import CompactAppealingNavbar from "@/app/components/CompactAppealingNavbar";
 import Footer from "@/app/components/Footer";
 import { generateMetadata as generateSEOMetadata, getKeywordsForContent } from '@/lib/seo';
 import TeamPageClient from "./TeamPageClient";
@@ -22,7 +21,6 @@ export const metadata = generateSEOMetadata({
 export default async function TeamPage() {
   return (
     <>
-      <CompactAppealingNavbar />
       <TeamPageClient />
       <Footer />
     </>

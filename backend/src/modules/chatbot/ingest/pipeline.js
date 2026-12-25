@@ -7,7 +7,18 @@ import { clearAnswerCache } from '../cache.js';
 import { createId, hashText } from '../utils/id.js';
 import { loadAllSourceDocs, entryToDoc } from './loaders.js';
 
-const TYPE_LABEL = { trek: 'Trek', blog: 'Blog post', travelInfo: 'Travel info', style: 'Travel style', gear: 'Rental gear', custom: 'Team answer (verified by Yatra Himalaya staff)' };
+const TYPE_LABEL = {
+  trek: 'Trek',
+  tour: 'Tour',
+  country: 'Country',
+  region: 'Region',
+  company: 'Company',
+  blog: 'Blog post',
+  travelInfo: 'Travel info',
+  style: 'Travel style',
+  gear: 'Rental gear',
+  custom: 'Team answer (verified by Yatra Himalaya staff)',
+};
 
 function withContextHeader(doc) {
   const header = `${TYPE_LABEL[doc.entityType] || doc.entityType}: ${doc.title}${

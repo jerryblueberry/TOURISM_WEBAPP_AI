@@ -13,25 +13,34 @@ router.get(
   '/summary',
   requireAuth,
   asyncHandler(async (_req, res) => {
-    const [total, published, draft, archived, hidden, featured, byCountry] = await Promise.all([
-      prisma.region.count(),
-      prisma.region.count({ where: { status: 'PUBLISHED' } }),
-      prisma.region.count({ where: { status: 'DRAFT' } }),
-      prisma.region.count({ where: { status: 'ARCHIVED' } }),
-      prisma.region.count({ where: { visible: false } }),
-      prisma.region.count({ where: { featured: true } }),
-      prisma.region.groupBy({ by: ['countryId'], _count: { _all: true } }),
-    ]);
+    // One read is enough for the dashboard cards. Seven COUNT queries added latency on the VPS.
+    const rows = await prisma.region.findMany({
+      select: { status: true, visible: true, featured: true, countryId: true },
+    });
+    const byCountry = {};
+    let published = 0;
+    let draft = 0;
+    let archived = 0;
+    let hidden = 0;
+    let featured = 0;
+    for (const row of rows) {
+      if (row.status === 'PUBLISHED') published += 1;
+      else if (row.status === 'DRAFT') draft += 1;
+      else if (row.status === 'ARCHIVED') archived += 1;
+      if (!row.visible) hidden += 1;
+      if (row.featured) featured += 1;
+      byCountry[row.countryId] = (byCountry[row.countryId] || 0) + 1;
+    }
     res.json({
       success: true,
       data: {
-        total,
+        total: rows.length,
         published,
         draft,
         archived,
         hidden,
         featured,
-        byCountry: Object.fromEntries(byCountry.map((c) => [c.countryId, c._count._all])),
+        byCountry,
       },
     });
   })

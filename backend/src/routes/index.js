@@ -37,7 +37,8 @@ import { mapTrekWrite, flattenTrek } from '../modules/treks/trek.mapper.js';
 import { beforeTrekSave, afterTrekSave, afterTrekDelete } from '../modules/treks/trek.hooks.js';
 import trekSummaryRoutes from '../modules/treks/trek.routes.js';
 import trekFillRoutes from '../modules/treks/trekFill.routes.js';
-import { mapRegionWrite, flattenRegion } from '../modules/regions/region.mapper.js';
+import { mapRegionWrite, flattenRegion, toAdminRegionForm } from '../modules/regions/region.mapper.js';
+import { hydrateAdminRegionList } from '../modules/regions/region.list.js';
 import {
   beforeRegionSave,
   beforeRegionDelete,
@@ -48,16 +49,18 @@ import regionFillRoutes from '../modules/regions/regionFill.routes.js';
 import { mapTourWrite, flattenTour } from '../modules/tours/tour.mapper.js';
 import { beforeTourSave, afterTourDelete } from '../modules/tours/tour.hooks.js';
 import tourSummaryRoutes from '../modules/tours/tour.routes.js';
+import tourFillRoutes from '../modules/tours/tourFill.routes.js';
 import { mapTravelInfoWrite, flattenTravelInfo, toTravelInfoCard, TRAVEL_INFO_CARD_SELECT } from '../modules/travelInfo/travelInfo.mapper.js';
 import { beforeTravelInfoSave, afterTravelInfoDelete } from '../modules/travelInfo/travelInfo.hooks.js';
 import travelInfoSummaryRoutes from '../modules/travelInfo/travelInfo.routes.js';
-import { mapTravelStyleWrite, flattenTravelStyle } from '../modules/travelStyles/travelStyle.mapper.js';
+import { mapTravelStyleWrite, flattenTravelStyle, toTravelStyleCard, TRAVEL_STYLE_CARD_SELECT } from '../modules/travelStyles/travelStyle.mapper.js';
 import {
   beforeTravelStyleSave,
   afterTravelStyleSave,
   afterTravelStyleDelete,
 } from '../modules/travelStyles/travelStyle.hooks.js';
 import travelStyleSummaryRoutes from '../modules/travelStyles/travelStyle.routes.js';
+import travelStyleFillRoutes from '../modules/travelStyles/travelStyleFill.routes.js';
 import { mapBlogWrite, flattenBlog, toBlogCard, BLOG_CARD_SELECT } from '../modules/blog/blog.mapper.js';
 import { beforeBlogSave, afterBlogDelete } from '../modules/blog/blog.hooks.js';
 import blogExtraRoutes from '../modules/blog/blog.routes.js';
@@ -151,7 +154,12 @@ router.use(
   createCrudRouter('region', {
     searchFields: ['name', 'slug'],
     // `?country=nepal` (slug): used by the Advanced trek editor's region picker
-    queryFilters: { country: (v) => ({ country: { slug: v } }) },
+    queryFilters: {
+      country: (v) => ({ country: { slug: String(v).toLowerCase() } }),
+      // Accessibility lives in the region content JSON, not a column.
+      accessibility: (v) => ({ content: { path: ['accessibility'], equals: String(v).toLowerCase() } }),
+    },
+    sortable: { name: 'name' },
     include: {
       country: { select: { id: true, name: true, slug: true } },
       // Live counts (published + visible) for the public stats and the admin list
@@ -162,11 +170,26 @@ router.use(
         },
       },
     },
-    // Edit form only needs the country name for the picker
-    adminFormInclude: {
+    // Edit form reads the region row and the country name. Counts stay on the list.
+    adminFormSelect: {
+      id: true,
+      slug: true,
+      name: true,
+      countryId: true,
+      countryName: true,
+      image: true,
+      gallery: true,
+      content: true,
+      meta: true,
+      translations: true,
+      status: true,
+      visible: true,
+      featured: true,
       country: { select: { id: true, name: true, slug: true } },
     },
+    adminFormMap: toAdminRegionForm,
     adminListSelect: ADMIN_LIST_SELECT.region,
+    adminListHydrate: hydrateAdminRegionList,
     adminListMap: toAdminRegionRow,
     mapCreate: mapRegionWrite,
     mapUpdate: mapRegionWrite,
@@ -271,6 +294,7 @@ router.use(
   })
 );
 
+router.use('/tours', tourFillRoutes);
 router.use('/tours', tourSummaryRoutes);
 router.use(
   '/tours',
@@ -295,6 +319,7 @@ router.use(
   })
 );
 
+router.use('/travel-styles', travelStyleFillRoutes);
 router.use('/travel-styles', travelStyleSummaryRoutes);
 router.use(
   '/travel-styles',
@@ -310,6 +335,9 @@ router.use(
     mapCreate: mapTravelStyleWrite,
     mapUpdate: mapTravelStyleWrite,
     mapItem: flattenTravelStyle,
+    cardQuery: { select: TRAVEL_STYLE_CARD_SELECT },
+    cardMap: toTravelStyleCard,
+    publicCache: 'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
     beforeSave: beforeTravelStyleSave,
     afterSave: afterTravelStyleSave,
     afterDelete: afterTravelStyleDelete,

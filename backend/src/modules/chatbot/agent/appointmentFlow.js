@@ -8,6 +8,7 @@ import {
   utcToKtmLabel,
 } from '../../appointments/slots.js';
 import { runTool } from './tools.js';
+import { travelerFollowUps } from '../generation/followUps.js';
 
 const APPT_RE =
   /\b(appoint(ment)?|book\s+(an?\s+)?(office|visit|call|meeting|consult)|schedule\s+(a\s+)?(visit|call|meeting)|office\s+visit|come\s+to\s+(your\s+)?office)\b/i;
@@ -245,7 +246,7 @@ function apptAnswer(answer, agent, followUps = []) {
     answer,
     sources: [],
     confidence: 'high',
-    suggestedFollowUps: followUps,
+    suggestedFollowUps: travelerFollowUps(followUps),
     agent: { intent: 'appointment', ...agent },
   };
 }
@@ -318,7 +319,7 @@ async function handleManageTurn({ question, priorDraft }) {
         mode: 'manage',
         draft: { mode: 'manage', email },
       },
-      ['Book an office visit', 'Try a different email']
+      ['Can I book an office visit?', 'Can I try a different email?']
     );
   }
 
@@ -601,8 +602,8 @@ async function handleBookTurn({ question, chatSessionId, priorDraft }) {
       const invalidPhoneAttempt =
         !isOpener && (priorDraft.expecting === 'phone' || /\d{5,}/.test(withoutEmails));
       ask = invalidPhoneAttempt
-        ? 'Please enter a valid **Nepali phone number** — a 10-digit mobile starting with **98**, **97**, or **96** (e.g. **9861816233** or **+977 9861816233**), or a Nepali landline (e.g. **01-4123456**).'
-        : 'Almost there. Please share your **Nepali phone / WhatsApp number** (e.g. **9861816233** or **+977 9861816233**).';
+        ? 'Please enter a valid **Nepali phone number** — a mobile such as **09851134724**, **9851134724**, or **+977 9851134724**, or a landline (e.g. **01-4123456**).'
+        : 'Almost there. Please share your **Nepali phone / WhatsApp number** (e.g. **09851134724** or **+977 9851134724**).';
     }
     return apptAnswer(ask, {
       stage: 'collect',

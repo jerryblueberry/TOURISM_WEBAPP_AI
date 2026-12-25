@@ -57,19 +57,21 @@ function compareOp(docValue, ops) {
 function fieldEquals(doc, key, value) {
   if (key === 'status') return statusMatches(doc.status, value);
 
+  // Older pages filter nested flags such as `settings.visible`.
+  const raw = key.includes('.') ? resolvePath(doc, key) : doc[key];
   const docValue =
     key === 'countryId' || key === 'regionId' || key === '_id' || key === 'id'
-      ? getId(doc[key] ?? (key === '_id' ? doc.id : undefined))
-      : doc[key];
+      ? getId(raw ?? (key === '_id' ? doc.id : undefined))
+      : raw;
 
   if (value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date)) {
-    return compareOp(doc[key] ?? docValue, value);
+    return compareOp(raw ?? docValue, value);
   }
 
   if (key === '_id' || key === 'id' || key === 'countryId' || key === 'regionId') {
     return (
       String(docValue) === String(value) ||
-      String(getId(doc[key])) === String(getId(value))
+      String(getId(raw)) === String(getId(value))
     );
   }
 
@@ -181,8 +183,28 @@ async function safeGet(path, query) {
   }
 }
 
+const CARD_LISTS = new Set(['/countries', '/regions', '/treks', '/tours', '/blog', '/travel-info', '/travel-styles']);
+
+/** Card rows keep the fields older list pages still read (`settings.featured`, object `regionId`). */
+function asListItem(item, map) {
+  const next = map(item);
+  if (!next || typeof next !== 'object') return next;
+  if (next.region && typeof next.region === 'object' && next.regionId == null) next.regionId = next.region;
+  if (next.settings == null && (next.featured !== undefined || next.visible !== undefined)) {
+    next.settings = {
+      featured: Boolean(next.featured),
+      visible: next.visible !== false,
+      status: 'active',
+    };
+  }
+  // Public card rows omit status. Older list pages still ask for published records.
+  if (next.status == null && next.visible !== false) next.status = 'PUBLISHED';
+  return next;
+}
+
 function createModel(resourcePath, { listKey = 'items', mapItem } = {}) {
   const map = mapItem || ((x) => withMongoId(x));
+  const listView = CARD_LISTS.has(resourcePath) ? 'card' : undefined;
 
   function query(initial = {}) {
     const state = {
@@ -284,8 +306,8 @@ function createModel(resourcePath, { listKey = 'items', mapItem } = {}) {
               : getId(state.filter.regionId),
           q: state.filter.$text?.$search,
         };
-        const data = await apiGet(resourcePath, queryParams);
-        let items = listFromResponse(data, listKey).map(map).map(applyPopulate);
+        const data = await apiGet(resourcePath, { ...queryParams, view: listView });
+        let items = listFromResponse(data, listKey).map((item) => asListItem(item, map)).map(applyPopulate);
         items = items.filter((d) => matchesFilter(d, state.filter));
         if (state.sort) items = applySort(items, state.sort);
         if (state.limitN) items = items.slice(0, state.limitN);
@@ -311,8 +333,8 @@ function createModel(resourcePath, { listKey = 'items', mapItem } = {}) {
       return Array.isArray(rows) ? rows.length : rows ? 1 : 0;
     },
     aggregate: async (pipeline = []) => {
-      const data = await apiGet(resourcePath, { limit: 100 });
-      let items = listFromResponse(data, listKey).map(map);
+      const data = await apiGet(resourcePath, { limit: 100, view: listView });
+      let items = listFromResponse(data, listKey).map((item) => asListItem(item, map));
       let result = items;
 
       for (const stage of pipeline) {

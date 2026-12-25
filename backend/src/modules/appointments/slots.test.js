@@ -61,24 +61,26 @@ describe('appointment slots helpers', () => {
     // Valid Nepali mobile & landline formats
     expect(isValidPhone('+9779851134724')).toBe(true);
     expect(isValidPhone('9851134724')).toBe(true);
-    expect(isValidNepalPhone('9861816233')).toBe(true);
+    expect(isValidNepalPhone('9851134724')).toBe(true);
+    expect(isValidNepalPhone('09851134724')).toBe(true);
     expect(isValidNepalPhone('9741234567')).toBe(true);
     expect(isValidNepalPhone('9612345678')).toBe(true);
-    expect(isValidNepalPhone('00977 9861816233')).toBe(true);
-    expect(isValidNepalPhone('9779861816233')).toBe(true);
+    expect(isValidNepalPhone('00977 9851134724')).toBe(true);
+    expect(isValidNepalPhone('9779851134724')).toBe(true);
     expect(isValidNepalPhone('01-4123456')).toBe(true);
     expect(isValidNepalPhone('+977 1 4123456')).toBe(true);
 
     // Invalid / non-Nepali numbers
     expect(isValidPhone('12')).toBe(false);
     expect(isValidNepalPhone('9912345678')).toBe(false);
-    expect(isValidNepalPhone('986181623')).toBe(false);
+    expect(isValidNepalPhone('985113472')).toBe(false);
     expect(isValidNepalPhone('+14155551234')).toBe(false);
     expect(isValidNepalPhone('12345678')).toBe(false);
 
     expect(normalizePhone('+977-985-113-4724')).toBe('+9779851134724');
-    expect(normalizePhone('00977 986-181-6233')).toBe('+9779861816233');
-    expect(normalizePhone('9779861816233')).toBe('+9779861816233');
+    expect(normalizePhone('09851134724')).toBe('9851134724');
+    expect(normalizePhone('00977 985-113-4724')).toBe('+9779851134724');
+    expect(normalizePhone('9779851134724')).toBe('+9779851134724');
   });
 
   it('formats Kathmandu slot parts cleanly', () => {

@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { AlertTriangle, Check, ChevronLeft, ChevronRight, Copy, Files, HardDrive, Image as ImageIcon, Info, LayoutGrid, List as ListIcon, Trash2, TriangleAlert } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Copy, Image as ImageIcon, Info, LayoutGrid, List as ListIcon, Trash2, TriangleAlert } from 'lucide-react';
 import { csrfHeadersAsync } from '@/lib/csrf';
 import useAdminData from '@/hooks/useAdminData';
 import { describeApiError } from '@/hooks/useEntityGallery';
-import { Button, EmptyState, ErrorState, FilterSelect, IconButton, PageHeader, SearchInput, Skeleton, StatCard, StatusPill, Surface } from '@/components/admin/ui';
+import { Button, EmptyState, ErrorState, FilterSelect, IconButton, PageHeader, SearchInput, Skeleton, StatusPill, Surface } from '@/components/admin/ui';
 import MediaDetails, { Thumb, UsageList } from './MediaDetails';
 import MediaUploader from './MediaUploader';
 import { SORTS, STATUS_NOTE, copyableUrl, dimensions, formatBytes, formatDate, scopeLabel } from './mediaMeta';
@@ -147,7 +147,7 @@ function MediaCard({ item, selected, onSelect, onOpen, onDelete }) {
     <li className={`admin-surface relative flex flex-col overflow-hidden p-0 transition-shadow ${selected ? 'ring-2 ring-[color:var(--admin-accent)]' : ''}`}>
       <div className="relative">
         <button type="button" onClick={() => onOpen(item)} aria-label={`Open details for ${item.name}`} className="block w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--admin-accent)]">
-          <Thumb item={item} className="aspect-[4/3] w-full" />
+          <Thumb item={item} className="aspect-[4/3] w-full" sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 256px" />
         </button>
         <span className="absolute left-2 top-2 flex h-7 w-7 items-center justify-center rounded-md bg-white/90 shadow-sm">
           <Checkbox checked={selected} onChange={(v) => onSelect(item, v)} label={`Select ${item.name}`} />
@@ -197,7 +197,7 @@ function MediaRow({ item, selected, onSelect, onOpen, onDelete }) {
       </td>
       <td>
         <button type="button" onClick={() => onOpen(item)} className="flex min-w-0 items-center gap-3 text-left">
-          <Thumb item={item} className="h-11 w-14 shrink-0 rounded-md" />
+          <Thumb item={item} className="h-11 w-14 shrink-0 rounded-md" sizes="64px" />
           <span className="min-w-0">
             <span className="block max-w-[12rem] truncate lg:max-w-[18rem] font-medium text-[color:var(--admin-fg)]">{item.name}</span>
             {!item.alt && !item.isDocument && (
@@ -239,6 +239,8 @@ export default function AdminMediaPage() {
   const [openItem, setOpenItem] = useState(null);
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [narrow, setNarrow] = useState(false);
 
   useEffect(() => {
     try {
@@ -247,6 +249,11 @@ export default function AdminMediaPage() {
     } catch {
       // storage unavailable
     }
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setNarrow(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
   }, []);
   const chooseView = (v) => {
     setView(v);
@@ -338,29 +345,38 @@ export default function AdminMediaPage() {
   const firstRow = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const lastRow = Math.min(total, page * PAGE_SIZE);
   const rowHandlers = { onSelect: select, onOpen: setOpenItem, onDelete: setToDelete };
+  const showList = view === 'list' && !narrow;
 
   return (
     <div>
       <PageHeader
         title="Media library"
-        description="Every image and PDF uploaded across the site. Upload here, find a file, see where it is used, and clean up what you no longer need."
+        description="Find a file, see where it is used, and upload only when you need to."
+        actions={
+          <button type="button" className="admin-btn admin-btn-primary" onClick={() => setUploadOpen((open) => !open)}>
+            {uploadOpen ? 'Hide upload' : 'Upload files'}
+          </button>
+        }
       />
 
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Files" value={stats.total ?? '–'} icon={Files} hint={stats.documents ? `${stats.images} images, ${stats.documents} PDFs` : undefined} />
-        <StatCard label="Images" value={stats.images ?? '–'} icon={ImageIcon} />
-        <StatCard label="Storage used" value={stats.usedBytes != null ? formatBytes(stats.usedBytes) : '–'} icon={HardDrive} hint={quotaPct != null ? `${quotaPct}% of ${formatBytes(stats.quotaBytes)}` : undefined} />
-        <StatCard label="Need attention" value={stats.failed ?? '–'} icon={AlertTriangle} hint={stats.failed == null ? undefined : stats.failed ? 'Failed to process' : 'All files look healthy'} />
+      <p className="mb-4 text-[color:var(--admin-fg-secondary)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
+        {stats.total ?? '–'} files
+        {stats.usedBytes != null ? ` · ${formatBytes(stats.usedBytes)}` : ''}
+        {quotaPct != null ? ` of ${formatBytes(stats.quotaBytes)}` : ''}
+        {stats.failed ? ` · ${stats.failed} need attention` : ''}
+      </p>
+
+      <div hidden={!uploadOpen}>
+        <MediaUploader
+          onUploaded={(n) => {
+            toast.success(`${n} ${n === 1 ? 'file' : 'files'} added`);
+            setSort('newest');
+            setPage(1);
+            setUploadOpen(true);
+            reload();
+          }}
+        />
       </div>
-
-      <MediaUploader
-        onUploaded={(n) => {
-          toast.success(`${n} ${n === 1 ? 'file' : 'files'} added`);
-          setSort('newest');
-          setPage(1);
-          reload();
-        }}
-      />
 
       <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap xl:max-w-4xl xl:flex-nowrap">
@@ -442,7 +458,7 @@ export default function AdminMediaPage() {
         <EmptyState
           icon={ImageIcon}
           title={filtered ? 'No matching files' : 'No files yet'}
-          description={filtered ? 'Try a different search or filter.' : 'Drop images into the box above to add your first files.'}
+          description={filtered ? 'Try a different search or filter.' : 'Use Upload files to add your first images.'}
           action={
             filtered ? (
               <button type="button" className="admin-btn admin-btn-secondary" onClick={clearFilters}>
@@ -460,14 +476,16 @@ export default function AdminMediaPage() {
             </span>
           </div>
 
-          <ul className={`grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 ${view === 'list' ? 'sm:hidden' : ''}`}>
-            {items.map((m) => (
-              <MediaCard key={m.id} item={m} selected={selected.has(m.id)} {...rowHandlers} />
-            ))}
-          </ul>
+          {!showList && (
+            <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+              {items.map((m) => (
+                <MediaCard key={m.id} item={m} selected={selected.has(m.id)} {...rowHandlers} />
+              ))}
+            </ul>
+          )}
 
-          {view === 'list' && (
-            <Surface className="hidden overflow-hidden p-0 sm:block">
+          {showList && (
+            <Surface className="overflow-hidden p-0">
               <div className="overflow-x-auto">
                 <table className="admin-table">
                   <thead>

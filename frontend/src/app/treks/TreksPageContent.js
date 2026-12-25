@@ -181,6 +181,8 @@ export default function TreksPageContent({ data }) {
         resultLabel={total === 1 ? ui('resultsOne') : ui('results', { count: total })}
         labels={{
           filterBy: ui('filterBy'),
+          showFilters: ui('showFilters'),
+          hideFilters: ui('hideFilters'),
           country: ui('country'),
           region: ui('region'),
           difficulty: ui('difficulty'),
@@ -237,11 +239,16 @@ export default function TreksPageContent({ data }) {
       {regions.length > 0 && (
         <section className="border-t border-[var(--yh-line)] bg-white">
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8">
-            <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <SectionHeader title={ui('regionsTitle')} intro={ui('regionsIntro')} />
-              <Link href="/regions" className="text-sm font-semibold text-[var(--yh-copper-deep)] underline underline-offset-4">
-                {ui('allRegionsLink')}
-              </Link>
+            <div className="mb-8 sm:mb-10">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="yh-brand text-[1.75rem] font-bold leading-tight text-[var(--yh-ink)] sm:text-[2.125rem]">
+                  {ui('regionsTitle')}
+                </h2>
+                <Link href="/regions" className="shrink-0 text-sm font-semibold text-[var(--yh-copper-deep)] underline underline-offset-4">
+                  {ui('allRegionsLink')}
+                </Link>
+              </div>
+              <p className="mt-3 max-w-2xl text-base leading-7 text-[var(--yh-muted)]">{ui('regionsIntro')}</p>
             </div>
             <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {regions.map((region) => (

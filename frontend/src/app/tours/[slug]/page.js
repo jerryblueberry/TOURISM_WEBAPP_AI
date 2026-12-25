@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { apiGet, withMongoId, itemFromResponse, listFromResponse } from '@/lib/apiClient';
@@ -31,9 +32,29 @@ async function safeApiGet(path, query) {
   }
 }
 
+/** One tour lookup for both the page and its metadata. */
+const loadTour = cache(async (slug) => {
+  const tourRes = await safeApiGet(`/tours/${slug}`);
+  return withMongoId(itemFromResponse(tourRes));
+});
+
+const CLIENT_TOUR_KEYS = [
+  'id', '_id', 'slug', 'title', 'subtitle', 'description', 'longDescription',
+  'heroImage', 'type', 'difficulty', 'duration', 'price', 'pricing',
+  'destination', 'countryName', 'countrySlug', 'regionName', 'regionSlug',
+  'highlights', 'itinerary', 'included', 'excluded', 'equipment', 'bestTime',
+  'images', 'gallery', 'content', 'groupSize', 'ageRequirement',
+  'accommodation', 'transportation', 'guide', 'meals', 'booking',
+  'physicalRequirement', 'translations',
+];
+
+function tourForClient(tour) {
+  return Object.fromEntries(CLIENT_TOUR_KEYS.filter((key) => tour?.[key] != null).map((key) => [key, tour[key]]));
+}
+
 export async function generateStaticParams() {
   return withStaticParams(async () => {
-    const data = await apiGet('/tours', { limit: 100 });
+    const data = await apiGet('/tours', { limit: 100, view: 'card' });
     const tours = withMongoId(listFromResponse(data));
     return tours.map((tour) => ({ slug: tour.slug })).filter((row) => row.slug);
   });
@@ -44,8 +65,7 @@ export async function generateMetadata({ params }) {
   const cookieStore = await cookies();
   const language = getLanguageFromCookies(cookieStore);
 
-  const tourRes = await safeApiGet(`/tours/${resolvedParams.slug}`);
-  const tour = withMongoId(itemFromResponse(tourRes));
+  const tour = await loadTour(resolvedParams.slug);
 
   if (!tour || tour.visible === false || tour.settings?.visible === false) {
     return {
@@ -100,17 +120,28 @@ export default async function TourPage({ params }) {
   const cookieStore = await cookies();
   const language = getLanguageFromCookies(cookieStore);
 
-  const tourRes = await safeApiGet(`/tours/${resolvedParams.slug}`);
-  const tourData = withMongoId(itemFromResponse(tourRes));
+  // The related list does not depend on this tour, so it can load beside the detail request.
+  const relatedListPromise = apiGet('/tours', { limit: 24, view: 'card' });
+  const stylesPromise = apiGet('/travel-styles', { limit: 100, view: 'card' });
+  let tourData;
+  try {
+    tourData = await loadTour(resolvedParams.slug);
+  } catch (err) {
+    relatedListPromise.catch(() => {});
+    stylesPromise.catch(() => {});
+    throw err;
+  }
 
   if (!tourData || tourData.visible === false || tourData.settings?.visible === false) {
+    relatedListPromise.catch(() => {});
+    stylesPromise.catch(() => {});
     notFound();
   }
 
   const tour = serializeForClient(tourData);
   const translatedTour = getTranslatedTour(tour, language);
 
-  const [galleryData, travelStyles, relatedTours] = await Promise.all([
+  const [galleryData, travelStyles, relatedTours, relatedTrek] = await Promise.all([
     (async () => {
       if (tour.galleryId && typeof tour.galleryId === 'object' && tour.galleryId.images) {
         return tour.galleryId;
@@ -122,8 +153,11 @@ export default async function TourPage({ params }) {
       return data?.success && data.data?.length > 0 ? data.data[0] : null;
     })(),
     (async () => {
-      if (!tour.travelStyles?.length) return [];
-      const stylesRes = await apiGet('/travel-styles', { limit: 100 });
+      if (!tour.travelStyles?.length) {
+        stylesPromise.catch(() => {});
+        return [];
+      }
+      const stylesRes = await stylesPromise;
       const wanted = new Set(tour.travelStyles.map((s) => String(s).toLowerCase()));
       return withMongoId(listFromResponse(stylesRes)).filter(
         (s) =>
@@ -133,7 +167,7 @@ export default async function TourPage({ params }) {
       );
     })(),
     (async () => {
-      const toursRes = await apiGet('/tours', { limit: 50 });
+      const toursRes = await relatedListPromise;
       const selfId = String(tour._id || tour.id);
       return withMongoId(listFromResponse(toursRes))
         .filter((t) => {
@@ -155,6 +189,12 @@ export default async function TourPage({ params }) {
           return false;
         })
         .slice(0, 4);
+    })(),
+    (async () => {
+      if (!tour.trekId) return null;
+      const trekRes = await safeApiGet(`/treks/${tour.trekId}`);
+      const trek = withMongoId(itemFromResponse(trekRes));
+      return trek?.slug ? trek : null;
     })(),
   ]);
 
@@ -194,12 +234,16 @@ export default async function TourPage({ params }) {
     <>
       <StructuredData data={structuredData} />
       <TourPageClient
-        tour={serializeForClient(tour)}
-        initialTranslatedTour={serializeForClient(translatedTour)}
+        tour={serializeForClient(tourForClient(tour))}
         travelStyles={serializeForClient(travelStyles)}
         relatedTours={serializeForClient(relatedTours)}
+        relatedTrek={relatedTrek ? serializeForClient({
+          slug: relatedTrek.slug,
+          title: relatedTrek.title,
+          region: relatedTrek.region,
+          regionSlug: relatedTrek.regionSlug,
+        }) : null}
         tourGallery={galleryData ? serializeForClient(galleryData) : null}
-        resolvedParams={resolvedParams}
       />
     </>
   );

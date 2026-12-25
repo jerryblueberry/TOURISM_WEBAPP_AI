@@ -4,7 +4,6 @@ import { getCachedFeaturedCountries, getCachedFeaturedRegions, getCachedFeatured
 import { toCountryCards, toRegionCards, toTourCards, toTrekCards } from '@/lib/homeCards';
 
 // Critical above-the-fold components - load immediately (no data needed)
-import CompactAppealingNavbar from "@/app/components/CompactAppealingNavbar";
 import HeroSection from "@/app/components/HeroSection";
 
 // Client components - imported for server component wrappers
@@ -13,6 +12,7 @@ import HomeFeaturedRegions from "@/app/components/Home/HomeFeaturedRegions";
 import HomeFeaturedTreks from "@/app/components/Home/HomeFeaturedTreks";
 import HomeFeaturedTours from "@/app/components/Home/HomeFeaturedTours";
 import { ShowcaseSkeleton } from "@/app/components/Home/Showcase";
+import { ShowcaseCarouselSkeleton } from "@/app/components/Home/ShowcaseCarousel";
 
 // Non-critical components - lazy load for better performance
 const Footer = dynamic(() => import("@/app/components/Footer"), {
@@ -129,7 +129,6 @@ async function FeaturedToursData() {
 export default function Home() {
   return (
     <>
-      <CompactAppealingNavbar />
 
       {/* Hero Section - Renders immediately, no data needed */}
       <HeroSection />
@@ -141,10 +140,10 @@ export default function Home() {
       <Suspense fallback={<ShowcaseSkeleton count={5} />}>
         <FeaturedRegionsData />
       </Suspense>
-      <Suspense fallback={<ShowcaseSkeleton count={6} tone="snow" height="h-[26rem]" />}>
+      <Suspense fallback={<ShowcaseCarouselSkeleton tone="snow" />}>
         <FeaturedTreksData />
       </Suspense>
-      <Suspense fallback={<ShowcaseSkeleton count={3} height="h-[24rem]" />}>
+      <Suspense fallback={<ShowcaseCarouselSkeleton />}>
         <FeaturedToursData />
       </Suspense>
 

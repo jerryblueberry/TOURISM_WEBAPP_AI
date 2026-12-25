@@ -4,23 +4,12 @@ import "./globals.css";
 import "../styles/tenant-tokens.css";
 import "../styles/public-tokens.css";
 import { Suspense } from "react";
-import { cookies } from "next/headers";
-import { NavigationProvider } from "./contexts/NavigationContext";
-import { LanguageProvider } from "./contexts/LanguageContext";
 import { DEFAULT_IMAGE, generateOrganizationSchema, generateWebsiteSchema } from "@/lib/seo";
-import { getLanguageFromCookies } from "@/lib/translationHelpers";
 import GoogleAnalytics from "./components/GoogleAnalytics";
-import RealtimeUpdateListener from "@/components/RealtimeUpdateListener";
-import ThemePreviewBanner from "@/components/ThemePreviewBanner";
-import { THEME_PREVIEW_COOKIE } from "@/lib/themePreview";
-import { buildThemeCss, resolveTheme } from "@tourism/shared";
-import { getCompanySettings } from "@/lib/company";
-import { getFooterData } from "@/lib/footerData";
-import { FooterProvider } from "./contexts/FooterContext";
-import { Toaster } from "react-hot-toast";
-import ChatWidget from "@/components/chat/ChatWidget";
 import RouteProgress from "@/components/RouteProgress";
 import ScrollToTop from "@/components/ScrollToTop";
+import RootFallback from "./components/RootFallback";
+import RootProviders from "./RootProviders";
 
 const figtree = localFont({
   src: './assets/fonts/figtree.woff2',
@@ -182,26 +171,12 @@ export const metadata = {
   category: 'Travel & Tourism',
 };
 
-export default async function RootLayout({ children }) {
+export default function RootLayout({ children }) {
   const organizationSchema = generateOrganizationSchema();
   const websiteSchema = generateWebsiteSchema();
-  const [company, footerData] = await Promise.all([getCompanySettings(), getFooterData()]);
-  
-  // Get language from cookies to prevent hydration mismatch
-  const cookieStore = await cookies();
-  const initialLanguage = getLanguageFromCookies(cookieStore);
-  const frMessages = initialLanguage === 'fr' ? (await import('@/lib/translations/fr.json')).default : null;
-
-  // Website theme (Admin > Theme). An admin can try a palette on the real site first via a cookie in their own browser.
-  const [previewPalette, previewFonts] = (cookieStore.get(THEME_PREVIEW_COOKIE)?.value || '').split('.');
-  const preview = previewPalette ? { paletteId: previewPalette, fontPairId: previewFonts } : null;
-  const previewing = preview ? resolveTheme(preview) : null;
-  const activeTheme = preview || company?.branding?.theme;
-  const themeCss = buildThemeCss(activeTheme);
-  const themeColor = themeCss ? resolveTheme(activeTheme).palette.colors.slate : '#0B1220';
 
   return (
-    <html lang={initialLanguage}>
+    <html lang="en">
       <head>
         {/* Preconnect to external domains for faster loading */}
         <link rel="preconnect" href="https://www.googletagmanager.com" crossOrigin="anonymous" />
@@ -220,9 +195,8 @@ export default async function RootLayout({ children }) {
         {/* PWA Manifest */}
         <link rel="manifest" href="/manifest.json" />
         {/* Theme colors */}
-        <meta name="theme-color" content={themeColor} />
-        <meta name="msapplication-TileColor" content={themeColor} />
-        {themeCss && <style id="brand-theme" dangerouslySetInnerHTML={{ __html: themeCss }} />}
+        <meta name="theme-color" content="#0B1220" />
+        <meta name="msapplication-TileColor" content="#0B1220" />
         <meta name="msapplication-TileImage" content="/icon-192x192.png" />
         
         {/* Google Search Console Verification */}
@@ -268,17 +242,9 @@ export default async function RootLayout({ children }) {
           <ScrollToTop />
         </Suspense>
 
-        <LanguageProvider initialLanguage={initialLanguage} frMessages={frMessages}>
-          <NavigationProvider>
-            {/* Real-time Update Listener - Automatically refreshes content when data changes */}
-            <RealtimeUpdateListener />
-            {previewing && <ThemePreviewBanner paletteName={previewing.palette.name} fontName={previewing.fonts.name} />}
-            {/* Toast Notifications */}
-            <Toaster position="top-right" />
-            <FooterProvider data={footerData}>{children}</FooterProvider>
-            <ChatWidget />
-          </NavigationProvider>
-        </LanguageProvider>
+        <Suspense fallback={<RootFallback />}>
+          <RootProviders>{children}</RootProviders>
+        </Suspense>
       </body>
     </html>
   );

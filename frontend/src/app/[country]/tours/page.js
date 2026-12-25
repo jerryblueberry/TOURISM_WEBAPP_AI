@@ -5,7 +5,6 @@ import connectDB from '@/lib/mongodb';
 import Country from '@/models/Country';
 import Region from '@/models/Region';
 import Tour from '@/models/Tour';
-import CompactAppealingNavbar from "@/app/components/CompactAppealingNavbar";
 import TourFilters from '@/app/components/TourFilters';
 import Footer from "@/app/components/Footer";
 import { withStaticParams } from '@/lib/staticParams';
@@ -410,7 +409,6 @@ export default async function ToursPage({ params, searchParams }) {
 
   return (
     <>
-      <CompactAppealingNavbar />
       
       {/* Hero Section - Premium Brown Theme */}
       <section 

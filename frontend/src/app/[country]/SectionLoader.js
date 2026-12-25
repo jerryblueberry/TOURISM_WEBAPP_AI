@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from 'react';
+import HimalayaMark from '@/app/components/HimalayaMark';
 
 /** Holds a section's place and asks for its content shortly before it scrolls into view. */
 export default function SectionLoader({ onNear, failed, loadingLabel, retryLabel }) {
@@ -31,8 +32,8 @@ export default function SectionLoader({ onNear, failed, loadingLabel, retryLabel
         </button>
       ) : (
         <>
-          <span className="h-9 w-9 animate-spin rounded-full border-[3px] border-[var(--yh-line)] border-t-[var(--yh-copper)] motion-reduce:animate-none" />
-          <span className="sr-only">{loadingLabel}</span>
+          <HimalayaMark size="sm" />
+          <span className="text-sm font-medium text-[var(--yh-ink-muted)]">{loadingLabel}</span>
         </>
       )}
     </div>

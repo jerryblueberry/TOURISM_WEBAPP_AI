@@ -1,6 +1,5 @@
-import { RegionsPageSkeleton } from '@/app/components/LoadingSkeleton';
+import PublicPageLoader from '@/app/components/PublicPageLoader';
 
-export default function RegionsLoading() {
-  return <RegionsPageSkeleton />;
+export default function Loading() {
+  return <PublicPageLoader />;
 }
-

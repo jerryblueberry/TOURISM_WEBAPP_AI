@@ -1,4 +1,3 @@
-import CompactAppealingNavbar from '@/app/components/CompactAppealingNavbar';
 import Footer from '@/app/components/Footer';
 import HomeCTASection from '@/app/components/Home/HomeCTASection';
 import HomeFeaturedTours from '@/app/components/Home/HomeFeaturedTours';
@@ -18,7 +17,6 @@ export default async function ToursPage() {
   const tours = await getCachedTours();
   return (
     <>
-      <CompactAppealingNavbar />
       <main className="min-h-[50vh] bg-white">
         <HomeFeaturedTours full tours={toTourCards(tours)} />
       </main>

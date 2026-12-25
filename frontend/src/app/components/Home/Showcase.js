@@ -25,6 +25,34 @@ function cardLayout(index, count) {
   return { cell: `${tablet} ${span.cell}`, sizes: tablet ? span.sizes.replace('50vw', '100vw') : span.sizes };
 }
 
+/** Heading row shared by the home page showcase sections. */
+export function ShowcaseHeader({ headingId, as: Heading = 'h2', title, intro, link, actions }) {
+  return (
+    <header className="yh-reveal mb-8 flex flex-col gap-4 sm:mb-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
+      <div className="max-w-2xl">
+        <Heading id={headingId} className="yh-brand text-balance text-3xl font-bold leading-tight text-[var(--yh-ink)] sm:text-4xl">
+          {title}
+        </Heading>
+        <p className="mt-3 text-base leading-relaxed text-[var(--yh-ink-muted)] sm:text-lg">{intro}</p>
+      </div>
+      {(link || actions) && (
+        <div className="flex flex-wrap items-center gap-3 self-start lg:self-end">
+          {link && (
+            <Link
+              href={link.href}
+              className={`group inline-flex min-h-[2.75rem] flex-shrink-0 items-center gap-2 rounded-sm font-semibold text-[var(--yh-copper-deep)] underline-offset-4 hover:underline ${focusRing}`}
+            >
+              {link.label}
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+            </Link>
+          )}
+          {actions}
+        </div>
+      )}
+    </header>
+  );
+}
+
 /**
  * On phones, sections with more than two cards become a sideways swipe row, so the page stays short.
  * `swipe={false}` keeps them stacked.
@@ -49,23 +77,7 @@ export function ShowcaseSection({
       className={`scroll-mt-28 py-14 sm:py-16 lg:py-24 ${tone === 'white' ? 'bg-white' : 'bg-[var(--yh-snow)]'}`}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <header className="yh-reveal mb-8 flex flex-col gap-4 sm:mb-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
-          <div className="max-w-2xl">
-            <Heading id={headingId} className="yh-brand text-balance text-3xl font-bold leading-tight text-[var(--yh-ink)] sm:text-4xl">
-              {title}
-            </Heading>
-            <p className="mt-3 text-base leading-relaxed text-[var(--yh-ink-muted)] sm:text-lg">{intro}</p>
-          </div>
-          {link && (
-            <Link
-              href={link.href}
-              className={`group inline-flex min-h-[2.75rem] flex-shrink-0 items-center gap-2 self-start rounded-sm font-semibold text-[var(--yh-copper-deep)] underline-offset-4 hover:underline lg:self-end ${focusRing}`}
-            >
-              {link.label}
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
-            </Link>
-          )}
-        </header>
+        <ShowcaseHeader headingId={headingId} as={Heading} title={title} intro={intro} link={link} />
 
         <ul
           className={`yh-reveal gap-4 sm:grid sm:grid-cols-2 sm:gap-5 lg:grid-cols-6 lg:gap-6 ${row ? 'yh-swipe flex' : 'grid'}`}

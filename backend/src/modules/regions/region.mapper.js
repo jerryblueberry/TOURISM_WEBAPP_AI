@@ -385,3 +385,30 @@ export function flattenRegion(region) {
   delete out._count;
   return out;
 }
+
+/**
+ * Edit-form document. Detail fields are already flattened to the top level, so the nested
+ * `content` copy keeps only the long-form page text the Content tab edits.
+ */
+export function toAdminRegionForm(region) {
+  const flat = flattenRegion(region);
+  if (!flat) return flat;
+  const content = asObject(flat.content);
+  const copy = {};
+  for (const [key, value] of Object.entries(content)) {
+    if (key === 'details' || key === 'stats' || FLAT_KEYS.includes(key) || LEGACY_TOP_LEVEL.includes(key)) continue;
+    copy[key] = value;
+  }
+  const {
+    legacyId: _legacyId,
+    createdAt: _createdAt,
+    updatedAt: _updatedAt,
+    stats: _stats,
+    trekCount: _trekCount,
+    tourCount: _tourCount,
+    countrySlug: _countrySlug,
+    countryLabel: _countryLabel,
+    ...form
+  } = flat;
+  return { ...form, content: copy };
+}

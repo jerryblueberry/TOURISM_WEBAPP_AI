@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   mapRegionWrite,
   flattenRegion,
+  toAdminRegionForm,
   normalizeMonths,
   normalizeStatus,
   deepMerge,
@@ -188,6 +189,40 @@ describe('region mapper: read', () => {
     expect(flat.seasons).toEqual([]);
     expect(flat.altitude).toEqual({});
     expect(flat.accessibility).toBe('moderate');
+  });
+
+  it('keeps the edit form fields and drops the nested copy of those fields', () => {
+    const formDoc = toAdminRegionForm({
+      id: 'r1',
+      name: 'Everest',
+      slug: 'everest-region',
+      countryId: 'c1',
+      image: '/uploads/everest.jpg',
+      gallery: [],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      content: {
+        shortDescription: 'Short',
+        description: 'Long',
+        overview: 'Overview',
+        wildlife: 'Wildlife prose',
+        details: { area: 12, tags: ['Khumbu'] },
+      },
+      meta: { seoTitle: 'Everest' },
+      translations: { fr: { name: 'Everest' } },
+      status: 'PUBLISHED',
+      visible: true,
+      featured: true,
+      country: { id: 'c1', name: 'Nepal', slug: 'nepal' },
+    });
+    expect(formDoc.shortDescription).toBe('Short');
+    expect(formDoc.area).toBe(12);
+    expect(formDoc.tags).toEqual(['Khumbu']);
+    expect(formDoc.content).toEqual({ overview: 'Overview', wildlife: 'Wildlife prose' });
+    expect(formDoc.content.details).toBeUndefined();
+    expect(formDoc.stats).toBeUndefined();
+    expect(formDoc.createdAt).toBeUndefined();
+    expect(formDoc.translations.fr.name).toBe('Everest');
   });
 
   it('round-trips a saved form', () => {

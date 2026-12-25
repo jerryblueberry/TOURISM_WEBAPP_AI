@@ -14,15 +14,16 @@ import {
   mergeRentalDraftFromHistory,
 } from './rentalFlow.js';
 import { buildSmalltalkReply, looksLikeSmalltalk } from '../generation/smalltalk.js';
+import { pageFollowUps } from '../generation/pageContext.js';
 
 const MAX_STEPS = 4;
 
 /**
  * Lightweight LangGraph-style agent loop (StateGraph-compatible shape).
  */
-export async function runAgent({ question, trekSlug, history = [], chatSessionId } = {}) {
+export async function runAgent({ question, trekSlug, page, history = [], chatSessionId } = {}) {
   if (looksLikeSmalltalk(question)) {
-    return buildSmalltalkReply(question);
+    return buildSmalltalkReply(question, page);
   }
 
   const priorDraft = mergeDraftFromHistory(history);
@@ -117,7 +118,7 @@ Return JSON: {"intent":"...","slugA":null,"slugB":null,"month":null}`,
   }
 
   if (intent === 'smalltalk') {
-    return buildSmalltalkReply(question);
+    return buildSmalltalkReply(question, page);
   }
 
   if (intent === 'off_topic') {
@@ -125,7 +126,7 @@ Return JSON: {"intent":"...","slugA":null,"slugB":null,"month":null}`,
       answer: 'I focus on Himalayan treks with Yatra Himalaya. Ask about a trek, season, or booking an office visit.',
       sources: [],
       confidence: 'high',
-      suggestedFollowUps: ['Book an office visit', 'Best trek for beginners?'],
+      suggestedFollowUps: pageFollowUps(page).slice(0, 2),
       agent: { intent, steps: 1 },
     };
   }
@@ -158,7 +159,7 @@ Return JSON: {"intent":"...","slugA":null,"slugB":null,"month":null}`,
       answer: pending.prompt,
       sources: [],
       confidence: 'medium',
-      suggestedFollowUps: ['Yes, send the inquiry', 'Book an office visit instead'],
+      suggestedFollowUps: ['Yes, please send the inquiry', 'Can I book an office visit instead?'],
       agent: { intent, steps: steps.length, needsConfirmation: true },
     };
   }
@@ -171,11 +172,13 @@ Return JSON: {"intent":"...","slugA":null,"slugB":null,"month":null}`,
     question: `${question}\n${toolContext}`,
     trekSlug: slugA || trekSlug,
     history,
+    page,
   });
   const generated = await generateAnswer({
     question,
     chunks: retrieval.chunks,
     empty: retrieval.empty,
+    page,
   });
 
   return {
