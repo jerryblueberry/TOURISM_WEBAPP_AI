@@ -10,7 +10,7 @@ export default async function middleware(request) {
     return NextResponse.next();
   }
 
-  const publicExact = ["/", "/admin/login", "/admin/signup"];
+  const publicExact = ["/", "/admin/login", "/admin/signup", "/admin/forgot-password"];
   if (publicExact.includes(pathname) || !pathname.startsWith("/admin")) {
     return NextResponse.next();
   }
@@ -18,7 +18,7 @@ export default async function middleware(request) {
   // Protect admin routes (except login and signup)
   if (pathname.startsWith("/admin")) {
     // Allow login and signup pages
-    if (pathname === "/admin/login" || pathname === "/admin/signup") {
+    if (pathname === "/admin/login" || pathname === "/admin/signup" || pathname === "/admin/forgot-password") {
       // If already authenticated, redirect to dashboard
       if (token) {
         const decoded = await verifyToken(token);

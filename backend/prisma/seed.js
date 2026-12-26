@@ -42,7 +42,11 @@ const branding = {
   social: { facebook: '', instagram: '', youtube: '' },
 };
 
-/** Production gets one admin, with a password you choose. An existing admin is left untouched. */
+/**
+ * Production gets one admin from SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD.
+ * If that inbox is new and exactly one admin already exists, that account moves to the new email
+ * and takes the seed password once. Later deploys leave the password alone, so a reset sticks.
+ */
 async function seedProductionAdmin() {
   const email = (process.env.SEED_ADMIN_EMAIL || SEED_ACCOUNTS.admin.email).trim().toLowerCase();
   const existing = await prisma.admin.findUnique({ where: { email } });
@@ -50,11 +54,26 @@ async function seedProductionAdmin() {
     console.log(`Admin ${email} already exists — left unchanged.`);
     return;
   }
+
+  const passwordHash = await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD, 12);
+  const admins = await prisma.admin.findMany({ orderBy: { createdAt: 'asc' }, select: { id: true, email: true } });
+  if (admins.length === 1) {
+    await prisma.admin.update({
+      where: { id: admins[0].id },
+      data: { email, passwordHash, passwordChangedAt: new Date(), isActive: true },
+    });
+    console.log(`Admin email set to ${email}.`);
+    return;
+  }
+  if (admins.length > 1) {
+    throw new Error('Several admin accounts exist. Point SEED_ADMIN_EMAIL at one of them.');
+  }
+
   await prisma.admin.create({
     data: {
       email,
       name: SEED_ACCOUNTS.admin.name,
-      passwordHash: await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD, 12),
+      passwordHash,
       role: SEED_ACCOUNTS.admin.role,
       isActive: true,
     },

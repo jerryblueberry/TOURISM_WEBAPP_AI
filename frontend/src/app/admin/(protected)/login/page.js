@@ -130,6 +130,12 @@ export default function AdminLoginPage() {
               </div>
             </div>
 
+            <div className="text-right">
+              <Link href="/admin/forgot-password" className="text-sm font-medium text-blue-600 hover:text-blue-700">
+                Forgot password?
+              </Link>
+            </div>
+
             {/* Submit Button */}
             <button
               type="submit"

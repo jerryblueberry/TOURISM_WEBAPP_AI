@@ -33,7 +33,7 @@ export const metadata = {
 export default async function AdminLayout({ children }) {
   const headersList = await headers();
   const pathname = headersList.get('x-pathname') || '';
-  const isAuthPage = pathname === '/admin/login' || pathname === '/admin/signup';
+  const isAuthPage = pathname === '/admin/login' || pathname === '/admin/signup' || pathname === '/admin/forgot-password';
   let admin = null;
 
   if (!isAuthPage && pathname) {

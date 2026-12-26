@@ -132,6 +132,102 @@ services:
         limits:
           memory: 1G
 
+  # Started only while a release is switching over, so the live site keeps the previous containers.
+  backend_next:
+    profiles: ["next"]
+    image: ghcr.io/jerryblueberry/tourism_webapp_ai-backend:${IMAGE_TAG:-local}
+    restart: "no"
+    logging: *logging
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env.prod
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://tourism:${POSTGRES_PASSWORD}@db:5432/tourism?schema=public
+      UPLOAD_DIR: /data/uploads
+      PUBLIC_UPLOAD_URL: ${PUBLIC_UPLOAD_URL:?set PUBLIC_UPLOAD_URL}
+      CORS_ORIGINS: ${CORS_ORIGINS:?set CORS_ORIGINS}
+      PORT: 4000
+      FRONTEND_INTERNAL_URL: http://frontend-next:3000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env.prod}
+      CHATBOT_VECTOR_DIR: /data/vectorstore
+      CHATBOT_VECTOR_BACKEND: pgvector
+      TRANSFORMERS_CACHE: /root/.cache/transformers
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+      GROQ_FALLBACK_MODEL: ${GROQ_FALLBACK_MODEL:-openai/gpt-oss-20b}
+      CHATBOT_MODE: ${CHATBOT_MODE:-rag}
+    volumes:
+      - uploads:/data/uploads
+      - vectorstore:/data/vectorstore
+      - transformers_cache:/root/.cache
+    networks:
+      internal:
+        aliases:
+          - backend-next
+      edge:
+        aliases:
+          - backend-next
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/healthz').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  frontend_next:
+    profiles: ["next"]
+    image: ghcr.io/jerryblueberry/tourism_webapp_ai-frontend:${IMAGE_TAG:-local}
+    restart: "no"
+    logging: *logging
+    depends_on:
+      backend_next:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+      NEXT_PUBLIC_UPLOAD_URL: ${PUBLIC_UPLOAD_URL}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+      API_URL: http://backend-next:4000/api
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env.prod}
+    volumes:
+      - image_cache:/app/frontend/.next/cache/images
+    networks:
+      internal:
+        aliases:
+          - frontend-next
+      edge:
+        aliases:
+          - frontend-next
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/robots.txt').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
   caddy:
     image: caddy:2.8-alpine
     command: caddy run --config /etc/caddy/site/Caddyfile.prod --adapter caddyfile

@@ -27,12 +27,15 @@ export const requireAuth = asyncHandler(async (req, res, next) => {
       id: payload.adminId,
       isActive: true,
     },
-    select: { id: true, email: true, name: true, role: true, isActive: true },
+    select: { id: true, email: true, name: true, role: true, isActive: true, passwordChangedAt: true },
   });
 
   if (!admin) throw new AppError('Unauthorized', 401);
+  if (admin.passwordChangedAt && payload.iat && payload.iat * 1000 < admin.passwordChangedAt.getTime() - 1000) {
+    throw new AppError('Invalid or expired token', 401);
+  }
 
-  req.admin = admin;
+  req.admin = { id: admin.id, email: admin.email, name: admin.name, role: admin.role, isActive: admin.isActive };
   next();
 });
 

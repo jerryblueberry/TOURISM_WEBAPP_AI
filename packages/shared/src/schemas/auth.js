@@ -27,3 +27,26 @@ export const acceptInviteSchema = z.object({
 export const twoFactorVerifySchema = z.object({
   code: z.string().min(6).max(8),
 });
+
+const newPassword = z.string().min(12).max(128);
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().email(),
+});
+
+export const forgotPasswordVerifySchema = z.object({
+  email: z.string().email(),
+  code: z.string().regex(/^\d{6}$/),
+});
+
+export const forgotPasswordResetSchema = z.object({
+  email: z.string().email(),
+  resetToken: z.string().min(20),
+  password: newPassword,
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  code: z.string().regex(/^\d{6}$/),
+  password: newPassword,
+});

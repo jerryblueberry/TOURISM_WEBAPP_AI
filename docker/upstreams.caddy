@@ -1,0 +1,10 @@
+# Live upstreams. deploy.sh points these at the new containers, then back at backend and frontend.
+(api_upstream) {
+  reverse_proxy backend:4000 {
+    header_up X-Forwarded-For {client_ip}
+  }
+}
+
+(web_upstream) {
+  reverse_proxy frontend:3000
+}

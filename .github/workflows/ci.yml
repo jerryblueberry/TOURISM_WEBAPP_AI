@@ -118,6 +118,7 @@ jobs:
           cat > .env.prod <<EOF
           POSTGRES_PASSWORD=ci-only
           JWT_SECRET=ci-only-secret-ci-only-secret-ci-only
+          SEED_ADMIN_EMAIL=admin@yatrahimalaya.com
           SEED_ADMIN_PASSWORD=ci-only-password
           PUBLIC_UPLOAD_URL=https://localhost/uploads
           CORS_ORIGINS=https://localhost
@@ -131,7 +132,7 @@ jobs:
           $DC exec -T backend node scripts/seed-demo-content.js
       - name: Open the main pages
         run: |
-          for path in / /nepal /treks /contact /admin/login /api/health /api/countries /api/chatbot/status; do
+          for path in / /nepal /treks /contact /admin/login /admin/forgot-password /api/health /api/countries /api/chatbot/status; do
             curl -kfsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null -w "$path %{http_code} %{time_total}s\n" "https://localhost$path"
           done
       - name: Restarting does not change the database again

@@ -122,17 +122,34 @@ model CompanySettings {
 }
 
 model Admin {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  passwordHash String
-  name         String
-  role         MembershipRole @default(OWNER)
-  totpSecret   String?
-  totpEnabled  Boolean   @default(false)
-  isActive     Boolean   @default(true)
-  lastLogin    DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id                String    @id @default(cuid())
+  email             String    @unique
+  passwordHash      String
+  name              String
+  role              MembershipRole @default(OWNER)
+  totpSecret        String?
+  totpEnabled       Boolean   @default(false)
+  isActive          Boolean   @default(true)
+  lastLogin         DateTime?
+  passwordChangedAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  passwordResets    PasswordReset[]
+}
+
+model PasswordReset {
+  id         String    @id @default(cuid())
+  adminId    String
+  admin      Admin     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  purpose    String
+  codeHash   String
+  tokenHash  String?
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([adminId, purpose, expiresAt])
 }
 
 model MediaAsset {

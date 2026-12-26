@@ -30,6 +30,7 @@ import {
   Shirt,
   Mail,
   ExternalLink,
+  KeyRound,
 } from 'lucide-react';
 import useAdminData from '@/hooks/useAdminData';
 
@@ -78,6 +79,7 @@ const NAV_GROUPS = [
       { href: '/admin/theme', label: 'Theme', icon: Palette },
       { href: '/admin/chatbot', label: 'Chatbot', icon: Bot },
       { href: '/admin/seo-checklist', label: 'SEO checklist', icon: CheckSquare },
+      { href: '/admin/change-password', label: 'Change password', icon: KeyRound },
     ],
   },
 ];
@@ -114,7 +116,7 @@ export default function AdminShell({ children, admin = null }) {
   // Large screens can hide the sidebar. Start shown so the server HTML matches the first client paint.
   const [sidebarHidden, setSidebarHidden] = useState(false);
   const [wide, setWide] = useState(false);
-  const authPages = pathname === '/admin/login' || pathname === '/admin/signup';
+  const authPages = pathname === '/admin/login' || pathname === '/admin/signup' || pathname === '/admin/forgot-password';
 
   // Unread contact messages -> sidebar badge (cached; refreshed every minute and on focus)
   const { data: unread } = useAdminData(authPages ? null : '/api/contact/admin/unread-count', {

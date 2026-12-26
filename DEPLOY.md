@@ -69,7 +69,14 @@ Chatbot order of operations: **db:deploy → seed → chatbot:ingest → smoke a
 Push to `main` → GitHub runs the tests, builds both images and tries them out → **approve** in GitHub (Actions → the run →
 *Review deployments*) → the VPS downloads the images and switches over. The VPS never builds anything.
 
-`docker/deploy.sh` backs up the database first and returns to the previous version if the new one is not healthy.
+`docker/deploy.sh` backs up the database first, starts the new containers beside the live ones, and only then points Caddy at the new version. Visitors keep using the previous site until the new one is healthy. If the new containers fail, the previous site stays up.
+
+Before this admin release, set these in the VPS `.env.prod` (never commit that file):
+- `SEED_ADMIN_EMAIL` — the admin inbox
+- `SEED_ADMIN_PASSWORD` — at least 12 characters
+- `EMAIL_PROVIDER=smtp` plus `EMAIL_USER` and `EMAIL_PASS` (Gmail App Password), so password codes can be sent
+
+Forgot password is at `/admin/forgot-password`. A signed-in admin can change the password at `/admin/change-password`. Both send a 6-digit code only to the admin email.
 
 | On the VPS | |
 |---|---|
