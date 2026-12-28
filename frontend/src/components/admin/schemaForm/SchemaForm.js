@@ -99,6 +99,7 @@ export default function SchemaForm({ config, entityId = null }) {
     leaveHref,
     aiFill,
     loadUrl,
+    GallerySettings,
   } = config;
   const tabs = engine.tabs;
   const translatableIds = useMemo(() => translatableTabIds(tabs), [tabs]);
@@ -119,7 +120,10 @@ export default function SchemaForm({ config, entityId = null }) {
   const [loading, setLoading] = useState(isEdit);
   const [loadError, setLoadError] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState(tabs[0].id);
+  const [activeTab, setActiveTab] = useState(() => {
+    const requested = search?.get('tab');
+    return tabs.some((tab) => tab.id === requested) ? requested : tabs[0].id;
+  });
   const [lang, setLang] = useState('en');
   const [errors, setErrors] = useState({});
   const gallery = useEntityGallery(galleryEntity);
@@ -509,6 +513,16 @@ export default function SchemaForm({ config, entityId = null }) {
                           ? `${gallery.images.length} image${gallery.images.length === 1 ? '' : 's'} will be saved with the ${singular}.`
                           : `Images are saved when you press "${isEdit ? `Update ${singular}` : `Create ${singular}`}".`}
                       </p>
+                      {GallerySettings && (
+                        <GallerySettings
+                          data={formData}
+                          onChange={change}
+                          gallery={gallery}
+                          entityId={entityId}
+                          ImageField={FieldRenderer}
+                          dirty={dirty}
+                        />
+                      )}
                     </>
                   )}
                 </div>

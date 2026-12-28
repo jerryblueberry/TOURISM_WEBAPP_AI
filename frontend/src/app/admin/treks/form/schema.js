@@ -1,6 +1,7 @@
 import { Mountain, Camera, Ruler, DollarSign, ListChecks, Search, Settings } from 'lucide-react';
 import { getAt, isBlank, MONTHS } from '@/components/admin/schemaForm/paths';
 import createSchemaEngine from '@/components/admin/schemaForm/engine';
+import { changedTrekMedia, storedTrekMedia } from '@/lib/trekMediaForm';
 
 /**
  * Single source of truth for the Trek "Core details" form (same approach as Tours and Regions).
@@ -235,7 +236,7 @@ const monthNumber = (name) => MONTHS.indexOf(name) + 1;
 
 const engine = createSchemaEngine({
   tabs: TREK_TABS,
-  extras: () => ({ gallery: [] }),
+  extras: () => ({ gallery: [], mediaDisplay: {}, savedMediaDisplay: {}, itineraryImages: [], isNewTrek: true }),
   defaultFor: (field) => (field.path in DEFAULTS ? DEFAULTS[field.path] : undefined),
   fromApi: (merged, trek) => {
     const fr = { ...(merged.translations?.fr || {}) };
@@ -243,6 +244,10 @@ const engine = createSchemaEngine({
     if (!fr.overview && fr.description) fr.overview = fr.description;
     return {
       ...merged,
+      mediaDisplay: storedTrekMedia(trek),
+      savedMediaDisplay: storedTrekMedia(trek),
+      itineraryImages: Array.isArray(trek.itineraryImages) ? trek.itineraryImages.filter((i) => i && (typeof i === 'string' || i.url)).map((i) => (typeof i === 'string' ? { url: i } : i)) : [],
+      isNewTrek: false,
       featuredImage: urlOf(trek.featuredImage),
       meta: { ...merged.meta, ogImage: urlOf(trek.meta?.ogImage) },
       gallery: (Array.isArray(trek.gallery) ? trek.gallery : []).map(urlOf).filter(Boolean),
@@ -261,8 +266,11 @@ const engine = createSchemaEngine({
   toApi: (payload, formData) => {
     const fr = { ...(payload.translations?.fr || {}) };
     if (fr.overview !== undefined) fr.description = fr.overview;
+    const mediaDisplay = changedTrekMedia(formData);
     return {
       ...payload,
+      ...(Object.keys(mediaDisplay).length ? { mediaDisplay } : {}),
+      ...(formData.isNewTrek && formData.itineraryImages?.length ? { itineraryImages: formData.itineraryImages } : {}),
       // The column stores month numbers; the form works with month names
       bestMonths: (payload.bestMonths || []).map(monthNumber).filter((n) => n > 0),
       gallery: Array.isArray(formData.gallery) ? formData.gallery : [],

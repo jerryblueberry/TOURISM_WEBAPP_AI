@@ -23,6 +23,8 @@ import TrekPageClient from './TrekPageClient';
 import { withStaticParams } from '@/lib/staticParams';
 import { serializeForClient } from '@/lib/serialization';
 import { mediaPath, photoAlt } from '@/lib/mediaPath';
+import { normalizeTrekMedia } from '@tourism/shared';
+import { getTrekResources, hasTrekResources } from '@/lib/trekResources';
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -242,10 +244,25 @@ export default async function TrekPage({ params }) {
     .slice(0, 3)
     .map((trek) => relatedCard(getTranslatedTrek(trek, language)));
 
-  const sections = shownSections(translatedTrek, { galleryCount: images.length, routeImages: maps });
+  const savedMedia = translatedTrek.mediaDisplay || translatedTrek.content?.mediaDisplay || {};
+  const mediaDisplay = {
+    photos: normalizeTrekMedia('photos', savedMedia.photos, trekGallery?.settings),
+    routeMaps: normalizeTrekMedia('routeMaps', savedMedia.routeMaps),
+  };
+  const mapsInItinerary = mediaDisplay.routeMaps.placement === 'itinerary' && Array.isArray(translatedTrek.itinerary) && translatedTrek.itinerary.length > 0;
+  const sections = shownSections(translatedTrek, { galleryCount: images.length, routeImages: mapsInItinerary ? [] : maps });
   const isCrawler = CRAWLER.test((await headers()).get('user-agent') || '');
+  const resources = getTrekResources(translatedTrek);
   const opening = {
+    ...(hasTrekResources(resources) ? {
+      resources,
+      ...(resources.videos.some((video) => video.player) && translatedTrek.featuredImage
+        ? { resourcePoster: mediaPath(typeof translatedTrek.featuredImage === 'string' ? translatedTrek.featuredImage : translatedTrek.featuredImage.url) }
+        : {}),
+    } : {}),
     ...openingTrek(translatedTrek),
+    mediaDisplay,
+    ...(mapsInItinerary ? { itineraryRouteImages: maps } : {}),
     itinerary: slimItinerary(translatedTrek.itinerary),
     pricing: pick(translatedTrek.pricing || {}, [
       'priceFrom', 'currency', 'priceIncludes', 'priceExcludes', 'priceNotes', 'cancellationPolicy',
@@ -260,7 +277,12 @@ export default async function TrekPage({ params }) {
           sectionData(translatedTrek, id, {
             gallery: images.length
               ? {
-                  images: images.map((image) => ({ url: image.url, alt: image.alt || '', caption: image.caption || '' })),
+                  images: images.map((image) => ({
+                    url: image.url,
+                    alt: image.alt || '',
+                    caption: image.caption || '',
+                    ...(image.width && image.height ? { width: image.width, height: image.height } : {}),
+                  })),
                   layout: trekGallery?.settings?.layout || 'grid',
                   showCaptions: trekGallery?.settings?.showCaptions !== false,
                   showThumbnails: trekGallery?.settings?.showThumbnails !== false,

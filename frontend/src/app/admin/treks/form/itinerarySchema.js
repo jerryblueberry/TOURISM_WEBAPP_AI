@@ -1,6 +1,8 @@
 import { Route, Map as MapIcon } from 'lucide-react';
 import createSchemaEngine from '@/components/admin/schemaForm/engine';
 import { getAt, isBlank } from '@/components/admin/schemaForm/paths';
+import { changedTrekMedia, storedTrekMedia } from '@/lib/trekMediaForm';
+import { ItineraryMapSettings } from './TrekMediaSettings';
 
 /**
  * "Itinerary" form of a trek: the day-by-day plan and the route map images.
@@ -48,7 +50,7 @@ export const ITINERARY_TABS = [
     label: 'Route map',
     icon: MapIcon,
     title: 'Route map images',
-    description: 'Maps and elevation profiles shown beside the itinerary on the trek page. Separate from the photo gallery.',
+    description: 'Maps and elevation profiles shown on the trek page. Separate from the photo gallery.',
     neutral: true,
     sections: [
       {
@@ -59,8 +61,13 @@ export const ITINERARY_TABS = [
             folderBy: 'slug',
             folderSuffix: 'itinerary',
             addLabel: 'Add route map images',
+            contain: true,
+            captions: true,
           }),
         ],
+      },
+      {
+        fields: [f('routeMapDisplay', 'Route map display', 'custom', { component: ItineraryMapSettings })],
       },
     ],
   },
@@ -80,7 +87,7 @@ const rowFromDay = (d) => ({
 
 const engine = createSchemaEngine({
   tabs: ITINERARY_TABS,
-  extras: () => ({ title: '', slug: '' }),
+  extras: () => ({ title: '', slug: '', mediaDisplay: {}, savedMediaDisplay: {} }),
   fromApi: (merged, trek) => {
     const days = (Array.isArray(trek.itineraryDays) ? trek.itineraryDays : [])
       .slice()
@@ -97,6 +104,8 @@ const engine = createSchemaEngine({
       title: trek.title || '',
       slug: trek.slug || '',
       days,
+      mediaDisplay: storedTrekMedia(trek),
+      savedMediaDisplay: storedTrekMedia(trek),
       itineraryImages: Array.isArray(trek.itineraryImages) ? trek.itineraryImages.filter((i) => i && i.url) : [],
       translations: { ...(merged.translations || {}), fr: { ...(merged.translations?.fr || {}), days: frDays } },
     };
@@ -105,7 +114,9 @@ const engine = createSchemaEngine({
   toApi: (payload, formData) => {
     const days = Array.isArray(formData.days) ? formData.days : [];
     const frDays = Array.isArray(formData.translations?.fr?.days) ? formData.translations.fr.days : [];
+    const changed = changedTrekMedia(formData, ['routeMaps']);
     return {
+      ...(changed.routeMaps ? { routeMapDisplay: changed.routeMaps } : {}),
       days: days.map((d) => ({
         ...(d.id ? { id: d.id } : {}),
         title: String(d.title ?? '').trim(),

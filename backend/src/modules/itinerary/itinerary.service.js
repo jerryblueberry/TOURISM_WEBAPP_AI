@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { mergeTrekMedia, trekMediaErrors } from '@tourism/shared';
 import { AppError } from '../../lib/errors.js';
 
 /**
@@ -36,6 +37,14 @@ export const saveSchema = z.object({
   days: z.array(daySchema).max(MAX_DAYS, `A trek can have at most ${MAX_DAYS} days`),
   translations: z.object({ fr: z.object({ itinerary: z.array(frDaySchema).max(MAX_DAYS) }).partial() }).partial().optional(),
   itineraryImages: z.array(z.record(z.any())).max(MAX_ROUTE_IMAGES).optional(),
+  routeMapDisplay: z
+    .record(z.any())
+    .superRefine((value, ctx) => {
+      for (const message of Object.values(trekMediaErrors({ routeMaps: value }))) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+      }
+    })
+    .optional(),
 });
 
 const blankToNull = (v) => (v === undefined || v === null || String(v).trim() === '' ? null : v);
@@ -60,7 +69,10 @@ export function cleanFrenchDays(list, dayCount) {
  * @param {object} input already validated with `saveSchema`
  */
 export async function saveItinerary(db, trekId, input) {
-  const trek = await db.trek.findUnique({ where: { id: trekId }, select: { id: true, translations: true } });
+  const trek = await db.trek.findUnique({
+    where: { id: trekId },
+    select: { id: true, translations: true, ...(input.routeMapDisplay ? { content: true } : {}) },
+  });
   if (!trek) throw new AppError('Trek not found', 404);
 
   const existing = await db.itineraryDay.findMany({ where: { trekId }, select: { id: true } });
@@ -102,6 +114,13 @@ export async function saveItinerary(db, trekId, input) {
     trekData.translations = { ...translations, fr: { ...fr, itinerary: cleanFrenchDays(input.translations.fr.itinerary, input.days.length) } };
   }
   if (input.itineraryImages) trekData.itineraryImages = input.itineraryImages;
+  if (input.routeMapDisplay) {
+    const content = isObj(trek.content) ? trek.content : {};
+    trekData.content = {
+      ...content,
+      mediaDisplay: mergeTrekMedia(content.mediaDisplay, { routeMaps: input.routeMapDisplay }),
+    };
+  }
   if (Object.keys(trekData).length) await db.trek.update({ where: { id: trekId }, data: trekData });
 
   return db.itineraryDay.findMany({ where: { trekId }, orderBy: { dayNumber: 'asc' } });

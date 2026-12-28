@@ -440,7 +440,7 @@ export default function GalleryDisplay({
               
               return (
               <div
-                key={typeof image === 'object' && image.publicId ? image.publicId : index}
+                key={`${index}-${typeof image === 'object' ? image.publicId || image.url || '' : image || ''}`}
                 className="relative group cursor-pointer rounded-xl overflow-hidden transition-all duration-500 hover:scale-[1.03]"
                 style={{
                   background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgb(var(--brand-cream-rgb, 251 245 240) / 0.5) 100%)',
@@ -748,7 +748,7 @@ export default function GalleryDisplay({
                   
                   return (
                   <button
-                    key={typeof image === 'object' && image.publicId ? image.publicId : index}
+                    key={`${index}-${typeof image === 'object' ? image.publicId || image.url || '' : image || ''}`}
                     onClick={() => setCurrentIndex(index)}
                     className={`relative flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden border-2 transition-all duration-300 hover:scale-105 ${
                       index === currentIndex ? '' : 'opacity-70'
@@ -821,7 +821,7 @@ export default function GalleryDisplay({
                 const isBroken = brokenImages.has(imageUrl);
                 
                 return (
-                <div key={typeof image === 'object' && image.publicId ? image.publicId : index} className="w-full flex-shrink-0">
+                <div key={`${index}-${typeof image === 'object' ? image.publicId || image.url || '' : image || ''}`} className="w-full flex-shrink-0">
                   <div className="relative bg-gradient-to-br from-amber-50/50 via-white to-amber-50/30 p-3 sm:p-4 md:p-6 lg:p-8" style={{ height: maxHeight }}>
                     {isBroken ? (
                       <ImagePlaceholder className="absolute inset-0 rounded-lg" />
@@ -898,7 +898,7 @@ export default function GalleryDisplay({
             
             return (
               <div
-              key={typeof image === 'object' && image.publicId ? image.publicId : index}
+              key={`${index}-${typeof image === 'object' ? image.publicId || image.url || '' : image || ''}`}
               className="relative group cursor-pointer rounded-xl overflow-hidden transition-all duration-500 hover:scale-[1.03]"
               style={{
                 background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgb(var(--brand-cream-rgb, 251 245 240) / 0.5) 100%)',

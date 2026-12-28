@@ -1,0 +1,7 @@
+# CI smoke test only. Docker chooses free local ports, so the test works even when
+# the GitHub runner already uses port 80 or 443. Production uses the ports in docker-compose.prod.yml.
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1::80"
+      - "127.0.0.1::443"

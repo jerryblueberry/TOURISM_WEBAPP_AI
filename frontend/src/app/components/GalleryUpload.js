@@ -749,7 +749,7 @@ export default function GalleryUpload({
           {/* Uploaded Images */}
           {images.map((image, index) => (
             <div
-              key={image.publicId || image.url || index}
+              key={`${index}-${image.publicId || image.url || ''}`}
               className="relative group bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-md transition-shadow"
               draggable
               onDragStart={(e) => handleDragStart(e, index)}

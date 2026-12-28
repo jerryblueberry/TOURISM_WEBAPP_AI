@@ -1,7 +1,7 @@
 "use client";
 import { lazy, Suspense, useState } from 'react';
-import Image from '@/components/SiteImage';
 import Link from 'next/link';
+import { FileText } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useLanguage } from '@/app/contexts/LanguageContext';
 import {
@@ -9,7 +9,9 @@ import {
 } from '@/app/components/yh/primitives';
 import useScrollSpy from '@/app/components/yh/useScrollSpy';
 import useTrekSections from './useTrekSections';
-import { photoAlt } from '@/lib/mediaPath';
+import TrekMedia from '@/app/components/TrekMedia';
+import TrekResources, { trekResourcesNavLabel } from '@/app/components/TrekResources';
+import { hasTrekResources } from '@/lib/trekResources';
 import SectionLoader from '../../SectionLoader';
 import InquiryForm from '@/components/InquiryForm';
 import StickyCtaBar from '@/components/StickyCtaBar';
@@ -155,6 +157,14 @@ export default function TrekPageClient({
   const gallery = tr.gallery;
   const galleryImages = list(gallery?.images).length ? gallery.images : list(gallery);
   const routeImages = list(tr.routeImages);
+  const photoSettings = tr.mediaDisplay?.photos || (gallery && !Array.isArray(gallery) ? {
+    layout: gallery.layout,
+    showCaptions: gallery.showCaptions,
+    showThumbnails: gallery.showThumbnails,
+  } : undefined);
+  const mapSettings = tr.mediaDisplay?.routeMaps;
+  const mapsInItinerary = mapSettings?.placement === 'itinerary' && days.length > 0;
+  const itineraryMaps = list(tr.itineraryRouteImages);
   const regionHref = `/${resolvedParams.country}/${resolvedParams.region}`;
 
   const blocks = [];
@@ -235,6 +245,21 @@ export default function TrekPageClient({
       <>
         <SectionHeader title={ui('itinerary')} intro={ui('itineraryIntro')} />
         <ItineraryList days={days} ui={ui} fmt={fmt} />
+        {tr.resources?.documents?.some((doc) => doc.kind === 'itinerary') && (
+          <a
+            href="#resources"
+            className="mt-4 flex w-fit items-center gap-2 rounded text-sm font-semibold text-[var(--yh-copper-deep)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--yh-copper)] focus-visible:ring-offset-2"
+          >
+            <FileText className="h-4 w-4" aria-hidden="true" />
+            {language === 'fr' ? 'Consulter l’itinéraire en PDF' : 'Get the PDF itinerary'}
+          </a>
+        )}
+        {mapsInItinerary && itineraryMaps.length > 0 && (
+          <div id="route-map" className="mt-10 scroll-mt-24 sm:mt-14">
+            <h3 className="yh-brand mb-5 text-xl font-bold text-[var(--yh-ink)] sm:text-2xl">{ui('routeMap')}</h3>
+            <TrekMedia images={itineraryMaps} settings={mapSettings} kind="routeMaps" title={ui('routeMap')} />
+          </div>
+        )}
       </>
     ));
   }
@@ -271,47 +296,19 @@ export default function TrekPageClient({
   if (sections.includes('gallery')) {
     add('gallery', ui('nav.gallery'), () => (
       <>
-        <SectionHeader title={ui('gallery')} />
+        <SectionHeader
+          title={galleryImages.length === 0 && routeImages.length > 0 ? ui('routeMap') : ui('gallery')}
+          className="!mb-6 sm:!mb-8"
+        />
         {galleryImages.length > 0 && (
-          <ul className={`grid gap-4 ${galleryImages.length === 1 ? 'max-w-3xl' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
-            {galleryImages.map((image, i) => (
-              <li key={image.url || i} className="overflow-hidden rounded-xl border border-[var(--yh-line)] bg-white">
-                <div className="relative aspect-[4/3] bg-[var(--yh-mist)]">
-                  <Image
-                    src={image.url}
-                    alt={photoAlt(image.alt, tr.title)}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="object-cover"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
-                {image.caption && <p className="px-4 py-3 text-sm text-[var(--yh-muted)]">{image.caption}</p>}
-              </li>
-            ))}
-          </ul>
+          <TrekMedia images={galleryImages} settings={photoSettings} kind="photos" title={tr.title} />
         )}
-        {routeImages.length > 0 && (
-          <div className={galleryImages.length ? 'mt-10' : ''}>
-            <h3 className="yh-brand mb-4 text-xl font-bold text-[var(--yh-ink)]">{ui('routeMap')}</h3>
-            <ul className="grid gap-4 sm:grid-cols-2">
-              {routeImages.map((image, i) => (
-                <li key={image.url || i} className="overflow-hidden rounded-xl border border-[var(--yh-line)] bg-white">
-                  <div className="relative aspect-[4/3] bg-[var(--yh-mist)]">
-                    <Image
-                      src={image.url}
-                      alt={image.alt || ui('routeMap')}
-                      fill
-                      sizes="(max-width: 640px) 100vw, 50vw"
-                      className="object-contain"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
+        {!mapsInItinerary && routeImages.length > 0 && (
+          <div id="route-map" className={`scroll-mt-24 ${galleryImages.length ? 'mt-10 border-t border-[var(--yh-line)] pt-10 sm:mt-14 sm:pt-12' : ''}`}>
+            {galleryImages.length > 0 && (
+              <h3 className="yh-brand mb-5 text-xl font-bold text-[var(--yh-ink)] sm:text-2xl">{ui('routeMap')}</h3>
+            )}
+            <TrekMedia images={routeImages} settings={mapSettings} kind="routeMaps" title={ui('routeMap')} />
           </div>
         )}
       </>
@@ -515,6 +512,10 @@ export default function TrekPageClient({
     });
   }
 
+  if (hasTrekResources(tr.resources)) {
+    add('resources', trekResourcesNavLabel(tr.resources, language), () => <TrekResources resources={tr.resources} poster={tr.resourcePoster} />);
+  }
+
   if (relatedTreks?.length > 0) {
     add('related', ui('nav.related'), () => (
       <>
@@ -597,7 +598,7 @@ export default function TrekPageClient({
             id={block.id}
             className={`scroll-mt-14 md:scroll-mt-24 ${i % 2 === 1 ? 'border-y border-[var(--yh-line)] bg-white' : ''}`}
           >
-            <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+            <div className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${block.id === 'resources' ? 'py-10 sm:py-12' : 'py-14 sm:py-20'}`}>
               {waiting(block.id) ? (
                 <SectionLoader
                   onNear={() => load(block.id)}

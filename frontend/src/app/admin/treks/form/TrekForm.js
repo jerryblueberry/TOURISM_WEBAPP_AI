@@ -7,6 +7,7 @@ import SchemaForm from '@/components/admin/schemaForm/SchemaForm';
 import useAdminOptions from '@/hooks/useAdminOptions';
 import TrekSubnav from './TrekSubnav';
 import { TREK_ENGINE, validateTrek } from './schema';
+import TrekGallerySettings from './TrekMediaSettings';
 
 /** Option lists: countries, regions of the chosen country, travel styles. */
 function useTrekRefs({ formData, search, isEdit, setFormData }) {
@@ -58,6 +59,7 @@ const TREK_FORM = {
   apiPath: '/api/treks',
   listHref: '/admin/treks',
   galleryEntity: 'trek',
+  GallerySettings: TrekGallerySettings,
   engine: TREK_ENGINE,
   validate: validateTrek,
   nameField: 'title',

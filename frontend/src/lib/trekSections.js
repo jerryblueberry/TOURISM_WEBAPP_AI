@@ -58,7 +58,10 @@ export const shownSections = (trek, extra) => Object.keys(SECTIONS).filter((id) 
 export function sectionData(trek, id, extra) {
   if (!Object.hasOwn(SECTIONS, id)) return null;
   if (id === 'gallery') {
-    return { gallery: extra?.gallery || null, routeImages: extra?.routeImages || [] };
+    return {
+      gallery: extra?.gallery || null,
+      routeImages: extra?.routeImages || [],
+    };
   }
   const data = {};
   for (const field of SECTIONS[id].fields) {

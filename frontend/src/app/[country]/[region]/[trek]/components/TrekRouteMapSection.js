@@ -199,7 +199,7 @@ export default function TrekRouteMapSection({ itineraryImages = [] }) {
             <div className="grid grid-cols-1 gap-4 md:gap-6">
               {validImages.map((image, index) => (
                 <div
-                  key={image.publicId || image.url || index}
+                  key={`${index}-${image.publicId || image.url || ''}`}
                   className="relative group/image rounded-lg md:rounded-xl overflow-hidden bg-gray-100 cursor-pointer transition-all duration-300 hover:shadow-xl"
                   onClick={() => openFullscreen(index)}
                 >

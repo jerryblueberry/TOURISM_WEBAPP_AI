@@ -21,7 +21,12 @@ async function galleryFor(trek) {
   const images = Array.isArray(gallery?.images) ? gallery.images.filter((image) => image?.url) : [];
   if (images.length) {
     return {
-      images: images.map((image) => ({ url: mediaPath(image.url), alt: photoAlt(image.alt, trek.title), caption: image.caption || '' })),
+      images: images.map((image) => ({
+        url: mediaPath(image.url),
+        alt: photoAlt(image.alt, trek.title),
+        caption: image.caption || '',
+        ...(image.width && image.height ? { width: image.width, height: image.height } : {}),
+      })),
       layout: gallery.settings?.layout || 'grid',
       showCaptions: gallery.settings?.showCaptions !== false,
       showThumbnails: gallery.settings?.showThumbnails !== false,
@@ -52,6 +57,6 @@ export async function GET(request, { params }) {
   const data = sectionData(translated, section, extra);
   if (!data) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   return NextResponse.json(data, {
-    headers: { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' },
+    headers: { 'Cache-Control': section === 'gallery' ? 'no-cache' : 'public, max-age=60, stale-while-revalidate=300' },
   });
 }

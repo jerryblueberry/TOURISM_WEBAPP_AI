@@ -317,7 +317,7 @@ export const ADVANCED_TABS = [
     label: 'Documents & links',
     icon: Link2,
     title: 'Documents, links & listing',
-    description: 'The detailed itinerary PDF, videos, maps and where the trek is shown.',
+    description: 'The detailed itinerary PDF, videos, maps and links shown on the trek page, and where the trek is listed. Empty fields stay hidden from visitors.',
     sections: [
       {
         title: 'Documents',

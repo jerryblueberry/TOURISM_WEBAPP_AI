@@ -8,6 +8,7 @@ import Link from 'next/link';
 import en from '@/lib/translations/en.json';
 import fr from '@/lib/translations/fr.json';
 import { mediaPath } from '@/lib/mediaPath';
+import { WhatsAppIcon } from '@/app/components/BrandIcons';
 
 const DICTS = { en: en.trek.ui.hero, fr: fr.trek.ui.hero };
 const VALUES = { en: en.trek.ui.values, fr: fr.trek.ui.values };
@@ -89,8 +90,8 @@ export default function TrekHeroServer({
               </p>
             )}
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <a href="#book-now" className="yh-cta-primary">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <a href="#book-now" className="yh-cta-primary flex-1 text-center sm:flex-none">
                 {t('book')}
               </a>
               {whatsapp && (
@@ -98,9 +99,13 @@ export default function TrekHeroServer({
                   href={`https://wa.me/${String(whatsapp).replace(/[^\d]/g, '')}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="yh-cta-secondary bg-[rgb(11_18_32_/_0.28)]"
+                  aria-label={language === 'fr' ? `Contacter sur WhatsApp au sujet de ${trek.title}` : `Contact us on WhatsApp about ${trek.title}`}
+                  className="group inline-flex min-h-[3rem] shrink-0 items-center justify-center gap-2 rounded-sm px-1 text-[0.95rem] font-medium text-white transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                 >
-                  {t('whatsapp')}
+                  <WhatsAppIcon className="h-5 w-5 shrink-0 text-white/90 transition-colors duration-200 group-hover:text-[#7ee2a8] motion-reduce:transition-none" />
+                  <span className="border-b border-white/45 pb-0.5 transition-colors duration-200 group-hover:border-white group-focus-visible:border-white motion-reduce:transition-none">
+                    {t('whatsapp')}
+                  </span>
                 </a>
               )}
             </div>

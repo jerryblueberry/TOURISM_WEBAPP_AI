@@ -1,4 +1,4 @@
-import { normalizeDifficulty } from '@tourism/shared';
+import { normalizeDifficulty, mergeTrekMedia, trekMediaErrors } from '@tourism/shared';
 import { AppError } from '../../lib/errors.js';
 
 /**
@@ -235,6 +235,7 @@ export function validateTrek(body, existing) {
     if (!errors['ageRestriction.max'] && a !== null && b !== null && a > b) errors['ageRestriction.max'] = 'Maximum age must not be lower than the minimum';
   }
 
+  if (has(body, 'mediaDisplay')) Object.assign(errors, trekMediaErrors(body.mediaDisplay));
   if (Array.isArray(body.gallery) && body.gallery.length > MAX_GALLERY) errors.gallery = `A trek can have at most ${MAX_GALLERY} gallery images`;
   if (Array.isArray(body.itinerary) && body.itinerary.length > MAX_ITINERARY_DAYS) errors.itinerary = `A trek can have at most ${MAX_ITINERARY_DAYS} itinerary days`;
   if (isObj(body.content) && Array.isArray(body.content.faq) && body.content.faq.length > MAX_FAQS) errors['content.faq'] = `A trek can have at most ${MAX_FAQS} questions`;
@@ -350,7 +351,8 @@ export function mapTrekWrite(body = {}, existing = null) {
   let contentTouched = false;
   if (isObj(body.content)) {
     // `extra` is managed below, never replaced by a client; a missing key keeps its stored value
-    const { extra: _ignored, ...incoming } = body.content;
+    // mediaDisplay is written only through the validated top-level field below
+    const { extra: _ignored, mediaDisplay: _ignoredMedia, ...incoming } = body.content;
     for (const [k, v] of Object.entries(incoming)) {
       content[k] = k === 'faq' ? cleanFaq(v) : v;
     }
@@ -373,6 +375,10 @@ export function mapTrekWrite(body = {}, existing = null) {
   }
   if (extraTouched) {
     content.extra = extra;
+    contentTouched = true;
+  }
+  if (has(body, 'mediaDisplay')) {
+    content.mediaDisplay = mergeTrekMedia(baseContent.mediaDisplay, body.mediaDisplay);
     contentTouched = true;
   }
   if (has(body, 'highlights')) {
@@ -471,6 +477,7 @@ export function flattenTrek(trek) {
     ...trek,
     _id: trek._id || trek.id,
     content: { ...content, faq },
+    ...(isObj(content.mediaDisplay) ? { mediaDisplay: content.mediaDisplay } : {}),
     itinerary,
     pricing,
     meta: { ...meta, ogImage: urlOf(meta.ogImage), keywords: strings(meta.keywords) },

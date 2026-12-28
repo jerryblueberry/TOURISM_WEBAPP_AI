@@ -105,7 +105,7 @@ jobs:
       packages: read
     env:
       IMAGE_TAG: sha-${{ github.sha }}
-      DC: docker compose -f docker-compose.prod.yml --env-file .env.prod
+      DC: docker compose -f docker-compose.prod.yml -f docker/compose.ci.yml --env-file .env.prod
     steps:
       - uses: actions/checkout@v4
       - uses: docker/login-action@v3
@@ -132,8 +132,14 @@ jobs:
           $DC exec -T backend node scripts/seed-demo-content.js
       - name: Open the main pages
         run: |
+          https_port=$($DC port caddy 443 | awk -F: 'END {print $NF}')
+          if [[ ! "$https_port" =~ ^[0-9]+$ ]]; then
+            echo "::error::Could not find the published HTTPS port for Caddy"
+            exit 1
+          fi
+          echo "Testing HTTPS on port $https_port"
           for path in / /nepal /treks /contact /admin/login /admin/forgot-password /api/health /api/countries /api/chatbot/status; do
-            curl -kfsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null -w "$path %{http_code} %{time_total}s\n" "https://localhost$path"
+            curl -kfsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null -w "$path %{http_code} %{time_total}s\n" "https://localhost:$https_port$path"
           done
       - name: Restarting does not change the database again
         run: |
@@ -142,7 +148,9 @@ jobs:
           $DC logs backend | grep "No pending migrations"
       - name: Logs
         if: failure()
-        run: $DC logs --tail 100
+        run: |
+          ss -lntup || true
+          $DC logs --tail 100
 
   deploy:
     name: Deploy to the VPS

@@ -50,8 +50,6 @@ export function ShowcaseCarouselSection({
     plugins
   );
 
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const [snapCount, setSnapCount] = useState(0);
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
 
@@ -60,8 +58,6 @@ export function ShowcaseCarouselSection({
 
   const onSelect = useCallback(() => {
     if (!emblaApi) return;
-    setSelectedIndex(emblaApi.selectedScrollSnap());
-    setSnapCount(emblaApi.scrollSnapList().length);
     setCanScrollPrev(emblaApi.canScrollPrev());
     setCanScrollNext(emblaApi.canScrollNext());
   }, [emblaApi]);
@@ -139,25 +135,6 @@ export function ShowcaseCarouselSection({
             </div>
           </div>
         </div>
-
-        {scrollable && snapCount > 1 && (
-          <div className="mt-6 flex items-center gap-4">
-            {/* Theme mist can sit too close to the section ground, so the open steps use the deeper mist. */}
-            <div className="flex h-1.5 min-w-0 flex-1 items-stretch gap-1.5" aria-hidden>
-              {Array.from({ length: snapCount }, (_, index) => (
-                <span
-                  key={index}
-                  className={`min-w-0 flex-1 rounded-[2px] transition-colors duration-300 ease-out motion-reduce:transition-none ${
-                    index <= selectedIndex ? 'bg-[var(--yh-copper)]' : 'bg-[var(--yh-mist-deep)]'
-                  }`}
-                />
-              ))}
-            </div>
-            <p className="shrink-0 text-sm font-medium tabular-nums text-[var(--yh-ink-muted)]">
-              {t('home.showcaseCarousel.position', { current: selectedIndex + 1, total: snapCount })}
-            </p>
-          </div>
-        )}
       </div>
     </section>
   );

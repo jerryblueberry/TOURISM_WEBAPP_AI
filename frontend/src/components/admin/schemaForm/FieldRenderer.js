@@ -736,9 +736,24 @@ function ImagesControl({ field, data, value, onChange }) {
       {images.length > 0 && (
         <ul className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-3" aria-labelledby={`${id}-label`}>
           {images.map((img, index) => (
-            <li key={img.publicId || img.url || index} className="overflow-hidden rounded-lg border border-[color:var(--admin-border)] bg-[color:var(--admin-bg)]">
+            <li key={`${index}-${img.publicId || img.url || ''}`} className="overflow-hidden rounded-lg border border-[color:var(--admin-border)] bg-[color:var(--admin-bg)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.url} alt={img.alt || `${field.label} ${index + 1}`} className="aspect-video w-full object-cover" />
+              <img src={img.url} alt={img.alt || `${field.label} ${index + 1}`} className={`aspect-video w-full ${field.contain ? 'bg-white object-contain' : 'object-cover'}`} />
+              {field.captions && (
+                <div className="px-2 pt-2">
+                  <input
+                    type="text"
+                    className="admin-input w-full"
+                    value={img.caption || ''}
+                    maxLength={300}
+                    placeholder="Caption (optional)"
+                    aria-label={`Caption for image ${index + 1}`}
+                    onChange={(event) =>
+                      onChange(images.map((item, i) => (i === index ? { ...item, caption: event.target.value } : item)))
+                    }
+                  />
+                </div>
+              )}
               <div className="flex items-center justify-between px-2 py-1">
                 <span className="font-semibold text-[color:var(--admin-fg-muted)]" style={hintStyle}>
                   {index + 1}
