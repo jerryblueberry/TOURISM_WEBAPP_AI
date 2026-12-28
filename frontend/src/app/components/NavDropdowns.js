@@ -2,8 +2,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from '@/components/SiteImage';
-import { ArrowRight, Clock, MapPin, Mountain } from "lucide-react";
-
+import { ChevronDown } from "lucide-react";
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 const CLOSE_MS = 180;
@@ -75,8 +74,21 @@ function keepOnScreen(panel) {
   if (overflow > 0) panel.style.marginLeft = `${-Math.ceil(overflow)}px`;
 }
 
+/** Shared disclosure indicator for desktop and mobile navigation. */
+export function MenuChevron({ open = false, className = "" }) {
+  return (
+    <ChevronDown
+      className={`yh-nav-chevron ${className}`}
+      data-open={open ? "true" : "false"}
+      strokeWidth={1.75}
+      aria-hidden="true"
+      focusable="false"
+    />
+  );
+}
+
 /** Desktop dropdown. The top padding bridges the gap to the bar, so the pointer never leaves the menu. */
-export function DropdownPanel({ id, open, label, wide, children }) {
+export function DropdownPanel({ id, open, label, wide, replaced = false, children }) {
   const ref = useRef(null);
   const { mounted, shown } = usePresence(open, ref, keepOnScreen);
 
@@ -94,13 +106,16 @@ export function DropdownPanel({ id, open, label, wide, children }) {
       id={id}
       role="group"
       aria-label={label}
+      inert={!open}
       className={`absolute left-0 top-full pt-2 ${open ? "z-[100]" : "pointer-events-none z-[90]"}`}
     >
       <div
         ref={ref}
-        className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_60px_-16px_rgba(11,18,32,0.28)] transition-[opacity,transform] ease-out motion-reduce:transform-none motion-reduce:transition-none ${
-          shown ? "translate-y-0 opacity-100 duration-200" : "-translate-y-2 opacity-0 duration-150"
-        } ${wide ? "w-[820px]" : "w-[640px]"}`}
+        data-shown={open && shown ? "true" : "false"}
+        data-replaced={!open && replaced ? "true" : "false"}
+        className={`yh-nav-panel overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-[0_18px_44px_-22px_rgba(11,18,32,0.32)] ${
+          wide ? "w-[820px]" : "w-[640px]"
+        }`}
       >
         {children}
       </div>
@@ -134,12 +149,9 @@ export function PanelSkeleton({ label }) {
     <div className="grid grid-cols-2 gap-3 p-5" role="status">
       <span className="sr-only">{label}</span>
       {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="flex animate-pulse items-center gap-3 p-2 motion-reduce:animate-none">
-          <div className="h-9 w-9 rounded-lg bg-slate-100" />
-          <div className="flex-1 space-y-2">
-            <div className="h-3 w-2/3 rounded bg-slate-100" />
-            <div className="h-2.5 w-full rounded bg-slate-100" />
-          </div>
+        <div key={i} className="animate-pulse space-y-2 px-1 py-2 motion-reduce:animate-none">
+          <div className="h-3 w-2/3 rounded bg-slate-100" />
+          <div className="h-2.5 w-full rounded bg-slate-100" />
         </div>
       ))}
     </div>
@@ -152,13 +164,13 @@ const PanelEmpty = ({ children }) => (
   </p>
 );
 
-const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-700";
+const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--yh-copper)]";
+const rowHover = "transition-colors duration-150 hover:bg-[#f7f3ee]";
 
 /* ---------- Destinations: regions on the left, that region's trips on the right ---------- */
 
 function TripRow({ trip, onNavigate, t }) {
   const isTour = trip.type === "tour";
-  const TypeIcon = isTour ? MapPin : Mountain;
   const difficultyKey = String(trip.difficulty || "").toLowerCase();
   const difficulty = ["easy", "moderate", "challenging", "strenuous"].includes(difficultyKey)
     ? t(`navbar.difficulty.${difficultyKey}`)
@@ -169,29 +181,19 @@ function TripRow({ trip, onNavigate, t }) {
       <Link
         href={trip.href}
         onClick={(e) => onNavigate(trip.href, e)}
-        className={`group/trip flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-amber-50 ${focusRing}`}
+        className={`group/trip block rounded-md px-3 py-2.5 ${rowHover} ${focusRing}`}
       >
-        <TypeIcon className="h-4 w-4 flex-shrink-0 text-amber-700" aria-hidden />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-slate-900 transition-colors group-hover/trip:text-[#6b3f2a]">
-            {trip.title}
-          </span>
-          <span className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-600">
-            <span className="first-letter:uppercase">{t(isTour ? "navbar.tour" : "navbar.trek")}</span>
-            {trip.duration > 0 && (
-              <>
-                <span aria-hidden>·</span>
-                <Clock className="h-3 w-3" aria-hidden />
-                {countLabel(trip.duration, "day", "days", t)}
-              </>
-            )}
-            {difficulty && (
-              <>
-                <span aria-hidden>·</span>
-                {difficulty}
-              </>
-            )}
-          </span>
+        <span className="block truncate text-sm font-medium text-slate-900 transition-colors group-hover/trip:text-[#6b3f2a]">
+          {trip.title}
+        </span>
+        <span className="mt-0.5 block text-xs text-slate-500">
+          {[
+            t(isTour ? "navbar.tour" : "navbar.trek"),
+            trip.duration > 0 && countLabel(trip.duration, "day", "days", t),
+            difficulty,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
       </Link>
     </li>
@@ -236,7 +238,7 @@ export function DestinationsPanel({ destinations, language, onNavigate, t }) {
 
   return (
     <div ref={root} onKeyDown={onKeyDown} className="flex h-[27rem] max-h-[calc(100vh-9rem)]">
-      <div className="w-[300px] flex-shrink-0 space-y-4 overflow-y-auto overscroll-contain border-r border-slate-200 bg-slate-50 p-3">
+      <div className="w-[300px] flex-shrink-0 space-y-4 overflow-y-auto overscroll-contain border-r border-slate-100 bg-[#f8f6f3] p-3">
         {countries.map((country) => {
           const name = localName(country, language);
           const regionTotal = country.totalRegions || country.regions.length;
@@ -251,22 +253,21 @@ export function DestinationsPanel({ destinations, language, onNavigate, t }) {
               <Link
                 href={`/${country.slug}`}
                 onClick={(e) => onNavigate(`/${country.slug}`, e)}
-                className={`group/country flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-white ${focusRing}`}
+                className={`group/country flex items-center gap-3 rounded-md p-2 ${rowHover} ${focusRing}`}
               >
                 {country.image ? (
-                  <Image src={country.image} alt="" width={40} height={40} className="h-10 w-10 flex-shrink-0 rounded-lg object-cover" />
+                  <Image src={country.image} alt="" width={36} height={36} className="h-9 w-9 flex-shrink-0 rounded-md object-cover" />
                 ) : (
-                  <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-amber-100 text-lg" aria-hidden>
+                  <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md bg-white text-base" aria-hidden>
                     {country.flag || "🏔️"}
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-slate-900 transition-colors group-hover/country:text-[#6b3f2a]">
+                  <span className="block truncate text-sm font-semibold text-slate-900 transition-colors group-hover/country:text-[#6b3f2a]">
                     {name}
                   </span>
-                  <span className="block text-xs leading-snug text-slate-600">{facts.join(" · ")}</span>
+                  <span className="block text-xs leading-snug text-slate-500">{facts.join(" · ")}</span>
                 </span>
-                <ArrowRight className="h-4 w-4 flex-shrink-0 text-slate-400 transition-colors group-hover/country:text-amber-700" aria-hidden />
               </Link>
 
               <ul className="mt-1 space-y-0.5">
@@ -282,8 +283,8 @@ export function DestinationsPanel({ destinations, language, onNavigate, t }) {
                         onPointerLeave={cancelPreview}
                         onFocus={() => setActiveHref(region.href)}
                         onClick={(e) => onNavigate(region.href, e)}
-                        className={`flex min-h-[2.375rem] items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors duration-150 ${focusRing} ${
-                          isActive ? "bg-amber-100 font-semibold text-[#4d2c1a]" : "font-medium text-slate-700 hover:text-[#4d2c1a]"
+                        className={`flex min-h-[2.375rem] items-center justify-between gap-2 rounded-md px-3 py-2 text-sm transition-colors duration-150 ${focusRing} ${
+                          isActive ? "bg-white font-semibold text-[#4d2c1a] shadow-[inset_2px_0_0_var(--yh-copper)]" : "font-medium text-slate-700 hover:bg-white/80 hover:text-[#4d2c1a]"
                         }`}
                       >
                         <span className="truncate">{localName(region, language)}</span>
@@ -299,7 +300,7 @@ export function DestinationsPanel({ destinations, language, onNavigate, t }) {
                     <Link
                       href={`/${country.slug}/regions`}
                       onClick={(e) => onNavigate(`/${country.slug}/regions`, e)}
-                      className={`block rounded-lg px-3 py-2 text-xs font-semibold text-amber-800 transition-colors hover:bg-white ${focusRing}`}
+                      className={`block rounded-md px-3 py-2 text-xs font-semibold text-[#6b3f2a] underline-offset-4 hover:underline ${focusRing}`}
                     >
                       {t("navbar.viewAllRegions", { count: regionTotal })}
                     </Link>
@@ -313,9 +314,9 @@ export function DestinationsPanel({ destinations, language, onNavigate, t }) {
 
       <div key={active.href} data-trips className="yh-menu-swap flex min-w-0 flex-1 flex-col">
         <div className="px-6 pb-2 pt-5">
-          <p className="truncate text-base font-bold text-slate-900">{activeName}</p>
+          <p className="truncate text-[15px] font-semibold tracking-tight text-slate-900">{activeName}</p>
           {total > 0 && (
-            <p className="mt-0.5 text-xs text-slate-600">
+            <p className="mt-0.5 text-xs text-slate-500">
               {[
                 active.trekCount > 0 && countLabel(active.trekCount, "trek", "treks", t),
                 active.tourCount > 0 && countLabel(active.tourCount, "tour", "tours", t),
@@ -334,10 +335,9 @@ export function DestinationsPanel({ destinations, language, onNavigate, t }) {
         <Link
           href={active.href}
           onClick={(e) => onNavigate(active.href, e)}
-          className={`group/all flex items-center justify-between gap-3 border-t border-slate-200 px-6 py-3.5 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-50 ${focusRing}`}
+          className={`flex items-center justify-between gap-3 border-t border-slate-100 px-6 py-3.5 text-sm font-semibold text-[#6b3f2a] underline-offset-4 hover:underline ${focusRing}`}
         >
           <span className="truncate">{t("navbar.exploreRegion", { name: activeName })}</span>
-          <ArrowRight className="h-4 w-4 flex-shrink-0 transition-transform group-hover/all:translate-x-0.5" aria-hidden />
         </Link>
       </div>
     </div>
@@ -346,20 +346,20 @@ export function DestinationsPanel({ destinations, language, onNavigate, t }) {
 
 /* ---------- Every other menu: links grouped by category ---------- */
 
-export function LinksPanel({ data, header, title, onNavigate, translate, renderIcon, t }) {
+export function LinksPanel({ data, header, title, onNavigate, translate, t }) {
   if (!data?.length) return <PanelEmpty>{t("navbar.noData")}</PanelEmpty>;
 
   const single = data.length === 1;
 
   return (
     <div className="flex max-h-[calc(100vh-9rem)] flex-col">
-      <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 ${single ? "" : "columns-2 gap-4"}`}>
+      <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 ${single ? "" : "columns-2 gap-5"}`}>
         {data.map((category, index) => (
-          <section key={index} className="mb-3 break-inside-avoid last:mb-0">
-            <h3 className="px-3 pb-1 pt-2 text-xs font-semibold text-slate-500">
+          <section key={index} className="mb-4 break-inside-avoid last:mb-0">
+            <h3 className="px-3 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
               {translate(category.category || category.title, "category")}
             </h3>
-            <ul className={single ? "grid grid-cols-2 gap-1" : "space-y-0.5"}>
+            <ul className={single ? "grid grid-cols-2 gap-0.5" : "space-y-0.5"}>
               {category.items?.map((item, i) => {
                 const href = itemHref(item, header.type);
                 const description = item.description && translate(item.description, "description", item);
@@ -368,22 +368,17 @@ export function LinksPanel({ data, header, title, onNavigate, translate, renderI
                     <Link
                       href={href}
                       onClick={(e) => onNavigate(href, e)}
-                      className={`group/item flex items-start gap-3 rounded-lg p-3 transition-colors hover:bg-amber-50 ${focusRing}`}
+                      className={`group/item block rounded-md px-3 py-2.5 ${rowHover} ${focusRing}`}
                     >
-                      <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-800 transition-colors group-hover/item:bg-amber-100">
-                        {renderIcon(item.icon || category.icon, "h-4 w-4")}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-baseline justify-between gap-2">
-                          <span className="text-sm font-semibold text-slate-900 transition-colors group-hover/item:text-[#6b3f2a]">
-                            {translate(item.title, "item", item)}
-                          </span>
-                          {item.badge && (
-                            <span className="flex-shrink-0 text-xs tabular-nums text-amber-800">{badgeLabel(item.badge, t)}</span>
-                          )}
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="text-sm font-medium text-slate-900 transition-colors group-hover/item:text-[#6b3f2a]">
+                          {translate(item.title, "item", item)}
                         </span>
-                        {description && <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-slate-600">{description}</span>}
+                        {item.badge && (
+                          <span className="flex-shrink-0 text-xs tabular-nums text-slate-500">{badgeLabel(item.badge, t)}</span>
+                        )}
                       </span>
+                      {description && <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-slate-500">{description}</span>}
                     </Link>
                   </li>
                 );
@@ -397,10 +392,9 @@ export function LinksPanel({ data, header, title, onNavigate, translate, renderI
         <Link
           href={header.href}
           onClick={(e) => onNavigate(header.href, e)}
-          className={`group/all flex items-center justify-between gap-3 border-t border-slate-200 px-7 py-3.5 text-sm font-semibold text-amber-800 transition-colors hover:bg-amber-50 ${focusRing}`}
+          className={`block border-t border-slate-100 px-7 py-3.5 text-sm font-semibold text-[#6b3f2a] underline-offset-4 hover:underline ${focusRing}`}
         >
           {t("navbar.viewAll")} {title}
-          <ArrowRight className="h-4 w-4 transition-transform group-hover/all:translate-x-0.5" aria-hidden />
         </Link>
       )}
     </div>

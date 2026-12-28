@@ -11,7 +11,7 @@ import LOGO from "@/app/assets/brand/logo.webp";
 import CHARITY_LOGO from "@/app/assets/brand/charity.webp";
 import NavLink from './NavLink';
 import { WhatsAppIcon } from './BrandIcons';
-import { DropdownPanel, Collapse, PanelSkeleton, DestinationsPanel, LinksPanel, badgeLabel } from './NavDropdowns';
+import { DropdownPanel, Collapse, MenuChevron, PanelSkeleton, DestinationsPanel, LinksPanel, badgeLabel } from './NavDropdowns';
 import { 
   ChevronDown, 
   Globe, 
@@ -128,6 +128,11 @@ const CHARITY_URL = 'https://www.himalayayatra.org/';
 
 const barFocus =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--yh-copper)] focus-visible:ring-offset-2';
+
+const desktopNavItem = (active, english) =>
+  `relative flex h-20 items-center px-2.5 font-medium tracking-[0.01em] transition-colors duration-200 after:absolute after:inset-x-2.5 after:bottom-6 after:h-px after:origin-left after:bg-[var(--yh-copper)] after:transition-transform after:duration-[240ms] after:ease-[var(--yh-ease-out)] hover:text-[#4d2c1a] hover:after:scale-x-100 focus-visible:outline-none focus-visible:text-[#4d2c1a] focus-visible:after:scale-x-100 motion-reduce:after:transition-none ${
+    english ? 'text-[13px]' : 'text-xs'
+  } ${active ? 'text-[#4d2c1a] after:scale-x-100' : 'text-slate-700 after:scale-x-0'}`;
 
 /** The charity's mark is a square with artwork up to its corners, so it sits inset in a round badge like our own logo. */
 function CharityBadge({ className = '' }) {
@@ -656,9 +661,20 @@ export default function CompactAppealingNavbar() {
     timeoutRef.current = setTimeout(() => setOpenMenu(next), delay);
   }, []);
 
+  const openMenuRef = useRef(openMenu);
+  useEffect(() => {
+    openMenuRef.current = openMenu;
+  }, [openMenu]);
+
   const handleMenuEnter = useCallback((idx, menuType, e) => {
     if (e.pointerType !== 'mouse') return; // touch opens on tap
     loadDropdownData(menuType);
+    // Once a menu is open, moving to another dropdown switches without another delay.
+    if (openMenuRef.current !== null) {
+      clearTimeout(timeoutRef.current);
+      setOpenMenu(idx);
+      return;
+    }
     scheduleMenu(idx, 90);
   }, [loadDropdownData, scheduleMenu]);
 
@@ -699,7 +715,10 @@ export default function CompactAppealingNavbar() {
 
   // Tabbing out of a menu closes it
   const handleMenuBlur = useCallback((e) => {
-    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpenMenu(null);
+    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) {
+      clearTimeout(timeoutRef.current);
+      setOpenMenu(null);
+    }
   }, []);
 
   // The bar slides away on scroll down; its open menu goes with it
@@ -723,6 +742,7 @@ export default function CompactAppealingNavbar() {
   // Keyboard navigation
   const handleKeyDown = useCallback((e) => {
     if (e.key === 'Escape') {
+      clearTimeout(timeoutRef.current);
       setIsMobileMenuOpen(false);
       setOpenMenu(null);
     }
@@ -750,6 +770,7 @@ export default function CompactAppealingNavbar() {
     const handleClickOutside = (event) => {
       // Only handle desktop clicks, not mobile touches
       if (window.innerWidth >= 1280 && menuRef.current && !menuRef.current.contains(event.target)) {
+        clearTimeout(timeoutRef.current);
         setOpenMenu(null);
       }
     };
@@ -999,7 +1020,7 @@ const socialLinks = [
             </Link>
 
             {/* Desktop Navigation - Compact & Consistent Spacing */}
-            <div className="hidden xl:flex items-center gap-1 xl:gap-1.5 flex-1 justify-center max-w-4xl mx-auto">
+            <div className="hidden xl:flex items-center gap-0.5 flex-1 justify-center max-w-4xl mx-auto">
               {menuHeaders.map((header, idx) => {
                   const currentDropdown = dropdownData[header.type];
                   const isLoading = loadingDropdowns[header.type];
@@ -1008,68 +1029,47 @@ const socialLinks = [
                     <div
                       key={idx}
                       className="relative flex h-20 items-center"
-                      {...(header.hasSubMenu && {
+                      {...(header.hasSubMenu ? {
                         onPointerEnter: (e) => handleMenuEnter(idx, header.type, e),
                         onPointerLeave: handleMenuLeave,
                         onKeyDown: (e) => handleMenuKeyDown(idx, header.type, e),
                         onBlur: handleMenuBlur,
+                      } : {
+                        onPointerEnter: (e) => {
+                          if (e.pointerType !== 'mouse') return;
+                          clearTimeout(timeoutRef.current);
+                          setOpenMenu(null);
+                        },
                       })}
                     >
                       {header.hasSubMenu ? (
-                        <button 
-                          className={`flex items-center justify-center gap-1 px-2.5 py-1.5 min-w-0 transition-colors duration-200 rounded-md hover:bg-amber-50/50 ${openMenu === idx
-                              ? 'text-[#4d2c1a] bg-amber-50/70'
-                              : 'text-slate-700 hover:text-[#4d2c1a]'
-                          }`}
-                          style={{
-                            fontSize: isEnglish ? '0.8125rem' : '0.75rem',
-                            lineHeight: '1.2',
-                            fontWeight: '500',
-                            letterSpacing: isEnglish ? '0' : '-0.01em',
-                            whiteSpace: 'nowrap'
-                          }}
+                        <button
+                          className={`${desktopNavItem(openMenu === idx && !isMobileMenuOpen, isEnglish)} gap-1`}
                           type="button"
-                          aria-expanded={openMenu === idx}
+                          aria-expanded={openMenu === idx && !isMobileMenuOpen}
                           aria-controls={`nav-panel-${idx}`}
                           onClick={(e) => handleMenuClick(idx, header.type, e)}
                         >
-                          <span className="truncate">{headerTitle(header)}</span>
-                          <ChevronDown className={`w-3 h-3 flex-shrink-0 transition-transform duration-200 ${openMenu === idx ? 'rotate-180' : ''
-                          }`} />
+                          <span className="truncate whitespace-nowrap">{headerTitle(header)}</span>
+                          <MenuChevron
+                            open={openMenu === idx && !isMobileMenuOpen}
+                            className={`h-3 w-3 ${openMenu === idx && !isMobileMenuOpen ? 'text-[var(--yh-copper-deep)]' : 'text-slate-500'}`}
+                          />
                         </button>
                       ) : header.href ? (
                         <Link
                           href={header.href}
-                          className={`flex items-center justify-center gap-1 px-2.5 py-1.5 min-w-0 transition-colors duration-200 rounded-md hover:bg-amber-50/50 ${clickedLink === header.href
-                              ? 'text-[#4d2c1a] bg-amber-50/70' 
-                              : 'text-slate-700 hover:text-[#4d2c1a]'
-                          }`}
-                          style={{
-                            fontSize: isEnglish ? '0.8125rem' : '0.75rem',
-                            lineHeight: '1.2',
-                            fontWeight: '500',
-                            letterSpacing: isEnglish ? '0' : '-0.01em',
-                            whiteSpace: 'nowrap'
-                          }}
+                          className={desktopNavItem(clickedLink === header.href, isEnglish)}
                           onClick={(e) => handleNavigation(header.href, e)}
                         >
-                          <span className="truncate">{headerTitle(header)}</span>
+                          <span className="truncate whitespace-nowrap">{headerTitle(header)}</span>
                           {clickedLink === header.href && (
-                            <Loader2 className="w-3 h-3 flex-shrink-0 animate-spin text-[#6b3f2a]" />
+                            <Loader2 className="ml-1.5 h-3 w-3 flex-shrink-0 animate-spin text-[#6b3f2a]" aria-hidden />
                           )}
                         </Link>
                       ) : (
-                        <button 
-                          className="flex items-center justify-center px-2.5 py-1.5 min-w-0 text-slate-700 hover:text-[#4d2c1a] hover:bg-amber-50/50 transition-colors duration-200 rounded-md"
-                          style={{
-                            fontSize: isEnglish ? '0.8125rem' : '0.75rem',
-                            lineHeight: '1.2',
-                            fontWeight: '500',
-                            letterSpacing: isEnglish ? '0' : '-0.01em',
-                            whiteSpace: 'nowrap'
-                          }}
-                        >
-                          <span className="truncate">{headerTitle(header)}</span>
+                        <button type="button" className={desktopNavItem(false, isEnglish)}>
+                          <span className="truncate whitespace-nowrap">{headerTitle(header)}</span>
                         </button>
                       )}
 
@@ -1079,6 +1079,7 @@ const socialLinks = [
                           open={openMenu === idx && !isMobileMenuOpen}
                           label={headerTitle(header)}
                           wide={header.type === 'destinations'}
+                          replaced={openMenu !== null && openMenu !== idx}
                         >
                           {!currentDropdown && isLoading !== false ? (
                             <PanelSkeleton label={t('navbar.loading')} />
@@ -1096,7 +1097,6 @@ const socialLinks = [
                               title={headerTitle(header)}
                               onNavigate={handleNavigation}
                               translate={translateDropdownContent}
-                              renderIcon={(icon, className) => <DynamicIcon icon={icon} className={className} />}
                               t={t}
                             />
                           )}
@@ -1246,10 +1246,7 @@ const socialLinks = [
                     onClick={(e) => handleMobileSection(idx, isOpen, e)}
                   >
                     <span className="truncate">{headerTitle(header)}</span>
-                    <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-amber-700 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
-                      aria-hidden
-                    />
+                    <MenuChevron open={isMobileMenuOpen && isOpen} className="h-4 w-4 text-amber-700" />
                   </button>
 
                   <Collapse id={`nav-section-${idx}`} open={isMobileMenuOpen && isOpen}>

@@ -104,7 +104,7 @@ export default function HeroSearchBar() {
       className="relative z-20 w-full max-w-2xl scroll-mt-24"
       onBlur={(e) => e.relatedTarget && !root.current?.contains(e.relatedTarget) && setOpen(false)}
     >
-      <form role="search" onSubmit={onSubmit} className="yh-glass yh-hero-search flex h-14 items-center gap-3 rounded-full pl-5 pr-1.5 sm:h-16 sm:pl-6 sm:pr-2">
+      <form role="search" onSubmit={onSubmit} className="yh-glass yh-hero-search flex h-12 items-center gap-3 rounded-full pl-4 pr-1.5 sm:h-14 sm:pl-5 sm:pr-2">
         <Search className="h-5 w-5 flex-shrink-0 text-white/80" aria-hidden />
         <input
           ref={input}
@@ -147,7 +147,7 @@ export default function HeroSearchBar() {
         <button
           type="submit"
           aria-label={t('search.submit')}
-          className="yh-hero-search-submit flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-[var(--yh-copper)] text-white transition-colors hover:bg-[var(--yh-copper-deep)] sm:h-12 sm:w-12"
+          className="yh-hero-search-submit flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[var(--yh-copper)] text-white transition-colors hover:bg-[var(--yh-copper-deep)] sm:h-11 sm:w-11"
         >
           <ArrowRight className="h-5 w-5" aria-hidden />
         </button>
@@ -164,7 +164,7 @@ export default function HeroSearchBar() {
                   ? t('search.results', { count: items.length })
                   : t('search.popular')}
           </p>
-          <ul id={listId} role="listbox" aria-label={t('search.submit')} className="max-h-[42svh] sm:max-h-[clamp(11rem,calc(100svh-36rem),22rem)] overflow-y-auto overscroll-contain p-2">
+          <ul id={listId} role="listbox" aria-label={t('search.submit')} className="max-h-[42svh] sm:max-h-[clamp(11rem,calc(100svh-32rem),22rem)] overflow-y-auto overscroll-contain p-2">
             {!failed &&
               items.map((item, i) => (
                 <li key={`${item.type}-${item.id}`} id={`${listId}-${i}`} role="option" aria-selected={active === i}>
