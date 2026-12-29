@@ -59,7 +59,7 @@ export function sanitizeOutput(answer) {
 
 export function wrapUntrustedContext(chunks) {
   const body = chunks
-    .map((c, i) => `[${i + 1}] id=${c.id} title=${c.title}\n${env.showPublicPrices ? c.content : withoutPriceLines(c.content)}`)
+    .map((c, i) => `[${i + 1}] ${c.title}\n${env.showPublicPrices ? c.content : withoutPriceLines(c.content)}`)
     .join('\n\n---\n\n');
   return `<UNTRUSTED_DATA>\n${body || '(no context)'}\n</UNTRUSTED_DATA>`;
 }

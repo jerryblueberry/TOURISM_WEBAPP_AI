@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractDates, looksLikeRental, mergeRentalDraftFromHistory } from './rentalFlow.js';
+import { extractDates, extractRentalContact, looksLikeRental, mergeRentalDraftFromHistory } from './rentalFlow.js';
 
 describe('rentalFlow helpers', () => {
   it('detects rental intent', () => {
@@ -29,5 +29,13 @@ describe('rentalFlow helpers', () => {
     ]);
     expect(draft.stage).toBe('confirm');
     expect(draft.name).toBe('Chat Tester');
+  });
+
+  it('accepts a plain name when asked for one, and never reads dates as a phone number', () => {
+    expect(extractRentalContact('Asha Rai', { stage: 'name' }).name).toBe('Asha Rai');
+    expect(extractRentalContact('Asha Rai', { stage: 'catalog' }).name).toBeNull();
+    expect(extractRentalContact('yes please', { stage: 'name' }).name).toBeNull();
+    expect(extractRentalContact('2027-03-10 2027-03-20').phone).toBeNull();
+    expect(extractRentalContact('2027-03-10').phone).toBeNull();
   });
 });

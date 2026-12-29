@@ -23,7 +23,8 @@ export const updateSettings = asyncHandler(async (req, res) => {
         delete incoming.theme;
         return { ...(existing.branding || {}), ...incoming };
       })(),
-      features: req.body.features ?? existing.features,
+      // Merged too: the public copy leaves out the chatbot's settings, and saving it back must not erase them.
+      features: req.body.features ? { ...(existing.features || {}), ...req.body.features } : existing.features,
       name: req.body.name ?? existing.name,
       defaultLang: req.body.defaultLang ?? existing.defaultLang,
       defaultCurrency: req.body.defaultCurrency ?? existing.defaultCurrency,

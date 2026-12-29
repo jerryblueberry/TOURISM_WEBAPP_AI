@@ -205,7 +205,7 @@ export default function AnswerDialog({ entry, prefill, existing, onClose, onSave
                 ))}
               </select>
             </Field>
-            <Field label="Link to a page" error={errors.href} hint="Optional. Shown under the answer." htmlFor="kb-href">
+            <Field label="Link to a page" error={errors.href} hint="Optional. Shown as a button under the answer." htmlFor="kb-href">
               <input id="kb-href" className="admin-input" value={form.href} onChange={(e) => set({ href: e.target.value })} placeholder="/about/terms" aria-invalid={Boolean(errors.href)} />
             </Field>
           </div>

@@ -36,6 +36,14 @@ const chatbotEnvSchema = z.object({
   LANGFUSE_SECRET_KEY: z.string().optional().default(''),
 });
 
+/**
+ * The backup has to be a different model: Groq's limits are per model, so the same one would be just as busy.
+ */
+function backupModel(main, backup) {
+  if (backup !== main) return backup;
+  return main === 'openai/gpt-oss-120b' ? 'openai/gpt-oss-20b' : 'openai/gpt-oss-120b';
+}
+
 let cached;
 
 /**
@@ -61,7 +69,7 @@ export function loadChatbotConfig(envSource = process.env) {
   cached = {
     groqApiKey: e.GROQ_API_KEY,
     groqModel: e.GROQ_MODEL,
-    groqFallbackModel: e.GROQ_FALLBACK_MODEL,
+    groqFallbackModel: backupModel(e.GROQ_MODEL, e.GROQ_FALLBACK_MODEL),
     embeddingModel: e.EMBEDDING_MODEL,
     embeddingDims: e.EMBEDDING_DIMS,
     vectorDir,

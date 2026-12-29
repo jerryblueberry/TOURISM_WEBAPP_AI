@@ -19,7 +19,7 @@ export function asTravelerQuestion(text) {
       break;
     }
   }
-  if (!/[?？]$/.test(value) && !/^(yes|no|cancel|reschedule)\b/i.test(value)) {
+  if (!/[?？]$/.test(value) && !/^(\d|(yes|no|cancel|reschedule|continue|rent|i need|change|show)\b)/i.test(value)) {
     value = `${value.replace(/[.!]+$/, '')}?`;
   }
   return value.charAt(0).toUpperCase() + value.slice(1);

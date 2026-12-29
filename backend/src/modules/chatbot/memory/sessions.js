@@ -1,6 +1,5 @@
 import { prisma } from '../../../lib/prisma.js';
 import { getChatbotConfig } from '../config.js';
-import { getChatModel } from '../llm.js';
 import { createId } from '../utils/id.js';
 
 const TTL_DAYS = 14;
@@ -31,38 +30,6 @@ export async function getRecentMessages(sessionId, limit) {
     take,
   });
   return rows.reverse();
-}
-
-export async function maybeSummarize(session) {
-  const cfg = getChatbotConfig();
-  const count = await prisma.chatMessage.count({ where: { sessionId: session.id } });
-  if (count <= cfg.memoryWindow + 2) return session.summary || '';
-
-  const older = await prisma.chatMessage.findMany({
-    where: { sessionId: session.id },
-    orderBy: { createdAt: 'asc' },
-    take: Math.max(0, count - cfg.memoryWindow),
-  });
-  if (!older.length) return session.summary || '';
-
-  try {
-    const llm = getChatModel({ temperature: 0 });
-    const res = await llm.invoke([
-      {
-        role: 'system',
-        content: 'Summarize this trek chat history in 3 short bullet points. No PII.',
-      },
-      {
-        role: 'user',
-        content: older.map((m) => `${m.role}: ${m.content}`).join('\n'),
-      },
-    ]);
-    const summary = typeof res.content === 'string' ? res.content : String(res.content);
-    await prisma.chatSession.update({ where: { id: session.id }, data: { summary } });
-    return summary;
-  } catch {
-    return session.summary || '';
-  }
 }
 
 export async function deleteSession(anonymousId) {

@@ -4,13 +4,10 @@ import { generateAnswer } from '../generation/generate.js';
 import { runTool } from './tools.js';
 import {
   handleAppointmentTurn,
-  looksLikeAppointment,
-  looksLikeManageAppointment,
   mergeDraftFromHistory,
 } from './appointmentFlow.js';
 import {
   handleRentalTurn,
-  looksLikeRental,
   mergeRentalDraftFromHistory,
 } from './rentalFlow.js';
 import { buildSmalltalkReply, looksLikeSmalltalk } from '../generation/smalltalk.js';
@@ -20,54 +17,11 @@ const MAX_STEPS = 4;
 
 /**
  * Lightweight LangGraph-style agent loop (StateGraph-compatible shape).
+ * askTrekBot has already handled open forms and clear booking or rental requests.
  */
 export async function runAgent({ question, trekSlug, page, history = [], chatSessionId } = {}) {
   if (looksLikeSmalltalk(question)) {
     return buildSmalltalkReply(question, page);
-  }
-
-  const priorDraft = mergeDraftFromHistory(history);
-
-  // Fast path: book/manage keywords or ongoing appointment draft
-  const ongoingAppt =
-    priorDraft.name ||
-    priorDraft.email ||
-    priorDraft.phone ||
-    priorDraft.startsAt ||
-    priorDraft.stage ||
-    priorDraft.mode === 'manage' ||
-    priorDraft.selectedAppointmentId;
-  if (looksLikeAppointment(question) || (ongoingAppt && priorDraft.intent !== 'done')) {
-    const last = [...history].reverse().find((m) => m.role === 'assistant');
-    const lastIntent = last?.meta?.agent?.intent;
-    if (
-      looksLikeAppointment(question) ||
-      looksLikeManageAppointment(question) ||
-      lastIntent === 'appointment' ||
-      priorDraft.startsAt ||
-      priorDraft.mode === 'manage'
-    ) {
-      return handleAppointmentTurn({
-        question,
-        history,
-        chatSessionId,
-        priorDraft: { ...priorDraft, ...(last?.meta?.agent?.draft || {}) },
-      });
-    }
-  }
-
-  const lastRental = [...history].reverse().find((m) => m.role === 'assistant');
-  if (looksLikeRental(question) || lastRental?.meta?.agent?.intent === 'rental') {
-    return handleRentalTurn({
-      question,
-      history,
-      chatSessionId,
-      priorDraft: {
-        ...mergeRentalDraftFromHistory(history),
-        ...(lastRental?.meta?.agent?.draft || {}),
-        stage: lastRental?.meta?.agent?.stage || mergeRentalDraftFromHistory(history).stage,
-      },
-    });
   }
 
   const llm = getChatModel({ temperature: 0 });
@@ -104,7 +58,7 @@ Return JSON: {"intent":"...","slugA":null,"slugB":null,"month":null}`,
       question,
       history,
       chatSessionId,
-      priorDraft,
+      priorDraft: mergeDraftFromHistory(history),
     });
   }
 
@@ -179,6 +133,7 @@ Return JSON: {"intent":"...","slugA":null,"slugB":null,"month":null}`,
     chunks: retrieval.chunks,
     empty: retrieval.empty,
     page,
+    history,
   });
 
   return {

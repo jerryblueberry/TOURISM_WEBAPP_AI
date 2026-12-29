@@ -11,6 +11,8 @@ import { createEntry, deleteEntry, listEntries, updateEntry } from './knowledge/
 import { getKnowledgeOverview } from './knowledge/overview.js';
 import { listReviewQuestions, resolveReview } from './knowledge/review.js';
 import { autoLearner } from './autoLearn.js';
+import { clearAnswerCache } from './cache.js';
+import { getChatbotSettings, saveChatbotSettings } from './settings.js';
 
 /** Admin > Chatbot: what the assistant knows, the team's own answers, and what to teach it next. */
 const router = Router();
@@ -65,6 +67,24 @@ router.post(
   })
 );
 
+/** Contact details the assistant gives out, and notes it keeps in mind for every answer. */
+router.get(
+  '/settings',
+  asyncHandler(async (req, res) => {
+    res.json({ success: true, settings: await getChatbotSettings({ fresh: true }) });
+  })
+);
+
+router.put(
+  '/settings',
+  asyncHandler(async (req, res) => {
+    const settings = await saveChatbotSettings(req.body || {});
+    clearAnswerCache();
+    res.json({ success: true, settings });
+    ingestKnowledge({ entityTypes: ['company'] }).catch((err) => console.error('[chatbot] could not re-read company details', err.message));
+  })
+);
+
 router.get(
   '/review',
   asyncHandler(async (req, res) => {
@@ -96,7 +116,7 @@ router.post(
         success: true,
         answer: result.answer,
         confidence: result.confidence || null,
-        sources: result.sources || [],
+        pages: result.pages || [],
         suggestedFollowUps: result.suggestedFollowUps || [],
         bookingFlow: result.agent?.intent || null,
         matches: (retrieval?.chunks || []).slice(0, 5).map((c) => ({

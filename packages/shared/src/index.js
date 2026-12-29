@@ -9,6 +9,7 @@ export * from './schemas/trek.js';
 export * from './theme.js';
 export * from './seoChecklist.js';
 export * from './chatbotKnowledge.js';
+export * from './chatbotSettings.js';
 
 export * from './blogContent.js';
 export * from './trekMedia.js';

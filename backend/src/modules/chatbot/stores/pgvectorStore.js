@@ -155,6 +155,16 @@ export function createPgvectorStore() {
       }));
     },
 
+    /** Named parts of one page, such as its itinerary, in reading order. */
+    async sectionChunks(slug, sections, limit = 6) {
+      return prisma.knowledgeChunk.findMany({
+        where: { slug, OR: sections.map((s) => ({ metadata: { path: ['section'], equals: s } })) },
+        select: { id: true, entityType: true, entityId: true, slug: true, title: true, content: true, chunkIndex: true, metadata: true },
+        orderBy: { chunkIndex: 'asc' },
+        take: limit,
+      });
+    },
+
     async stats() {
       const total = await prisma.knowledgeChunk.count();
       const grouped = await prisma.knowledgeChunk.groupBy({

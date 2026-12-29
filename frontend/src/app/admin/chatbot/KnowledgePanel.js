@@ -17,7 +17,7 @@ const ICONS = {
   company: Building2,
 };
 
-function SourceRow({ source, busy, onSync }) {
+function SourceRow({ source, busy, onSync, onManage }) {
   const Icon = ICONS[source.id] || BookOpen;
   const empty = source.onSite === 0;
   const stale = source.changed > 0 && !empty;
@@ -57,6 +57,11 @@ function SourceRow({ source, busy, onSync }) {
             Manage
           </Link>
         )}
+        {onManage && (
+          <Button variant="ghost" size="sm" onClick={onManage}>
+            Manage
+          </Button>
+        )}
         {(stale || neverRead || busy) && (
           <Button size="sm" loading={busy} onClick={() => onSync([source.id])} aria-label={`Update ${source.label}`}>
             {!busy && <RefreshCw className="h-3.5 w-3.5" aria-hidden />}
@@ -68,7 +73,7 @@ function SourceRow({ source, busy, onSync }) {
   );
 }
 
-export default function KnowledgePanel({ overview, status, syncing, onSync, onOpenAnswers }) {
+export default function KnowledgePanel({ overview, status, syncing, onSync, onOpenAnswers, onOpenContact }) {
   const sources = overview?.sources;
   const changed = sources ? sources.filter((s) => s.onSite && (s.changed > 0 || !s.lastSyncAt)).length : 0;
 
@@ -100,7 +105,7 @@ export default function KnowledgePanel({ overview, status, syncing, onSync, onOp
         {sources ? (
           <ul className="divide-y divide-[color:var(--admin-border)]">
             {sources.map((s) => (
-              <SourceRow key={s.id} source={s} busy={syncing === s.id || syncing === 'all'} onSync={onSync} />
+              <SourceRow key={s.id} source={s} busy={syncing === s.id || syncing === 'all'} onSync={onSync} onManage={s.id === 'company' ? onOpenContact : undefined} />
             ))}
           </ul>
         ) : (

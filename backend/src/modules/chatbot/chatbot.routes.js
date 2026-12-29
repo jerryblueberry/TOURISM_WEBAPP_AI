@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { asyncHandler, AppError } from '../../lib/errors.js';
-import { requireAuth } from '../../middleware/auth.js';
+import { optionalAuth, requireAuth } from '../../middleware/auth.js';
 import { askTrekBot } from './rag.js';
 import { ingestKnowledge } from './ingest.js';
 import { getChatbotConfig } from './config.js';
@@ -14,19 +14,20 @@ import {
   getOrCreateSession,
   appendMessage,
   getRecentMessages,
-  maybeSummarize,
   deleteSession,
 } from './memory/sessions.js';
 import { retrieve } from './retrieval/retriever.js';
 import { travelerFollowUps } from './generation/followUps.js';
-import { parsePagePath, pageHint } from './generation/pageContext.js';
+import { parsePagePath } from './generation/pageContext.js';
+import { buildMessages } from './generation/generate.js';
+import { emptyAnswer, enforceKnownContacts } from './generation/contact.js';
+import { cleanReplyText, pagesFor } from './generation/reply.js';
+import { STREAM_SYSTEM } from './generation/voice.js';
 import { enqueue, QUEUES } from '../jobs/boss.js';
 import { prisma } from '../../lib/prisma.js';
 import { warmEmbeddings } from './embeddings.js';
 import { invokeWithFallback } from './llm.js';
-import { ChatPromptTemplate } from '@langchain/core/prompts';
-import { RunnableSequence } from '@langchain/core/runnables';
-import { wrapUntrustedContext, sanitizeOutput } from './guardrails.js';
+import { sanitizeOutput } from './guardrails.js';
 import adminRoutes from './admin.routes.js';
 
 const router = Router();
@@ -39,7 +40,6 @@ const chatSchema = z.object({
   trekSlug: z.string().max(200).optional(),
   pagePath: z.string().max(300).optional(),
   sessionId: z.string().max(100).optional(),
-  debug: z.boolean().optional(),
 });
 
 function clientKey(req) {
@@ -67,6 +67,7 @@ function mapError(err, res) {
 
 router.get(
   '/status',
+  optionalAuth,
   asyncHandler(async (req, res) => {
     const cfg = getChatbotConfig();
     let stats = { total: 0, byEntityType: {} };
@@ -75,6 +76,8 @@ router.get(
     } catch {
       /* index may not exist yet */
     }
+    // Which models and stores we use is for signed-in admins only.
+    if (!req.admin) return res.json({ success: true, groqConfigured: Boolean(cfg.groqApiKey), index: { total: stats.total } });
     res.json({
       success: true,
       groqConfigured: Boolean(cfg.groqApiKey),
@@ -102,8 +105,7 @@ router.post(
         return res.status(gate.code === 'BAD_REQUEST' ? 400 : 200).json({
           success: true,
           answer: gate.safeAnswer || gate.reason,
-          sources: [],
-          confidence: 'high',
+          pages: [],
           suggestedFollowUps: [],
           code: gate.code,
         });
@@ -116,7 +118,6 @@ router.post(
         trekSlug,
       });
       assertRateLimit(`session:${session.id}`);
-      await maybeSummarize(session);
       const history = await getRecentMessages(session.id);
       const hist = history.map((m) => ({
         role: m.role,
@@ -124,24 +125,23 @@ router.post(
         meta: m.meta || {},
       }));
 
-      // Never cache appointment / multi-turn booking turns
+      // Only a first question can share an answer: later ones depend on the conversation ("how long is it?").
       const skipCache =
-        /appoint|office visit|book (an? )?(office|visit|call|meeting)|rent|gear/i.test(gate.text) ||
-        hist.some((m) => ['appointment', 'rental'].includes(m.meta?.agent?.intent));
-      if (!skipCache) {
-        const cached = getCachedAnswer(gate.text, trekSlug, page.path);
-        if (cached) return res.json({ success: true, ...cached, cached: true });
-      }
+        hist.length > 0 ||
+        /appoint|office visit|book (an? )?(office|visit|call|meeting)|rent|gear/i.test(gate.text);
+      const cached = skipCache ? null : getCachedAnswer(gate.text, trekSlug, page.path);
 
-      const result = await askTrekBot({
+      const result = cached || await askTrekBot({
         question: gate.text,
         k: body.k,
         trekSlug,
         pagePath: page.path,
         history: hist,
-        debug: body.debug,
         chatSessionId: session.id,
       });
+      if (!cached && !skipCache && !result.unavailable && !['appointment', 'rental'].includes(result.agent?.intent)) {
+        setCachedAnswer(gate.text, trekSlug, result, page.path);
+      }
 
       await appendMessage(session.id, { role: 'user', content: gate.text });
       await appendMessage(session.id, {
@@ -155,19 +155,15 @@ router.post(
         },
       });
 
-      const payload = {
+      // Sources and confidence stay with us (Admin > Chatbot). Travellers get pages worth opening.
+      res.json({
+        success: true,
         answer: result.answer,
-        sources: result.sources || [],
+        pages: result.pages || [],
         sessionId: session.anonymousId,
-        confidence: result.confidence,
         suggestedFollowUps: travelerFollowUps(result.suggestedFollowUps || []),
         agent: result.agent || undefined,
-        ...(body.debug ? { debug: result.debug } : {}),
-      };
-      if (!skipCache && !['appointment', 'rental'].includes(result.agent?.intent)) {
-        setCachedAnswer(gate.text, trekSlug, payload, page.path);
-      }
-      res.json({ success: true, ...payload });
+      });
     } catch (err) {
       return mapError(err, res);
     }
@@ -217,40 +213,28 @@ router.post(
         page,
         history: history.map((m) => ({ role: m.role, content: m.content })),
       });
-      send('sources', {
-        sources: (retrieval.chunks || []).slice(0, 6).map((c) => ({
-          title: c.title,
-          slug: c.slug,
-          entityType: c.entityType,
-          href: c.metadata?.href || (c.slug ? `/${c.slug}` : null),
-        })),
-      });
+      send('pages', { pages: pagesFor((retrieval.chunks || []).slice(0, 1), page) });
 
       if (retrieval.empty) {
-        const { EMPTY_ANSWER } = await import('./generation/voice.js');
-        const msg = EMPTY_ANSWER;
+        const msg = await emptyAnswer();
         send('token', { text: msg });
-        send('done', { success: true, confidence: 'low' });
+        send('done', { success: true });
         await appendMessage(session.id, { role: 'user', content: gate.text });
         await appendMessage(session.id, { role: 'assistant', content: msg, meta: { confidence: 'low' } });
         return res.end();
       }
 
-      const { STREAM_SYSTEM } = await import('./generation/voice.js');
-      const { contactContext } = await import('./generation/contact.js');
-      const contact = await contactContext();
-      const prompt = ChatPromptTemplate.fromMessages([
-        ['system', STREAM_SYSTEM + '\n\nCONTEXT:\n{context}'],
-        ['human', '{question}'],
-      ]);
+      const messages = await buildMessages({
+        system: STREAM_SYSTEM,
+        question: gate.text,
+        chunks: retrieval.chunks,
+        page,
+        history,
+      });
 
       let full = '';
       await invokeWithFallback(async (llm) => {
-        const chain = RunnableSequence.from([prompt, llm]);
-        const stream = await chain.stream({
-          context: wrapUntrustedContext(retrieval.chunks) + contact + (pageHint(page) ? `\n\n${pageHint(page)}` : ''),
-          question: gate.text,
-        });
+        const stream = await llm.stream(messages);
         for await (const chunk of stream) {
           if (req.aborted) break;
           const text =
@@ -264,10 +248,9 @@ router.post(
             send('token', { text });
           }
         }
-      });
+      }, { reasoningEffort: 'low' });
 
-      const { enforceKnownContacts } = await import('./generation/contact.js');
-      full = await enforceKnownContacts(sanitizeOutput(full));
+      full = await enforceKnownContacts(sanitizeOutput(cleanReplyText(full)), retrieval.chunks.map((c) => c.content).join('\n'));
       await appendMessage(session.id, { role: 'user', content: gate.text });
       await appendMessage(session.id, { role: 'assistant', content: full });
       send('done', { success: true });

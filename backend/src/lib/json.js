@@ -20,11 +20,13 @@ export function jsonSafe(value) {
 /** Public company payload without secrets / unsafe types. */
 export function publicCompany(company) {
   if (!company) return null;
+  // Notes for the chatbot and when it last read the site are for the team (Admin > Chatbot).
+  const { chatbot, chatbotSync, ...features } = company.features || {};
   return {
     id: company.id,
     name: company.name,
     branding: company.branding,
-    features: company.features,
+    features,
     defaultLang: company.defaultLang,
     defaultCurrency: company.defaultCurrency,
     storageUsedBytes:

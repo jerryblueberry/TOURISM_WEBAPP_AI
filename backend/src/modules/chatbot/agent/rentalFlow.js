@@ -9,18 +9,28 @@ const RENTAL_RE =
 
 const DATE_RE = /\b(20\d{2}-\d{2}-\d{2})\b/g;
 
+const PLAIN_NAME = /^(?!(?:yes|no|ok|okay|sure|change|show|continue|cancel|rent)\b)\p{L}[\p{L}\s.'’-]{1,60}$/iu;
+
+/** Dates a few weeks ahead, so the example is never in the past. */
+function exampleDates() {
+  const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  return `${day(21)} ${day(31)}`;
+}
+
 export function looksLikeRental(text) {
   return RENTAL_RE.test(String(text || ''));
 }
 
 export function extractRentalContact(text, prior = {}) {
   const emailMatch = String(text || '').match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
-  const phoneMatch = String(text || '').match(/(\+?\d[\d\s\-()]{7,}\d)/);
+  const phoneMatch = String(text || '').replace(DATE_RE, ' ').match(/(\+?\d[\d\s\-()]{7,}\d)/);
   let name = prior.name || null;
   const nameMatch = String(text || '').match(
     /(?:my name is|i am|i'm|this is)\s+([A-Za-z][A-Za-z\s.'-]{1,60})/i
   );
   if (nameMatch) name = nameMatch[1].replace(/\s+/g, ' ').trim();
+  // Asked for a name, people simply type it.
+  else if (prior.stage === 'name' && !name && PLAIN_NAME.test(String(text || '').trim())) name = String(text).replace(/\s+/g, ' ').trim();
 
   const email = emailMatch ? emailMatch[0].toLowerCase() : prior.email || null;
   const phone = phoneMatch ? phoneMatch[1].replace(/\s+/g, '') : prior.phone || null;
@@ -73,7 +83,7 @@ function formatCatalog(items) {
 function pickItems(text, catalog, priorItems = []) {
   const t = String(text || '').toLowerCase();
   const picked = [...priorItems];
-  const nums = [...t.matchAll(/\b([1-9]|1[0-2])\b/g)].map((m) => Number(m[1]));
+  const nums = [...t.replace(DATE_RE, ' ').matchAll(/\b([1-9]|1[0-2])\b/g)].map((m) => Number(m[1]));
   for (const n of nums) {
     const g = catalog[n - 1];
     if (g && !picked.some((p) => p.slug === g.slug)) picked.push({ slug: g.slug, gearId: g.id, qty: 1, title: g.title });
@@ -148,15 +158,15 @@ export async function handleRentalTurn({ question, history = [], chatSessionId, 
     return answer(
       `Which items would you like? Reply with numbers:\n\n${formatCatalog(catalog)}`,
       { stage: 'pick_items', draft },
-      catalog.slice(0, 3).map((g) => g.title)
+      catalog.slice(0, 3).map((g) => `Rent ${g.title}`)
     );
   }
 
   if (!draft.pickupDate || !draft.returnDate) {
     return answer(
-      `Great — ${draft.items.map((i) => i.title || i.slug).join(', ')}.\n\nPlease share **pickup** and **return** dates as YYYY-MM-DD (e.g. 2026-12-20 2026-12-30).`,
+      `Great — ${draft.items.map((i) => i.title || i.slug).join(', ')}.\n\nPlease share **pickup** and **return** dates as YYYY-MM-DD (e.g. ${exampleDates()}).`,
       { stage: 'dates', draft },
-      ['2026-12-20 2026-12-30']
+      [exampleDates()]
     );
   }
 

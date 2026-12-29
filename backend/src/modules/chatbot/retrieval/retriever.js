@@ -1,37 +1,32 @@
 import { getChatbotConfig } from '../config.js';
 import { getEmbeddings } from '../embeddings.js';
 import { getVectorStore } from '../stores/index.js';
-import { getChatModel } from '../llm.js';
 import { reciprocalRankFusion, mmr } from './rrf.js';
+import { CONTACT_INTENT } from '../generation/contact.js';
 
-const FOLLOW_UP = /\b(it|this|that|those|there|them|same|also|what about)\b/i;
+const FOLLOW_UP = /\b(it|its|this|that|those|there|them|they|same|also|what about|how about)\b/i;
 
-async function maybeRewriteQuery(question, history = []) {
-  if (!history.length) return question;
-  // A complete question does not need a second model call.
-  if (!FOLLOW_UP.test(question) && String(question).trim().split(/\s+/).length >= 5) return question;
-  try {
-    const llm = getChatModel({ temperature: 0 });
-    const res = await llm.invoke([
-      {
-        role: 'system',
-        content:
-          'Rewrite the follow-up question into a standalone search query using chat history. Return only the query.',
-      },
-      {
-        role: 'user',
-        content: `History:\n${history.map((m) => `${m.role}: ${m.content}`).join('\n')}\n\nFollow-up: ${question}`,
-      },
-    ]);
-    const text = typeof res.content === 'string' ? res.content : String(res.content);
-    return text.trim() || question;
-  } catch {
-    return question;
-  }
+/**
+ * "How long is it?" only makes sense with what was asked before, so the previous question is added to the search.
+ * Done without a model call: every one of those counts towards the daily AI limit.
+ */
+export function searchQuery(question, history = [], page) {
+  const followUp = FOLLOW_UP.test(question) || String(question).trim().split(/\s+/).length < 5;
+  if (!followUp || CONTACT_INTENT.test(question)) return question;
+  // On a trek or region page, "this trek" is the page itself.
+  if (page?.slug && /\b(this|here)\b/i.test(question)) return question;
+  const previous = [...history].reverse().find((m) => m.role === 'user' && !CONTACT_INTENT.test(m.content));
+  return previous ? `${String(previous.content).slice(0, 300)} ${question}` : question;
 }
 
-const CONTACT_INTENT =
-  /\b(where|location|located|address|office|hq|headquarters|based|contact|phone|email|whatsapp|call you|visit you)\b/i;
+const ITINERARY_INTENT = /\b(itinerary|day by day|day-by-day|daily (?:plan|schedule)|schedule|first (?:\w+ )?days?|last (?:\w+ )?days?|each day|day \d{1,2})\b/i;
+
+/** Which parts of a trek or tour page an itinerary question needs, or [] for any other question. */
+export function itinerarySections(question) {
+  if (!ITINERARY_INTENT.test(question)) return [];
+  const days = [...String(question).matchAll(/\bday (\d{1,2})\b/gi)].slice(0, 2).map((m) => `Itinerary Day ${Number(m[1])}`);
+  return ['Itinerary overview', 'Itinerary', ...days];
+}
 
 export async function retrieve({ question, trekSlug, entityTypes, history = [], k, page } = {}) {
   const cfg = getChatbotConfig();
@@ -39,7 +34,7 @@ export async function retrieve({ question, trekSlug, entityTypes, history = [], 
   const timingsMs = {};
   const t0 = Date.now();
 
-  const rewritten = await maybeRewriteQuery(question, history);
+  const rewritten = searchQuery(question, history, page);
   timingsMs.rewrite = Date.now() - t0;
 
   // Prefer company knowledge for location/contact questions
@@ -108,6 +103,15 @@ export async function retrieve({ question, trekSlug, entityTypes, history = [], 
       .slice(0, topK);
   } else {
     reranked = mmr(fused, { limit: topK });
+  }
+
+  // Itinerary questions get the itinerary itself, of the page being read or else of the best match.
+  const sections = itinerarySections(question);
+  if (sections.length) {
+    const slug = trekSlug || (page?.kind === 'tour' ? page.slug : null) || reranked.find((c) => ['trek', 'tour'].includes(c.entityType))?.slug;
+    const found = slug ? await store.sectionChunks(slug, sections, 4) : [];
+    const ids = new Set(found.map((c) => c.id));
+    if (found.length) reranked = [...found.map((c) => ({ ...c, score: 1 })), ...reranked.filter((c) => !ids.has(c.id))].slice(0, topK + 1);
   }
 
   const best = reranked[0]?.score ?? reranked[0]?.rrfScore ?? 0;

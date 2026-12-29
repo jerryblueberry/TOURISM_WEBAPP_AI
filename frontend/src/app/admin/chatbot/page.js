@@ -8,6 +8,7 @@ import { PageHeader, Button, Callout, ConfirmDialog, SegmentedControl, Surface }
 import { send } from './api';
 import AnswerDialog from './AnswerDialog';
 import AnswersPanel from './AnswersPanel';
+import ContactPanel from './ContactPanel';
 import KnowledgePanel from './KnowledgePanel';
 import ReviewPanel from './ReviewPanel';
 import TryPanel from './TryPanel';
@@ -173,6 +174,7 @@ export default function AdminChatbotPage() {
     () => [
       { value: 'knowledge', label: 'Knowledge' },
       { value: 'answers', label: 'Team answers', count: overview?.teamAnswers?.total },
+      { value: 'contact', label: 'Contact & notes' },
       { value: 'review', label: 'To review', count: reviewCount },
       { value: 'try', label: 'Try it' },
     ],
@@ -213,7 +215,7 @@ export default function AdminChatbotPage() {
 
       <div role="tabpanel">
         {tab === 'knowledge' && (
-          <KnowledgePanel overview={overview} status={status} syncing={syncing} onSync={sync} onOpenAnswers={() => setTab('answers')} />
+          <KnowledgePanel overview={overview} status={status} syncing={syncing} onSync={sync} onOpenAnswers={() => setTab('answers')} onOpenContact={() => setTab('contact')} />
         )}
         {tab === 'answers' && (
           <AnswersPanel
@@ -229,6 +231,7 @@ export default function AdminChatbotPage() {
             }}
           />
         )}
+        {tab === 'contact' && <ContactPanel />}
         {tab === 'review' && (
           <ReviewPanel
             items={review}

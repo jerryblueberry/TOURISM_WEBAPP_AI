@@ -117,6 +117,14 @@ export function createMemoryStore() {
         .slice(0, k);
     },
 
+    async sectionChunks(slug, sections, limit = 6) {
+      const rows = await loadAll();
+      return rows
+        .filter((r) => r.slug === slug && sections.includes(r.metadata?.section))
+        .sort((a, b) => a.chunkIndex - b.chunkIndex)
+        .slice(0, limit);
+    },
+
     async stats() {
       const rows = await loadAll();
       const byEntityType = {};

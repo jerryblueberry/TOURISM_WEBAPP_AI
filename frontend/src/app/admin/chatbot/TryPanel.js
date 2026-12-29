@@ -4,14 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Send } from 'lucide-react';
 import { SAMPLE_QUESTIONS, sourceLabel } from '@tourism/shared';
 import { Button, Callout, ErrorState, StatusPill, Surface } from '@/components/admin/ui';
+import ChatMarkdown from '@/components/chat/ChatMarkdown';
 import { send } from './api';
-
-/** The assistant writes **bold**; show it the way travellers see it. */
-function Rich({ text }) {
-  return String(text)
-    .split(/(\*\*[^*]+\*\*)/g)
-    .map((part, i) => (part.startsWith('**') && part.endsWith('**') ? <strong key={i}>{part.slice(2, -2)}</strong> : <span key={i}>{part}</span>));
-}
 
 const CONFIDENCE = { high: { label: 'Confident', tone: 'success' }, medium: { label: 'Fairly sure', tone: 'info' }, low: { label: 'Not sure', tone: 'warning' } };
 
@@ -122,16 +116,16 @@ export default function TryPanel({ seed, onWriteAnswer }) {
               {r.confidence && CONFIDENCE[r.confidence] && <StatusPill tone={CONFIDENCE[r.confidence].tone}>{CONFIDENCE[r.confidence].label}</StatusPill>}
               {r.bookingFlow && <StatusPill tone="accent">Booking assistant</StatusPill>}
             </div>
-            <p className="whitespace-pre-line text-[color:var(--admin-fg)]" style={{ fontSize: 'var(--admin-text-sm)', lineHeight: 1.6 }}>
-              <Rich text={r.answer} />
-            </p>
-            {r.sources?.length > 0 && (
+            <div className="text-[color:var(--admin-fg)]" style={{ fontSize: 'var(--admin-text-sm)', lineHeight: 1.6 }}>
+              <ChatMarkdown text={r.answer} />
+            </div>
+            {r.pages?.length > 0 && (
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <span className="text-[color:var(--admin-fg-muted)]" style={{ fontSize: 'var(--admin-text-xs)' }}>
-                  Sources shown to travellers:
+                  Pages it suggests:
                 </span>
-                {r.sources.map((s) => (
-                  <StatusPill key={s.id || s.href || s.title} tone="neutral">
+                {r.pages.map((s) => (
+                  <StatusPill key={s.href} tone="neutral">
                     {s.title}
                   </StatusPill>
                 ))}
@@ -149,7 +143,7 @@ export default function TryPanel({ seed, onWriteAnswer }) {
               What it found
             </h2>
             <p className="mb-3 text-[color:var(--admin-fg-secondary)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
-              The pieces of knowledge it used to answer. If the right one is missing, add it or update the source.
+              The pieces of knowledge it used to answer. Only you see these. If the right one is missing, add it or update the source.
             </p>
             {r.matches?.length ? (
               <ol className="space-y-2">

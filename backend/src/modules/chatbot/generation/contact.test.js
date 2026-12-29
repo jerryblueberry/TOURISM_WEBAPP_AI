@@ -26,4 +26,13 @@ describe('contact guard', () => {
     expect(text).not.toContain('1234567');
     expect(text).not.toContain('info@yatrahimalaya.com');
   });
+
+  it('leaves dates, altitudes and price ranges as written', async () => {
+    const text = 'Departs 2026-10-01 - 2026-10-15, from 12000 - 15000 NPR, up to 3440 - 5545 m';
+    expect(await enforceKnownContacts(text)).toBe(text);
+  });
+  it('keeps our numbers however they are written, and numbers found in the notes', async () => {
+    const text = 'Call +977\u2011985\u20111134724 or the embassy on +977 1 4412345 (visa@embassy.np)';
+    expect(await enforceKnownContacts(text, 'Embassy: +977-1-4412345, visa@embassy.np')).toBe(text);
+  });
 });

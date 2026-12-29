@@ -12,12 +12,16 @@ import {
   RotateCcw,
   Sparkles,
   CalendarClock,
+  ArrowRight,
 } from 'lucide-react';
 import LOGO from '@/app/assets/brand/logo.webp';
+import { SITE_CONTACT } from '@/lib/siteContact';
 import ChatLauncher from './ChatLauncher';
+import ChatMarkdown from './ChatMarkdown';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/$/, '');
-const SESSION_KEY = 'yh_chat_session';
+// v2: sessions saved before could be shared between visitors, so everyone starts a fresh one.
+const SESSION_KEY = 'yh_chat_session_v2';
 const APPOINTMENT_PROMPT = 'I would like to book an office appointment';
 const MANAGE_APPOINTMENT_PROMPT = 'I need to cancel or reschedule my appointment';
 const RENTAL_PROMPT = 'I would like to rent trek gear';
@@ -185,57 +189,6 @@ function SlotPickerCard({ slots, interactive, busy, onSelect }) {
   );
 }
 
-/** Light markdown → React nodes (paragraphs, bullets, bold). */
-function MessageBody({ text }) {
-  if (!text) return null;
-  const blocks = String(text).trim().split(/\n{2,}/);
-
-  return (
-    <div className="space-y-2.5 text-[13.5px] leading-relaxed tracking-[0.01em]">
-      {blocks.map((block, bi) => {
-        const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
-        const isList = lines.every((l) => /^[-*•]\s+/.test(l) || /^\d+\.\s+/.test(l));
-        if (isList) {
-          return (
-            <ul key={bi} className="space-y-1.5 pl-0.5">
-              {lines.map((line, li) => (
-                <li key={li} className="flex gap-2">
-                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[color:var(--yh-copper,#B85C38)]" />
-                  <span>{formatInline(line.replace(/^[-*•]\s+/, '').replace(/^\d+\.\s+/, ''))}</span>
-                </li>
-              ))}
-            </ul>
-          );
-        }
-        return (
-          <p key={bi} className="text-[color:var(--yh-ink,#0B1220)]">
-            {lines.map((line, li) => (
-              <span key={li}>
-                {li > 0 && <br />}
-                {formatInline(line)}
-              </span>
-            ))}
-          </p>
-        );
-      })}
-    </div>
-  );
-}
-
-function formatInline(text) {
-  const parts = String(text).split(/(\*\*[^*]+\*\*)/g);
-  return parts.map((part, i) => {
-    if (part.startsWith('**') && part.endsWith('**')) {
-      return (
-        <strong key={i} className="font-semibold text-[color:var(--yh-slate,#0B1220)]">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    return <span key={i}>{part}</span>;
-  });
-}
-
 function TypingDots() {
   return (
     <div className="flex items-center gap-1 px-1 py-1" aria-label="Assistant is typing">
@@ -265,6 +218,7 @@ export default function ChatAssistant() {
   const [followUps, setFollowUps] = useState([]);
   const [bookingActive, setBookingActive] = useState(false);
   const [validationError, setValidationError] = useState('');
+  const [rated, setRated] = useState(0);
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -331,6 +285,7 @@ export default function ChatAssistant() {
     setError('');
     setValidationError('');
     setFollowUps([]);
+    setRated(0);
     setBusy(true);
     setMessages((m) => [...m, { role: 'user', content: message }]);
 
@@ -360,7 +315,7 @@ export default function ChatAssistant() {
         setBookingActive(!['booked', 'cancelled', 'rescheduled'].includes(agent.stage));
       } else if (agent?.intent === 'rental') {
         setBookingActive(agent.stage !== 'requested');
-      } else if (agent) {
+      } else {
         setBookingActive(false);
       }
       setMessages((m) => [
@@ -368,7 +323,7 @@ export default function ChatAssistant() {
         {
           role: 'assistant',
           content: data.answer,
-          sources: data.sources || [],
+          pages: data.pages || [],
           agent,
         },
       ]);
@@ -380,7 +335,7 @@ export default function ChatAssistant() {
         {
           role: 'assistant',
           content:
-            "I'm having trouble reaching our guides just now. Please try again in a moment, or email us from the contact section on the site.",
+            `I can't answer right now. Please try again in a moment, or reach our team directly:\n\n- **Phone**: ${SITE_CONTACT.phone}\n- **Email**: ${SITE_CONTACT.email}`,
         },
       ]);
     } finally {
@@ -407,7 +362,8 @@ export default function ChatAssistant() {
   }
 
   async function feedback(rating) {
-    if (!sessionId) return;
+    if (!sessionId || lastAssistantIdx < 0 || rated) return;
+    setRated(rating);
     await fetch(`${API}/chatbot/feedback`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -423,13 +379,14 @@ export default function ChatAssistant() {
     setError('');
     setValidationError('');
     setBookingActive(false);
+    setRated(0);
   }
 
   return (
     <div className="yh-chat-anchor fixed bottom-4 right-4 z-[60] flex flex-col items-end" style={{ fontFamily: 'var(--yh-font-ui)' }}>
       {open && (
         <div
-          className="mb-3 flex h-[min(62vh,520px)] w-[min(100vw-1.5rem,400px)] flex-col overflow-hidden rounded-[18px] border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-[color:var(--yh-snow,#F4F7FA)] shadow-[0_20px_50px_-24px_rgba(11,18,32,0.45)]"
+          className="mb-3 flex h-[min(62vh,520px)] w-[min(100vw-2rem,400px)] flex-col overflow-hidden rounded-[18px] border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-[color:var(--yh-snow,#F4F7FA)] shadow-[0_20px_50px_-24px_rgba(11,18,32,0.45)]"
           role="dialog"
           aria-label="Yatra Himalaya trek assistant"
         >
@@ -588,7 +545,7 @@ export default function ChatAssistant() {
                           : 'rounded-2xl rounded-bl-md border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-white px-3.5 py-3 text-[color:var(--yh-ink,#0B1220)] shadow-sm'
                       }
                     >
-                      {m.role === 'user' ? m.content : <MessageBody text={displayText} />}
+                      {m.role === 'user' ? m.content : <ChatMarkdown text={displayText} className="text-[13.5px] leading-relaxed tracking-[0.01em]" />}
 
                       {hasSlots && (
                         <SlotPickerCard
@@ -683,20 +640,22 @@ export default function ChatAssistant() {
                         </div>
                       )}
                     </div>
-                    {m.role === 'assistant' && m.sources?.length > 0 && (
-                      <div className="flex flex-wrap gap-1 px-0.5">
-                        {m.sources
-                          .filter((s) => s.href)
-                          .slice(0, 4)
-                          .map((s, j) => (
+                    {m.role === 'assistant' && m.pages?.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {m.pages.map((p) => {
+                          const external = /^https?:/.test(p.href);
+                          return (
                             <Link
-                              key={j}
-                              href={s.href}
-                              className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-[color:var(--yh-ink-muted,#3d4f66)] ring-1 ring-[color:var(--yh-mist-deep,#c5d3e0)] transition hover:text-[color:var(--yh-copper,#B85C38)] hover:ring-[color:var(--yh-copper,#B85C38)]"
+                              key={p.href}
+                              href={p.href}
+                              {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                              className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-white px-3 py-1.5 text-[12px] font-medium text-[color:var(--yh-ink,#0B1220)] transition hover:border-[color:var(--yh-copper,#B85C38)] hover:text-[color:var(--yh-copper,#B85C38)]"
                             >
-                              {s.title || s.slug}
+                              <span className="truncate">{p.title}</span>
+                              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
                             </Link>
-                          ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>
@@ -746,19 +705,23 @@ export default function ChatAssistant() {
                   type="button"
                   className="rounded-lg p-1.5 text-[color:var(--yh-ink-muted,#3d4f66)] transition hover:bg-[color:var(--yh-snow,#F4F7FA)] hover:text-[color:var(--yh-copper,#B85C38)]"
                   onClick={() => feedback(1)}
+                  disabled={lastAssistantIdx < 0 || rated !== 0}
+                  aria-pressed={rated === 1}
                   aria-label="Helpful"
                   title="Helpful"
                 >
-                  <ThumbsUp className="h-3.5 w-3.5" />
+                  <ThumbsUp className={`h-3.5 w-3.5 ${rated === 1 ? 'fill-current text-[color:var(--yh-copper,#B85C38)]' : ''}`} />
                 </button>
                 <button
                   type="button"
                   className="rounded-lg p-1.5 text-[color:var(--yh-ink-muted,#3d4f66)] transition hover:bg-[color:var(--yh-snow,#F4F7FA)]"
                   onClick={() => feedback(-1)}
+                  disabled={lastAssistantIdx < 0 || rated !== 0}
+                  aria-pressed={rated === -1}
                   aria-label="Not helpful"
                   title="Not helpful"
                 >
-                  <ThumbsDown className="h-3.5 w-3.5" />
+                  <ThumbsDown className={`h-3.5 w-3.5 ${rated === -1 ? 'fill-current text-[color:var(--yh-copper,#B85C38)]' : ''}`} />
                 </button>
                 <button
                   type="button"
@@ -776,7 +739,7 @@ export default function ChatAssistant() {
                 </button>
               </div>
               <p className="text-[10px] text-[color:var(--yh-ink-muted,#3d4f66)]">
-                {bookingActive ? 'Booking' : 'Ask or book'}
+                {rated ? 'Thanks for telling us' : bookingActive ? 'Booking' : 'Ask or book'}
               </p>
             </div>
             {validationError && (

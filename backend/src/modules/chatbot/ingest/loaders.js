@@ -1,4 +1,5 @@
 import { prisma } from '../../../lib/prisma.js';
+import { resolveSettings } from '../settings.js';
 
 function flattenJson(value, prefix = '') {
   if (value == null) return [];
@@ -12,6 +13,44 @@ function flattenJson(value, prefix = '') {
     return Object.entries(value).flatMap(([k, v]) => flattenJson(v, `${prefix}${k}: `));
   }
   return [];
+}
+
+/**
+ * Trek details as short readable facts, such as "Meals included: Breakfast, Dinner".
+ * Empty fields and unticked boxes are left out: on the form they mean "not filled in", and reading them as
+ * facts taught the assistant things like "insurance required: false".
+ */
+export function trekFacts(value, path = '', depth = 0) {
+  if (value == null || value === false || value === '' || depth > 7) return [];
+  const line = (text) => (path ? [`${path.charAt(0).toUpperCase()}${path.slice(1)}: ${text}`] : [text]);
+  if (typeof value !== 'object') {
+    const text = value === true ? 'yes' : String(value).trim();
+    return !text || /^((https?:)?\/\/|\/[\w\-/.]*$)/.test(text) ? [] : line(text);
+  }
+  if (Array.isArray(value)) {
+    if (value.every((v) => typeof v === 'string' || typeof v === 'number')) {
+      const items = value.map((v) => String(v).trim()).filter((v) => v && !/^(https?:)?\/\//.test(v));
+      return items.length ? line(items.join(items.some((v) => v.length > 60) ? '; ' : ', ')) : [];
+    }
+    return value.flatMap((v) => trekFacts(v, path, depth + 1));
+  }
+  if (value.question && value.answer) return [`Q: ${value.question}\nA: ${value.answer}`];
+  return Object.entries(value).flatMap(([key, v]) => {
+    if (SKIP_KEYS.test(key) || TREK_SKIP_KEYS.has(key)) return [];
+    const label = humanKey(key).toLowerCase();
+    return trekFacts(v, key === 'extra' ? path : path ? `${path} ${label}` : label, depth + 1);
+  });
+}
+
+/** Every day in one line each, so "what does the itinerary look like?" is answered from a single note. */
+export function itineraryOverview({ title, durationDays, itineraryDays }) {
+  return [
+    `Day by day itinerary of ${title}`,
+    ...itineraryDays.map((d) => `Day ${d.dayNumber}: ${d.title}${d.altitude != null && !/\d\s*m\b/.test(d.title) ? ` (${d.altitude} m)` : ''}`),
+    durationDays > itineraryDays.length && `The whole trek takes ${durationDays} days. The days not listed above are not described.`,
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 export async function loadTrekDocs() {
@@ -53,9 +92,9 @@ export async function loadTrekDocs() {
       trek.country?.name && `Country: ${trek.country.name}`,
       trek.region?.name && `Region: ${trek.region.name}`,
       `Page: ${href}`,
-      ...flattenJson(trek.content, ''),
-      ...flattenJson(trek.pricing, 'Pricing '),
-      ...flattenJson(trek.industry, ''),
+      ...trekFacts(trek.content),
+      ...flattenJson(trek.pricing, 'Pricing ').filter((line) => !/:\s*(false)?$/.test(line)),
+      ...trekFacts(trek.industry),
     ].filter(Boolean);
 
     docs.push({
@@ -65,6 +104,7 @@ export async function loadTrekDocs() {
     });
 
     if (trek.itineraryDays?.length) {
+      docs.push({ ...baseMeta, section: 'Itinerary overview', pageContent: itineraryOverview(trek) });
       for (const day of trek.itineraryDays) {
         docs.push({
           ...baseMeta,
@@ -230,33 +270,26 @@ export async function loadCompanyDocs() {
   const company = await prisma.companySettings.findUnique({ where: { id: 'company' } });
   if (!company) return [];
   const b = company.branding && typeof company.branding === 'object' ? company.branding : {};
-  const address = [b.contactAddress, b.contactAddressLine2, b.contactCity, b.contactCountry]
-    .filter(Boolean)
-    .join(', ');
+  const { contact } = resolveSettings(company);
   const docs = [
     {
       entityType: 'company',
       entityId: company.id,
       slug: 'company',
       title: `${company.name} — office location & contact`,
-      href: '/',
+      href: '/contact',
       section: 'Contact & location',
       pageContent: [
         `Company: ${company.name}`,
         'Topic: office location, address, phone, email, where we are based',
-        address && `Office address: ${address}`,
-        b.contactAddress && `Street / area: ${b.contactAddress}`,
-        b.contactCity && `City: ${b.contactCity}`,
-        b.contactCountry && `Country: ${b.contactCountry}`,
-        b.contactPhone && `Phone: ${b.contactPhone}`,
-        b.whatsapp && `WhatsApp: ${b.whatsapp}`,
-        b.contactEmail && `Email: ${b.contactEmail}`,
-        b.contactWebsite && `Website: ${b.contactWebsite}`,
-        b.officeHours && `Office hours: ${b.officeHours}`,
+        contact.address && `Office address: ${contact.address}`,
+        contact.phone && `Phone: ${contact.phone}`,
+        contact.whatsapp && `WhatsApp: ${contact.whatsapp}`,
+        contact.officePhone && `Office phone: ${contact.officePhone}`,
+        contact.email && `Email: ${contact.email}`,
+        contact.hours && `Office hours: ${contact.hours}`,
         'We are a trekking agency based in Kathmandu, Nepal. Travelers can visit or contact us for bookings and trek planning.',
-        'FAQ: Where is Yatra Himalaya located? → Tarkeshwar-11 (Ananda Tole), Kathmandu, Nepal.',
-        'FAQ: How can I contact the office? → Call or WhatsApp the contact phone, or email the contact email.',
-        'FAQ: Do you rent trek gear? → Yes. Sleeping bags, down jackets, poles, boots and more. Request online at /resources/gear or ask this assistant. Pay and collect at the Kathmandu office.',
+        'FAQ: Do you rent trek gear? → Yes. Sleeping bags, down jackets, poles, boots and more. Request online on our gear rental page or ask this assistant. Pay and collect at the Kathmandu office.',
       ]
         .filter(Boolean)
         .join('\n'),
@@ -273,13 +306,7 @@ export async function loadCompanyDocs() {
         b.siteName && `Site name: ${b.siteName}`,
         `Default language: ${company.defaultLang}`,
         `Default currency: ${company.defaultCurrency}`,
-        ...flattenJson(company.features, 'Feature '),
-        ...flattenJson(
-          {
-            social: b.social,
-          },
-          ''
-        ),
+        ...flattenJson(b.social, 'Social media '),
       ]
         .filter(Boolean)
         .join('\n'),
@@ -293,6 +320,9 @@ export async function loadCompanyDocs() {
  * would never ask about, so they do not crowd out real content.
  */
 const SKIP_KEYS = /^(id|_id|slug|legacyId)$|image|img|url|src|href|icon|gallery|media|thumbnail|video|translations|seo|keywords|canonical|noindex/i;
+
+/** Form bookkeeping on treks that says nothing to a traveller. */
+const TREK_SKIP_KEYS = new Set(['order', 'priority', 'popular', 'trending', 'featured', 'externalLinks', 'mediaDisplay', 'documents', 'links', 'tags', 'maps', 'videos', 'category']);
 
 function humanKey(key) {
   return String(key)
@@ -396,7 +426,7 @@ export async function loadGearDocs() {
       Array.isArray(g.sizes) && g.sizes.length && `Sizes: ${g.sizes.join(', ')}`,
       `Rental price: ${g.currency} ${g.dailyRate} per day`,
       g.deposit ? `Refundable deposit: ${g.currency} ${g.deposit}` : null,
-      'Request gear online at /resources/gear or ask this assistant. Pay and collect at the Kathmandu office.',
+      'Request gear online on our gear rental page or ask this assistant. Pay and collect at the Kathmandu office.',
     ]
       .filter(Boolean)
       .join('\n'),

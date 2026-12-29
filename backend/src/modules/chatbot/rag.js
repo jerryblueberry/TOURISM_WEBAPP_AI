@@ -14,6 +14,7 @@ import {
   looksLikeRental,
   mergeRentalDraftFromHistory,
 } from './agent/rentalFlow.js';
+import { continuesFlow, currentFlow, resumeLabel, splitTurns } from './agent/flow.js';
 import { buildSmalltalkReply, looksLikeSmalltalk } from './generation/smalltalk.js';
 import { parsePagePath } from './generation/pageContext.js';
 
@@ -47,55 +48,53 @@ export async function askTrekBot({
     throw new ChatbotError(ChatbotErrorCode.INDEX_EMPTY, 'Knowledge index is empty. Run chatbot:ingest.', 503);
   }
 
-  const priorDraft = mergeDraftFromHistory(history);
-  const last = [...history].reverse().find((m) => m.role === 'assistant');
-  const inAppointment =
-    looksLikeAppointment(question) || last?.meta?.agent?.intent === 'appointment';
+  // An open form (office visit, gear rental) takes its own replies; other questions are answered as usual.
+  const flow = currentFlow(history);
+  const { flow: flowHistory, chat } = splitTurns(history);
+  const continues = continuesFlow(flow, question);
 
-  if (inAppointment) {
-    const result = await handleAppointmentTurn({
+  if (looksLikeAppointment(question) || (continues && flow.intent === 'appointment')) {
+    return handleAppointmentTurn({
       question,
-      history,
+      history: flowHistory,
       chatSessionId,
-      priorDraft: { ...priorDraft, ...(last?.meta?.agent?.draft || {}) },
+      priorDraft: { ...mergeDraftFromHistory(flowHistory), ...(flow?.draft || {}) },
     });
-    if (!debug) delete result.debug;
-    return result;
   }
 
-  const rentalDraft = mergeRentalDraftFromHistory(history);
-  const inRental = looksLikeRental(question) || last?.meta?.agent?.intent === 'rental';
-  if (inRental) {
-    const result = await handleRentalTurn({
+  if (looksLikeRental(question) || (continues && flow.intent === 'rental')) {
+    const draft = mergeRentalDraftFromHistory(flowHistory);
+    const { name, email, phone } = draft;
+    return handleRentalTurn({
       question,
-      history,
+      history: flow?.finished ? [] : flowHistory,
       chatSessionId,
-      priorDraft: {
-        ...rentalDraft,
-        ...(last?.meta?.agent?.draft || {}),
-        stage: last?.meta?.agent?.stage || rentalDraft.stage,
-      },
+      // A new rental after a finished one keeps the contact details and starts with an empty basket.
+      priorDraft: flow?.finished ? { name, email, phone } : { ...draft, ...(flow?.draft || {}), stage: flow?.stage || draft.stage },
     });
-    if (!debug) delete result.debug;
-    return result;
   }
+
+  const resume = resumeLabel(flow);
+  const withResume = (result) =>
+    resume ? { ...result, suggestedFollowUps: [resume, ...(result.suggestedFollowUps || [])].slice(0, 3) } : result;
 
   if (cfg.mode === 'agent') {
     const result = await runAgent({ question, trekSlug: slug, page, history, chatSessionId });
     if (!debug) delete result.debug;
-    return result;
+    return withResume(result);
   }
 
-  const retrieval = await retrieve({ question, trekSlug: slug, k: k || cfg.topK, history, page });
+  const retrieval = await retrieve({ question, trekSlug: slug, k: k || cfg.topK, history: chat, page });
   const generated = await generateAnswer({
     question,
     chunks: retrieval.chunks,
     empty: retrieval.empty,
     page,
+    history,
   });
 
-  return {
+  return withResume({
     ...generated,
     ...(debug ? { debug: retrieval.debug } : {}),
-  };
+  });
 }
