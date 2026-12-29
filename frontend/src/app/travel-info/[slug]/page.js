@@ -7,6 +7,7 @@ import StructuredData from '@/app/components/StructuredData';
 import { getTranslatedTravelInfo } from '@/lib/translationHelpers/travelInfo';
 import { getLanguageFromCookies } from '@/lib/translationHelpers';
 import { serializeForClient } from '@/lib/serialization';
+import { normalizeTrekMedia } from '@tourism/shared';
 import { withStaticParams } from '@/lib/staticParams';
 import Footer from '@/app/components/Footer';
 import TravelInfoPageClient from './TravelInfoPageClient';
@@ -127,7 +128,8 @@ export default async function TravelInfoPage({ params }) {
         guide={serializeForClient(guide)}
         related={serializeForClient(related)}
         countries={serializeForClient(countries)}
-        gallery={gallery ? serializeForClient(gallery) : null}
+        photos={gallery?.images?.length ? serializeForClient(gallery.images) : []}
+        photoSettings={normalizeTrekMedia('photos', guide.mediaDisplay?.photos, gallery?.settings)}
       />
       <Footer />
     </>

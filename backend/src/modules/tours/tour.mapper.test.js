@@ -82,6 +82,26 @@ describe('tour mapper: write', () => {
   });
 });
 
+describe('tour mapper: photo display', () => {
+  it('saves how the photos look, keeps other content and reads it back', () => {
+    const existing = { type: 'tour', title: 'T', content: { shortDescription: 'keep', mediaDisplay: { photos: { layout: 'grid', columns: 4 } } } };
+    const data = mapTourWrite({ mediaDisplay: { photos: { layout: 'carousel' } } }, existing);
+    expect(data.content.shortDescription).toBe('keep');
+    expect(data.content.mediaDisplay.photos).toMatchObject({ layout: 'carousel', columns: 4 });
+    expect(flattenTour({ ...existing, ...data }).mediaDisplay.photos.layout).toBe('carousel');
+  });
+
+  it('keeps the photo display when something else is saved', () => {
+    const existing = { type: 'tour', content: { mediaDisplay: { photos: { layout: 'slider' } } } };
+    expect(mapTourWrite({ description: 'New' }, existing).content.mediaDisplay).toEqual({ photos: { layout: 'slider' } });
+  });
+
+  it('rejects unknown settings and route maps', () => {
+    expect(validateTour({ mediaDisplay: { photos: { layout: 'spiral' } } }, { title: 'x' })).toHaveProperty(['mediaDisplay.photos']);
+    expect(validateTour({ mediaDisplay: { routeMaps: { layout: 'grid' } } }, { title: 'x' })).toHaveProperty('mediaDisplay');
+  });
+});
+
 describe('tour mapper: validation', () => {
   it('requires a title and slug on create', () => {
     const err = thrown(() => mapTourWrite({}, null));

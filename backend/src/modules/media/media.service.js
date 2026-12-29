@@ -5,6 +5,7 @@ import { getStorage } from './storage.js';
 import { validateImageUpload, validateDocumentUpload } from './uploadSafety.js';
 import { optimizeImage } from './imageOptimizer.js';
 import { deleteThumb, ensureThumb } from './mediaThumb.js';
+import { warmUpload } from './photoWarmup.js';
 import { normalizeFolder, buildMediaPath } from './mediaPaths.js';
 import { writeAudit } from '../audit/audit.service.js';
 import { assertStorageQuota, bumpStorageUsed } from '../../lib/entitlements.js';
@@ -92,6 +93,7 @@ export async function saveUpload(file, { folder = 'general', alt, actorId, reque
   }
 
   await bumpStorageUsed(output.buffer.length);
+  if (!isDocument) warmUpload({ url: asset.url, folder: normalizedFolder }); // in the background
 
   await writeAudit({
     actorType: 'admin',

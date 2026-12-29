@@ -1,15 +1,17 @@
 'use client';
 
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import Link from 'next/link';
 import Image from '@/components/SiteImage';
 import { ArrowRight, AlertCircle, CheckCircle2, ChevronDown, ExternalLink, FileText, Globe, ListChecks, Calendar, ClipboardList } from 'lucide-react';
-import GalleryDisplay from '@/app/components/GalleryDisplay';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useLanguage } from '@/app/contexts/LanguageContext';
 import { getTranslatedTravelInfo } from '@/lib/translationHelpers/travelInfo';
 import { getTranslatedField } from '@/lib/translationHelpers';
 import { categoryInfo } from '@/lib/travelInfoCategories';
+
+// Below the fold, so it loads separately from the guide text
+const TrekMedia = lazy(() => import('@/app/components/TrekMedia'));
 
 const Prose = ({ children, className = '' }) =>
   children ? <p className={`whitespace-pre-line leading-relaxed text-[var(--yh-ink-muted)] ${className}`}>{children}</p> : null;
@@ -42,7 +44,7 @@ const Bullets = ({ items, icon: Icon = CheckCircle2, iconClass = 'text-[var(--yh
 
 const slugId = (prefix, i) => `${prefix}-${i + 1}`;
 
-export default function TravelInfoPageClient({ guide, related, countries, gallery }) {
+export default function TravelInfoPageClient({ guide, related, countries, photos, photoSettings }) {
   const { language } = useLanguage();
   const { t } = useTranslation();
   const g = useMemo(() => getTranslatedTravelInfo(guide, language), [guide, language]);
@@ -65,7 +67,7 @@ export default function TravelInfoPageClient({ guide, related, countries, galler
   const toc = [
     ...(sections.length ? sections.map((s, i) => ({ id: slugId('section', i), label: s.title })).filter((x) => x.label) : []),
     ...(hasPractical ? [{ id: 'practical', label: t('travelInfo.detail.practicalInfo') }] : []),
-    ...(gallery?.images?.length ? [{ id: 'gallery', label: t('travelInfo.detail.gallery') }] : []),
+    ...(photos.length ? [{ id: 'gallery', label: t('travelInfo.detail.gallery') }] : []),
     ...(faqs.length ? [{ id: 'faqs', label: t('travelInfo.detail.faqs') }] : []),
   ];
 
@@ -226,16 +228,11 @@ export default function TravelInfoPageClient({ guide, related, countries, galler
             </Card>
           )}
 
-          {gallery?.images?.length > 0 && (
+          {photos.length > 0 && (
             <Card id="gallery" title={t('travelInfo.detail.gallery')}>
-              <GalleryDisplay
-                images={gallery.images}
-                title={g.title}
-                layout={gallery.settings?.layout || 'grid'}
-                showCaptions={gallery.settings?.showCaptions !== false}
-                showThumbnails={gallery.settings?.showThumbnails !== false}
-                autoPlay={gallery.settings?.autoPlay || false}
-              />
+              <Suspense fallback={<div className="h-72 animate-pulse rounded-xl bg-[var(--yh-mist)]" />}>
+                <TrekMedia images={photos} settings={photoSettings} kind="photos" title={g.title} compact="card" />
+              </Suspense>
             </Card>
           )}
 

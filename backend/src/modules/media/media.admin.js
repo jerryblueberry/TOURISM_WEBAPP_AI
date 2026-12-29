@@ -18,6 +18,7 @@ const ALIASES = {
   travelinfo: 'travel-info',
   travel: 'travel-info',
   styles: 'styles',
+  travelstyle: 'styles',
   style: 'styles',
   blogs: 'blog',
   pdf: 'documents',

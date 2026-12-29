@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
+import { PhotoDisplaySettings } from '@/components/admin/MediaDisplaySettings';
 import SchemaForm from '@/components/admin/schemaForm/SchemaForm';
 import { blogCategoryLabel } from '@tourism/shared';
 import { BLOG_ENGINE, validateBlog } from './schema';
@@ -32,28 +34,35 @@ function useBlogRefs() {
   return { refs };
 }
 
+function viewOnWebsite(formData) {
+  if (!formData.liveSlug) return null;
+  return (
+    <Link href={`/blog/${formData.liveSlug}`} target="_blank" rel="noreferrer" className="admin-btn admin-btn-ghost">
+      <ExternalLink className="h-4 w-4" aria-hidden /> View
+    </Link>
+  );
+}
+
 const BLOG_FORM = {
   singular: 'post',
   plural: 'Blog',
   apiPath: '/api/blog',
   listHref: '/admin/blog',
   galleryEntity: 'blog',
+  GallerySettings: PhotoDisplaySettings,
+  maxGalleryImages: 40,
   engine: BLOG_ENGINE,
   validate: validateBlog,
   nameField: 'title',
   slugField: 'slug',
-  noGallery: true,
   describeNew: 'Write a blog post. You can add the French version with the EN / FR switch, and the SEO tab coaches the search settings.',
-  describeEdit: (name) => `Editing ${name || 'post'}. Changes are saved when you press Update.`,
+  editTitle: (data) => data.title,
+  stay: true,
+  describeEdit: () => 'Changes are saved when you press Update post.',
+  extraActions: viewOnWebsite,
   emptyHint: 'Fill in the title to get started',
   useRefs: useBlogRefs,
   revalidate: (data) => ({ tags: ['blog', 'menu'], paths: ['/blog', ...(data.slug ? [`/blog/${data.slug}`] : [])] }),
-  extraActions: (data) =>
-    data.status === 'PUBLISHED' && data.visible && data.slug ? (
-      <a href={`/blog/${data.slug}`} target="_blank" rel="noreferrer" className="admin-btn admin-btn-secondary">
-        <ExternalLink className="h-4 w-4" aria-hidden /> View post
-      </a>
-    ) : null,
   translationContext: (data) =>
     `Blog article "${data.title || 'a post'}" (${blogCategoryLabel(data.category)}) from a Himalayan trekking and travel agency. Keep an engaging but practical travel-writing tone.`,
 };

@@ -11,6 +11,7 @@ describe('normalizeFolder', () => {
 
   it('maps old names to canonical scopes', () => {
     expect(normalizeFolder('travel-styles')).toBe('styles');
+    expect(normalizeFolder('travelStyle/peak-climbing/gallery')).toBe('styles/peak-climbing/gallery');
     expect(normalizeFolder('trek/Everest Base Camp/gallery')).toBe('treks/everest-base-camp/gallery');
     expect(normalizeFolder('travelInfo/nepal-visa-guide')).toBe('travel-info/nepal-visa-guide');
   });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from '@/components/SiteImage';
 import { ArrowRight, Calendar, Check, ChevronDown, Clock, Link2, Mountain, Newspaper, Share2, User } from 'lucide-react';
@@ -10,6 +10,9 @@ import { useLanguage } from '@/app/contexts/LanguageContext';
 import { getTranslatedBlog } from '@/lib/translationHelpers/blog';
 import { blogCategoryLabel } from '@tourism/shared';
 import { formatDate, paragraphs, sectionAnchor, SITE_URL } from '@/lib/blogPublic';
+
+// Below the article, so it loads separately from the text
+const TrekMedia = lazy(() => import('@/app/components/TrekMedia'));
 
 const BROWN = 'rgb(var(--brand-ink-rgb, 59 36 22))';
 const CARD = { borderColor: 'rgb(var(--brand-tan-rgb, 227 186 143) / 0.4)' };
@@ -102,7 +105,7 @@ function RelatedCard({ post, label, language }) {
   );
 }
 
-export default function BlogPostClient({ post, related, treks, places }) {
+export default function BlogPostClient({ post, related, treks, places, photos = [], photoSettings }) {
   const { language } = useLanguage();
   const { t } = useTranslation();
   const p = useMemo(() => getTranslatedBlog(post, language), [post, language]);
@@ -115,7 +118,10 @@ export default function BlogPostClient({ post, related, treks, places }) {
   };
 
   const sections = (p.sections || []).filter((s) => s.heading || s.body || s.bullets?.length || s.image);
-  const toc = sections.map((s, i) => ({ id: sectionAnchor(s.heading, i), label: s.heading })).filter((x) => x.label);
+  const toc = [
+    ...sections.map((s, i) => ({ id: sectionAnchor(s.heading, i), label: s.heading })).filter((x) => x.label),
+    ...(photos.length ? [{ id: 'gallery', label: t('blog.detail.gallery') }] : []),
+  ];
   const faqs = (p.faqs || []).filter((f) => f.question && f.answer);
   const published = formatDate(p.publishedAt, language);
   const updated = p.updatedAt && p.publishedAt && new Date(p.updatedAt) - new Date(p.publishedAt) > 24 * 3600 * 1000 ? formatDate(p.updatedAt, language) : '';
@@ -215,6 +221,17 @@ export default function BlogPostClient({ post, related, treks, places }) {
                 </section>
               ))}
             </div>
+
+            {photos.length > 0 && (
+              <section id="gallery" className="mt-12 scroll-mt-24">
+                <h2 className="mb-5 text-2xl font-black tracking-tight sm:text-3xl" style={{ color: BROWN }}>
+                  {t('blog.detail.gallery')}
+                </h2>
+                <Suspense fallback={<div className="h-72 animate-pulse rounded-xl bg-[#f3e4d3]" />}>
+                  <TrekMedia images={photos} settings={photoSettings} kind="photos" title={p.title} compact="article" />
+                </Suspense>
+              </section>
+            )}
 
             {p.tags?.length > 0 && (
               <div className="mt-10 flex flex-wrap items-center gap-2 border-t pt-6" style={CARD}>

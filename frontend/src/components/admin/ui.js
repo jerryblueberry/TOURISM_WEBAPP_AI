@@ -298,6 +298,62 @@ export function Switch({ checked, onChange, label, disabled = false }) {
   );
 }
 
+/** A setting that is on or off: text on the left, switch on the right. The whole row can be pressed. */
+export function ToggleRow({ label, description, checked, onChange, disabled = false }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="flex min-h-11 w-full items-center justify-between gap-4 rounded-[var(--admin-radius)] py-1.5 text-left disabled:opacity-50"
+    >
+      <span className="min-w-0">
+        <span className="block font-medium text-[color:var(--admin-fg)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
+          {label}
+        </span>
+        {description && (
+          <span className="block text-[color:var(--admin-fg-muted)]" style={{ fontSize: 'var(--admin-text-xs)' }}>
+            {description}
+          </span>
+        )}
+      </span>
+      <span className="admin-switch" aria-checked={checked} aria-hidden="true" />
+    </button>
+  );
+}
+
+/** One choice out of a few, all visible at once. options: [{ value, label, icon? }] (use a select for more than five). */
+export function ChoiceGroup({ label, value, onChange, options }) {
+  const name = useId();
+  return (
+    <fieldset className="min-w-0">
+      <legend className="admin-label">{label}</legend>
+      <div className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-[var(--admin-radius)] border border-[color:var(--admin-border-strong)] bg-[color:var(--admin-bg-elevated)] p-0.5">
+        {options.map((option) => {
+          const selected = option.value === value;
+          return (
+            <label
+              key={option.value}
+              className={`flex min-h-9 cursor-pointer flex-col items-center justify-center gap-1 rounded-[calc(var(--admin-radius)-2px)] px-1 py-1.5 text-center font-semibold transition-colors has-[:focus-visible]:shadow-[var(--admin-focus)] ${
+                selected
+                  ? 'bg-[color:var(--admin-accent)] text-[color:var(--admin-accent-fg)]'
+                  : 'text-[color:var(--admin-fg-secondary)] hover:bg-[color:var(--admin-bg-muted)]'
+              }`}
+              style={{ fontSize: option.icon ? 'var(--admin-text-xs)' : 'var(--admin-text-sm)' }}
+            >
+              <input type="radio" name={name} checked={selected} onChange={() => onChange(option.value)} className="sr-only" />
+              {option.icon}
+              {option.label}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
 /** Square icon-only button. Always pass `label` (used for aria-label + tooltip). */
 export function IconButton({ label, children, className = '', variant = 'ghost', ...props }) {
   return (
@@ -427,7 +483,7 @@ export function FormTabs({ tabs, active, onChange, label = 'Form sections', tool
 
   return (
     <div
-      className="sticky z-20 -mx-4 mb-5 border-b border-[color:var(--admin-border)] bg-[color:var(--admin-bg)]/95 px-4 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+      className="sticky z-20 -mx-4 mb-5 border-b border-[color:var(--admin-border)] bg-[color:var(--admin-bg)] px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
       style={{ top: 'var(--admin-sticky-top, 0px)' }}
     >
       <div className="flex flex-col gap-0 sm:flex-row sm:items-center sm:gap-3">
@@ -660,5 +716,17 @@ export function FillTabActions({ busy = false, onFill, onReplace, source = 'trek
         }}
       />
     </>
+  );
+}
+
+/** Bar at the bottom of a long form, always in view: what is unsaved on the left, the save button on the right. */
+export function FormSaveBar({ status, children }) {
+  return (
+    <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex items-center justify-between gap-3 border-t border-[color:var(--admin-border)] bg-[color:var(--admin-bg)] px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <p className="min-w-0 truncate text-[color:var(--admin-fg-muted)]" style={{ fontSize: 'var(--admin-text-sm)' }} aria-live="polite">
+        {status}
+      </p>
+      {children}
+    </div>
   );
 }

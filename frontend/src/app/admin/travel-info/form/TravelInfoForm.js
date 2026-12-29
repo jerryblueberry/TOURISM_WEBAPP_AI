@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ExternalLink } from 'lucide-react';
+import { PhotoDisplaySettings } from '@/components/admin/MediaDisplaySettings';
 import SchemaForm from '@/components/admin/schemaForm/SchemaForm';
 import { TRAVEL_INFO_ENGINE, validateTravelInfo } from './schema';
 import { categoryInfo } from '@/lib/travelInfoCategories';
@@ -25,19 +28,33 @@ function useTravelInfoRefs() {
   return { refs: { country: countries } };
 }
 
+function viewOnWebsite(formData) {
+  if (!formData.liveSlug) return null;
+  return (
+    <Link href={`/travel-info/${formData.liveSlug}`} target="_blank" rel="noreferrer" className="admin-btn admin-btn-ghost">
+      <ExternalLink className="h-4 w-4" aria-hidden /> View
+    </Link>
+  );
+}
+
 const TRAVEL_INFO_FORM = {
   singular: 'guide',
   plural: 'Travel info',
   apiPath: '/api/travel-info',
   listHref: '/admin/travel-info',
   galleryEntity: 'travelInfo',
+  GallerySettings: PhotoDisplaySettings,
   engine: TRAVEL_INFO_ENGINE,
   validate: validateTravelInfo,
   nameField: 'title',
   slugField: 'slug',
-  maxGalleryImages: 20,
+  maxGalleryImages: 40,
   describeNew: 'Write a travel guide (visa, permits, health, packing…). You can add French text with the EN / FR switch.',
-  describeEdit: (name) => `Editing ${name || 'guide'}. Changes are saved when you press Update.`,
+  editTitle: (data) => data.title,
+  stay: true,
+  describeEdit: () => 'Changes go live when you press Update guide.',
+  extraActions: viewOnWebsite,
+  revalidate: (data) => ({ tags: ['travel-info', 'menu'], paths: ['/travel-info', ...(data.slug ? [`/travel-info/${data.slug}`] : [])] }),
   emptyHint: 'Fill in the title to get started',
   useRefs: useTravelInfoRefs,
   translationContext: (data) =>

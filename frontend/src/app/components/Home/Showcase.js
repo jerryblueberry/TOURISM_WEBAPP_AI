@@ -86,7 +86,7 @@ export function ShowcaseSection({
             const { cell, sizes } = cardLayout(index, items.length);
             return (
               <li key={item.key} className={`${row ? 'w-[82%] flex-shrink-0 snap-start sm:w-auto' : ''} ${cell}`}>
-                {renderCard(item, sizes)}
+                {renderCard(item, sizes, index)}
               </li>
             );
           })}

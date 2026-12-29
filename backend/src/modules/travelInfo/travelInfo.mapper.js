@@ -1,3 +1,4 @@
+import { mergeTrekMedia, trekMediaErrors } from '@tourism/shared';
 import { AppError } from '../../lib/errors.js';
 import { normalizeStatus } from '../regions/region.mapper.js';
 
@@ -9,7 +10,7 @@ import { normalizeStatus } from '../regions/region.mapper.js';
  *
  *   columns          title, slug, category, countryIds, featured, showInMenu, sortOrder,
  *                    status, visible, translations
- *   content (JSON)   shortDescription, description, faqs, links
+ *   content (JSON)   shortDescription, description, faqs, links, mediaDisplay (how the gallery photos look)
  *   sections (JSON)  [{ title, content, bullets }]
  *   practicalInfo    importantNotes, requirements, documents, costs
  *   media (JSON)     heroImage
@@ -152,6 +153,7 @@ export function validateTravelInfo(body, existing) {
     const n = Number(body.menuOrder);
     if (!Number.isFinite(n) || n < 0 || n > 100000) errors.menuOrder = 'Order must be a number from 0 to 100000';
   }
+  if (has(body, 'mediaDisplay')) Object.assign(errors, trekMediaErrors(body.mediaDisplay, ['photos']));
   return errors;
 }
 
@@ -188,6 +190,7 @@ export function mapTravelInfoWrite(body = {}, existing = null) {
   if (has(body, 'description')) setContent('description', text(body.description));
   if (has(body, 'faqs')) setContent('faqs', cleanFaqs(body.faqs));
   if (has(body, 'links')) setContent('links', cleanLinks(body.links));
+  if (has(body, 'mediaDisplay')) setContent('mediaDisplay', mergeTrekMedia(content.mediaDisplay, body.mediaDisplay));
   if (contentTouched || isCreate) {
     if (JSON.stringify(content).length > MAX_BYTES) throw new AppError('This guide has too much content to save.', 413);
     data.content = content;
@@ -262,6 +265,7 @@ export function flattenTravelInfo(row) {
     },
     faqs: cleanFaqs(content.faqs),
     links: cleanLinks(content.links),
+    ...(isObj(content.mediaDisplay) ? { mediaDisplay: content.mediaDisplay } : {}),
     seo: {
       metaTitle: meta.seoTitle || '',
       metaDescription: meta.seoDescription || meta.description || '',

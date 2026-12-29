@@ -24,6 +24,7 @@ import CountryHeroServer from './CountryHeroServer';
 import { withStaticParams } from '@/lib/staticParams';
 import { serializeForClient } from '@/lib/serialization';
 import { toCardFields } from '@/lib/cardFields';
+import { normalizeTrekMedia } from '@tourism/shared';
 
 // Revalidate every hour for fresh content - ISR
 export const revalidate = 3600;
@@ -230,6 +231,7 @@ export default async function CountryPage({ params }) {
         sections={sections}
         laterSections={isCrawler ? [] : sections}
         {...secondary}
+        photoSettings={normalizeTrekMedia('photos', country.mediaDisplay?.photos, secondary.countryGallery?.settings)}
         totalTreks={totalTreks}
         resolvedParams={resolvedParams}
         skipHero={true}

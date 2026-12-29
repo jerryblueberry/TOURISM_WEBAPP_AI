@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { csrfHeadersAsync } from '@/lib/csrf';
+import { photoSignature, tidyPhotos } from '@/lib/photoList';
 
 /** Turn an API error response into one readable sentence. */
 export function describeApiError(result, fallback = 'Something went wrong') {
@@ -37,22 +38,27 @@ export default function useEntityGallery(entityType) {
   const [images, setImages] = useState([]);
   const [existing, setExisting] = useState(null);
   const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [saved, setSaved] = useState('[]'); // what the server has, to tell unsaved edits
 
   const load = useCallback(
     async (entityId) => {
+      setFailed(false);
       try {
         const res = await fetch(`/api/gallery?entityType=${entityType}&entityId=${entityId}&admin=true`, {
           credentials: 'include',
         });
         const result = await res.json();
-        const gallery = result.success && result.data?.length ? result.data[0] : null;
+        if (!res.ok || !result.success) throw new Error('Gallery not loaded');
+        const gallery = result.data?.[0] || null;
+        const list = tidyPhotos((gallery?.images || []).filter((i) => i.url).map(toImage));
         setExisting(gallery);
-        setImages((gallery?.images || []).filter((i) => i.url).map(toImage));
-      } catch {
-        setExisting(null);
-        setImages([]);
-      } finally {
+        setImages(list);
+        setSaved(photoSignature(list));
         setReady(true);
+      } catch {
+        // Keep it closed: saving an empty list here would replace the real gallery
+        setFailed(true);
       }
     },
     [entityType]
@@ -61,6 +67,7 @@ export default function useEntityGallery(entityType) {
   /** Persist the current images. Returns `{ ok, error? }`; a no-op when there is nothing to save. */
   const save = useCallback(
     async (entityId, name) => {
+      if (failed) return { ok: true }; // never loaded, so nothing was edited
       const valid = images.filter((i) => i.url);
       if (!existing && valid.length === 0) return { ok: true };
       try {
@@ -81,13 +88,16 @@ export default function useEntityGallery(entityType) {
         const result = await res.json().catch(() => ({}));
         if (!res.ok || !result.success) return { ok: false, error: describeApiError(result, `Gallery save failed (${res.status})`) };
         if (!existing && result.data) setExisting(result.data);
+        setSaved(photoSignature(valid));
         return { ok: true };
       } catch (err) {
         return { ok: false, error: err.message };
       }
     },
-    [images, existing, entityType]
+    [images, existing, entityType, failed]
   );
 
-  return { images, setImages, existing, ready, load, save };
+  const dirty = !failed && photoSignature(images) !== saved;
+
+  return { images, setImages, existing, ready, failed, dirty, load, save };
 }

@@ -35,6 +35,7 @@ const SCOPE_ALIASES = {
   travelinfo: 'travel-info',
   travel: 'travel-info',
   'travel-styles': 'styles',
+  travelstyle: 'styles',
   style: 'styles',
   blogs: 'blog',
   itineraries: 'itinerary',

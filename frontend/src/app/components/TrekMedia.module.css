@@ -357,6 +357,10 @@ button.frame:hover .cover {
   .masonry.pair {
     columns: 2;
   }
+  .masonry .columnStart {
+    display: block;
+    break-before: column;
+  }
   .masonry.single {
     columns: 1;
   }
@@ -377,6 +381,23 @@ button.frame:hover .cover {
   }
   .maps .carousel .item {
     flex-basis: 100%;
+  }
+}
+
+/* Beside a sidebar the gallery is never 760px wide, so the desktop columns start earlier */
+@container (min-width: 560px) {
+  .compact .grid {
+    grid-template-columns: repeat(var(--tm-columns), minmax(0, 1fr));
+  }
+  .compact .masonry {
+    columns: var(--tm-columns);
+  }
+  .compact .masonry .columnStart {
+    display: block;
+    break-before: column;
+  }
+  .compact .carousel .item {
+    flex-basis: calc((100% - (var(--tm-columns) - 1) * 1rem) / var(--tm-columns));
   }
 }
 

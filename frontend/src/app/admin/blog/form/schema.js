@@ -1,7 +1,8 @@
-import { FileText, ListOrdered, HelpCircle, Link2, Search, Settings } from 'lucide-react';
+import { Camera, FileText, ListOrdered, HelpCircle, Link2, Search, Settings } from 'lucide-react';
 import { BLOG_CATEGORIES } from '@tourism/shared';
 import { getAt, isBlank } from '@/components/admin/schemaForm/paths';
 import createSchemaEngine from '@/components/admin/schemaForm/engine';
+import { changedTrekMedia, storedTrekMedia } from '@/lib/trekMediaForm';
 import SeoAssistant from './SeoAssistant';
 
 /**
@@ -92,6 +93,7 @@ export const BLOG_TABS = [
       },
     ],
   },
+  { id: 'gallery', label: 'Gallery', icon: Camera, title: 'Photo gallery', description: 'Photographs shown together after the article. The cover is set under Basics, and section photos under Article.', kind: 'gallery', neutral: true, sections: [] },
   {
     id: 'faqs',
     label: 'FAQs',
@@ -190,10 +192,14 @@ const DEFAULTS = {
 
 const engine = createSchemaEngine({
   tabs: BLOG_TABS,
-  extras: () => ({ gallery: [] }),
+  extras: () => ({ gallery: [], mediaDisplay: {}, savedMediaDisplay: {}, liveSlug: '' }),
   defaultFor: (field) => (field.path in DEFAULTS ? DEFAULTS[field.path] : undefined),
   fromApi: (merged, doc) => ({
     ...merged,
+    mediaDisplay: storedTrekMedia(doc),
+    savedMediaDisplay: storedTrekMedia(doc),
+    // The address that works right now, for the "View" button
+    liveSlug: doc.status === 'PUBLISHED' && doc.visible !== false ? doc.slug : '',
     category: doc.category || 'travel-tips',
     status: doc.status || 'DRAFT',
     visible: doc.visible !== false,
@@ -202,7 +208,10 @@ const engine = createSchemaEngine({
     seo: { ...merged.seo, noindex: Boolean(doc.seo?.noindex) },
   }),
   // The publish date is sent as an ISO string, or cleared
-  toApi: (payload, form) => ({ ...payload, publishedAt: form.publishedAt || null }),
+  toApi: (payload, form) => {
+    const mediaDisplay = changedTrekMedia(form, ['photos']);
+    return { ...payload, publishedAt: form.publishedAt || null, ...(mediaDisplay.photos ? { mediaDisplay } : {}) };
+  },
 });
 
 export const { tabFields, allFields, buildInitialData, buildFormData, toPayload, tabOfPath } = engine;

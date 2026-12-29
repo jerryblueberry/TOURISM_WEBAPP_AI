@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
-import { Save, Languages, AlertCircle } from 'lucide-react';
+import { Save, Languages } from 'lucide-react';
 import { csrfHeadersAsync } from '@/lib/csrf';
 import useEntityGallery, { describeApiError } from '@/hooks/useEntityGallery';
+import { useSaveShortcut, useUnsavedWarning } from '@/hooks/useFormGuards';
 import {
   PageHeader,
   Breadcrumb,
@@ -19,7 +19,9 @@ import {
   TranslateActions,
   FillTabActions,
   ErrorState,
+  FormSaveBar,
 } from '@/components/admin/ui';
+import GalleryPanel from '@/components/admin/GalleryPanel';
 import { FormLangProvider } from '@/components/admin/FormLang';
 import FieldRenderer from './FieldRenderer';
 import useSchemaTranslation, { countMissing, translatableTabIds } from './translation';
@@ -35,10 +37,6 @@ const GRID = {
 };
 const FULL_TYPES = new Set(['rows', 'image', 'images', 'file', 'multiselect', 'custom']);
 const useNoRefs = () => ({ refs: {} });
-const GalleryUpload = dynamic(() => import('@/app/components/GalleryUpload'), {
-  ssr: false,
-  loading: () => <p className="text-[color:var(--admin-fg-muted)]">Loading gallery…</p>,
-});
 
 /**
  * One add / edit form for any schema-driven entity (regions, tours …).
@@ -61,7 +59,7 @@ const GalleryUpload = dynamic(() => import('@/app/components/GalleryUpload'), {
  *   noGallery               // the form has no gallery (skips the gallery load / save)
  *   savePath(id), saveMethod// override the save request (default PATCH `${apiPath}/${id}`; POST `apiPath` when creating)
  *   stay                    // after a successful update stay on the page and reload (instead of returning to the list)
- *   editTitle, saveLabelEdit// header title and save button text when editing (default "Edit <singular>" / "Update <singular>")
+ *   editTitle, saveLabelEdit// header title (text or `(formData) => text`) and save button text when editing (default "Edit <singular>" / "Update <singular>")
  *   leaveHref               // where "Cancel" goes when editing (default: the list)
  *   aiFill                  // optional { endpoint, tabs, source } — drafts one English tab from the name or title
  *   loadUrl(id)             // optional edit GET; default `${apiPath}/${id}?admin=true`
@@ -127,6 +125,7 @@ export default function SchemaForm({ config, entityId = null }) {
   const [lang, setLang] = useState('en');
   const [errors, setErrors] = useState({});
   const gallery = useEntityGallery(galleryEntity);
+  const [photosUploading, setPhotosUploading] = useState(false);
   // `useRefs` is a static part of the config, so the hook order never changes between renders.
   const useRefsHook = useRefs || useNoRefs;
   const { refs = {} } = useRefsHook({ formData, search, isEdit, setFormData });
@@ -189,28 +188,25 @@ export default function SchemaForm({ config, entityId = null }) {
     [nameField, slugField, cascade]
   );
 
-  const dirty = useMemo(() => {
+  const fieldsDirty = useMemo(() => {
     if (isEdit) return snapshot !== null && JSON.stringify(engine.toPayload(formData)) !== snapshot;
     return JSON.stringify(engine.toPayload(formData)) !== JSON.stringify(engine.toPayload(engine.buildInitialData()));
   }, [formData, snapshot, isEdit, engine]);
+  // Captions, covers and order live in the gallery, not in the entity's own fields
+  const dirty = fieldsDirty || (!noGallery && gallery.dirty);
 
-  // Warn before closing / reloading the tab with unsaved work.
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const onBeforeUnload = (e) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [dirty]);
+  useUnsavedWarning(dirty);
 
   /* -------------------------------- saving -------------------------------- */
 
   const submit = useCallback(async () => {
     if (saving) return;
-    if (!noGallery && isEdit && !gallery.ready) {
+    if (!noGallery && isEdit && !gallery.ready && !gallery.failed) {
       toast.error('The gallery is still loading. Try again in a moment.');
+      return;
+    }
+    if (photosUploading) {
+      toast.error('Photos are still uploading. Save when they are finished.');
       return;
     }
     const found = validate(formData);
@@ -246,8 +242,8 @@ export default function SchemaForm({ config, entityId = null }) {
       }
 
       const savedId = result.data?.id || result.item?.id || entityId;
-      if (revalidate) revalidatePublic(revalidate(formData, refs));
       const galleryResult = noGallery ? { ok: true } : await gallery.save(savedId, formData[nameField]);
+      if (revalidate) revalidatePublic(revalidate(formData, refs)); // after the photos, so the page is rebuilt with them
       if (!galleryResult.ok) {
         toast.error(`${Capitalised} saved, but the gallery could not be saved: ${galleryResult.error}`);
         if (!isEdit) router.replace(`${listHref}/${savedId}/edit`);
@@ -268,21 +264,9 @@ export default function SchemaForm({ config, entityId = null }) {
     } finally {
       setSaving(false);
     }
-  }, [saving, formData, isEdit, entityId, gallery, router, validate, engine, apiPath, listHref, singular, Capitalised, nameField, revalidate, afterCreateHref, refs, noGallery, savePath, saveMethod, stay, load]);
+  }, [saving, photosUploading, formData, isEdit, entityId, gallery, router, validate, engine, apiPath, listHref, singular, Capitalised, nameField, revalidate, afterCreateHref, refs, noGallery, savePath, saveMethod, stay, load]);
 
-  // Cmd/Ctrl + S saves.
-  const submitRef = useRef(submit);
-  submitRef.current = submit;
-  useEffect(() => {
-    const onKey = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
-        e.preventDefault();
-        submitRef.current();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  useSaveShortcut(submit);
 
   /* ------------------------------ translation ------------------------------ */
 
@@ -427,7 +411,7 @@ export default function SchemaForm({ config, entityId = null }) {
     <div>
       <PageHeader
         breadcrumb={<Breadcrumb items={[{ label: plural, href: listHref }, { label: isEdit ? name || 'Edit' : `New ${singular}` }]} />}
-        title={isEdit ? editTitle || `Edit ${singular}` : `Add ${singular}`}
+        title={isEdit ? (typeof editTitle === 'function' ? editTitle(formData) : editTitle) || `Edit ${singular}` : `Add ${singular}`}
         description={isEdit ? describeEdit(name) : describeNew}
         actions={
           <>
@@ -435,10 +419,13 @@ export default function SchemaForm({ config, entityId = null }) {
             <Link href={isEdit && leaveHref ? leaveHref(entityId) : listHref} onClick={leave} className="admin-btn admin-btn-secondary">
               Cancel
             </Link>
-            <Button onClick={submit} loading={saving}>
-              {!saving && <Save className="h-4 w-4" aria-hidden />}
-              {saveLabel}
-            </Button>
+            {/* On phones the bar at the bottom of the screen already has this button */}
+            <span className="hidden sm:contents">
+              <Button onClick={submit} loading={saving}>
+                {!saving && <Save className="h-4 w-4" aria-hidden />}
+                {saveLabel}
+              </Button>
+            </span>
           </>
         }
       />
@@ -487,45 +474,25 @@ export default function SchemaForm({ config, entityId = null }) {
               actions={tabActions(tab.id)}
             >
               {tab.kind === 'gallery' ? (
-                <div>
-                  {isEdit && !gallery.ready ? (
-                    <p className="text-[color:var(--admin-fg-muted)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
-                      Loading gallery…
-                    </p>
-                  ) : (
-                    <>
-                      <GalleryUpload
-                        entityType={galleryEntity}
-                        entityName={name || ''}
-                        category="gallery"
-                        title={gallery.existing ? `Edit ${singular} gallery` : `Create ${singular} gallery`}
-                        maxImages={maxGalleryImages}
-                        initialImages={gallery.images}
-                        onGalleryUpdate={(images) => {
-                          gallery.setImages(images);
-                          change('gallery', galleryImagesToValue(images));
-                        }}
-                        skipDatabaseSave
-                      />
-                      <p className="mt-3 flex items-center gap-2 text-[color:var(--admin-fg-muted)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
-                        <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
-                        {gallery.images.length
-                          ? `${gallery.images.length} image${gallery.images.length === 1 ? '' : 's'} will be saved with the ${singular}.`
-                          : `Images are saved when you press "${isEdit ? `Update ${singular}` : `Create ${singular}`}".`}
-                      </p>
-                      {GallerySettings && (
-                        <GallerySettings
-                          data={formData}
-                          onChange={change}
-                          gallery={gallery}
-                          entityId={entityId}
-                          ImageField={FieldRenderer}
-                          dirty={dirty}
-                        />
-                      )}
-                    </>
+                <GalleryPanel
+                  gallery={gallery}
+                  entityId={entityId}
+                  folder={`${galleryEntity}/${formData[slugField] || slugify(name || '')}/gallery`}
+                  max={maxGalleryImages}
+                  onImages={(images) => change('gallery', galleryImagesToValue(images))}
+                  onBusyChange={setPhotosUploading}
+                >
+                  {GallerySettings && (
+                    <GallerySettings
+                      data={formData}
+                      onChange={change}
+                      gallery={gallery}
+                      entityId={entityId}
+                      ImageField={FieldRenderer}
+                      dirty={dirty}
+                    />
                   )}
-                </div>
+                </GalleryPanel>
               ) : (
                 <div className="space-y-5">
                   {tab.sections.map((section, i) => {
@@ -565,15 +532,12 @@ export default function SchemaForm({ config, entityId = null }) {
       </FormLangProvider>
 
       {/* Sticky save bar: long forms stay one click away from saving */}
-      <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex items-center justify-between gap-3 border-t border-[color:var(--admin-border)] bg-[color:var(--admin-bg)]/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <p className="min-w-0 truncate text-[color:var(--admin-fg-muted)]" style={{ fontSize: 'var(--admin-text-sm)' }} aria-live="polite">
-          {dirty ? 'You have unsaved changes' : isEdit ? 'All changes saved' : emptyHint}
-        </p>
-        <Button onClick={submit} loading={saving} disabled={isEdit && !dirty}>
+      <FormSaveBar status={photosUploading ? 'Photos are uploading…' : dirty ? 'You have unsaved changes' : isEdit ? 'All changes saved' : emptyHint}>
+        <Button onClick={submit} loading={saving} disabled={photosUploading || (isEdit && !dirty)}>
           {!saving && <Save className="h-4 w-4" aria-hidden />}
           {saveLabel}
         </Button>
-      </div>
+      </FormSaveBar>
     </div>
   );
 }

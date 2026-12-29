@@ -178,7 +178,7 @@ export default async function GalleryPage({ searchParams }) {
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                       {section.items.map((gallery) => {
-                        const priority = cardIndex < 4;
+                        const priority = cardIndex < 2; // a phone shows one or two when the page opens
                         cardIndex += 1;
                         return <GalleryCard key={gallery.id} gallery={gallery} priority={priority} />;
                       })}

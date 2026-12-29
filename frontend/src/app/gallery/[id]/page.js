@@ -3,8 +3,9 @@ import Image from '@/components/SiteImage';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Camera, Grid, Calendar, MapPin, ExternalLink, Image as ImageIcon } from 'lucide-react';
 import Footer from '@/app/components/Footer';
-import GalleryDisplay from '@/app/components/GalleryDisplay';
+import TrekMedia from '@/app/components/TrekMedia';
 import { apiGet, itemFromResponse, listFromResponse } from '@/lib/apiClient';
+import { normalizeTrekMedia } from '@tourism/shared';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,7 +60,6 @@ export default async function GalleryDetailPage({ params }) {
 
   const images = gallery.images || [];
   const entity = gallery.entity || {};
-  const settings = gallery.settings && typeof gallery.settings === 'object' ? gallery.settings : {};
   const isLinked = entity.type !== 'main' && entity.name;
   const updated = new Date(gallery.updatedAt || gallery.createdAt);
 
@@ -133,18 +133,7 @@ export default async function GalleryDetailPage({ params }) {
       <section className="relative py-8 md:py-12 bg-white overflow-hidden">
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {images.length > 0 ? (
-            <div className="bg-white rounded-2xl border-2 border-slate-200 shadow-xl overflow-hidden">
-              <div className="p-4 md:p-6 lg:p-8">
-                <GalleryDisplay
-                  images={images}
-                  title=""
-                  layout={settings.layout || 'grid'}
-                  showCaptions={settings.showCaptions !== false}
-                  showThumbnails={settings.showThumbnails !== false}
-                  autoPlay={Boolean(settings.autoPlay)}
-                />
-              </div>
-            </div>
+            <TrekMedia images={images} settings={normalizeTrekMedia('photos', gallery.settings)} kind="photos" title={gallery.title} />
           ) : (
             <div className="text-center py-12 bg-slate-50 rounded-2xl border-2 border-slate-200">
               <Camera className="w-10 h-10 mx-auto mb-3 text-blue-600" />

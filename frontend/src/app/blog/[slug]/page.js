@@ -7,7 +7,8 @@ import { getTranslatedBlog } from '@/lib/translationHelpers/blog';
 import { getTranslatedField, getLanguageFromCookies } from '@/lib/translationHelpers';
 import { serializeForClient } from '@/lib/serialization';
 import { withStaticParams } from '@/lib/staticParams';
-import { postWordCount, blogCategoryLabel } from '@tourism/shared';
+import { getGalleryData } from '@/lib/menuHelper';
+import { postWordCount, blogCategoryLabel, normalizeTrekMedia } from '@tourism/shared';
 import { SITE_URL, absoluteUrl } from '@/lib/blogPublic';
 import BlogPostClient from './BlogPostClient';
 
@@ -120,10 +121,12 @@ export default async function BlogPostPage({ params }) {
   const post = await loadPost(slug);
   if (!post) notFound();
 
-  const [{ treks, places }, relatedRes] = await Promise.all([
+  const [{ treks, places }, relatedRes, galleryRes] = await Promise.all([
     loadPlaces(post),
     apiGet('/blog', { limit: 3, exclude: post.id, view: 'card', ...(post.category ? { category: post.category } : {}) }).catch(() => null),
+    getGalleryData({ entityType: 'blog', entityId: post.id }),
   ]);
+  const gallery = galleryRes?.success ? galleryRes.data?.[0] : null;
   let related = withMongoId(listFromResponse(relatedRes));
   // Fewer than three in the same category: top up with the newest from anywhere.
   if (related.length < 3) {
@@ -177,6 +180,8 @@ export default async function BlogPostPage({ params }) {
         related={serializeForClient(related)}
         treks={serializeForClient(trekCards)}
         places={serializeForClient(placeLinks)}
+        photos={gallery?.images?.length ? serializeForClient(gallery.images) : []}
+        photoSettings={normalizeTrekMedia('photos', post.mediaDisplay?.photos, gallery?.settings)}
       />
     </>
   );

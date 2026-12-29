@@ -1,4 +1,4 @@
-/** Display settings for the photographs and route maps on a trek's public page. */
+/** Display settings for the photographs and route maps on public trek pages. Tours, countries, regions, travel guides and travel styles use the photographs part. */
 export const TREK_MEDIA_LAYOUTS = {
   photos: ['grid', 'masonry', 'carousel', 'slider'],
   routeMaps: ['grid', 'stacked', 'carousel', 'slider'],
@@ -74,12 +74,12 @@ export function normalizeTrekMedia(kind, value, fallback) {
   return out;
 }
 
-/** Validation errors for a write. Each section is saved independently. */
-export function trekMediaErrors(value) {
+/** Validation errors for a write. Each section is saved independently; `kinds` are the ones the page has. */
+export function trekMediaErrors(value, kinds = Object.keys(TREK_MEDIA_DEFAULTS)) {
   const errors = {};
   if (!isObj(value)) return { mediaDisplay: 'Choose valid display settings for the images' };
   for (const [kind, settings] of Object.entries(value)) {
-    if (!Object.hasOwn(TREK_MEDIA_DEFAULTS, kind)) {
+    if (!kinds.includes(kind)) {
       errors.mediaDisplay = 'Unknown image display section';
       continue;
     }

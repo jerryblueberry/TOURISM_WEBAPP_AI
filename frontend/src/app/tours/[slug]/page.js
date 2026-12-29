@@ -19,6 +19,7 @@ import { getTranslatedTour } from '@/lib/translationHelpers/tour';
 import { getLanguageFromCookies } from '@/lib/translationHelpers';
 import { serializeForClient } from '@/lib/serialization';
 import { withStaticParams } from '@/lib/staticParams';
+import { normalizeTrekMedia } from '@tourism/shared';
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -244,6 +245,7 @@ export default async function TourPage({ params }) {
           regionSlug: relatedTrek.regionSlug,
         }) : null}
         tourGallery={galleryData ? serializeForClient(galleryData) : null}
+        photoSettings={normalizeTrekMedia('photos', tour.mediaDisplay?.photos, galleryData?.settings)}
       />
     </>
   );

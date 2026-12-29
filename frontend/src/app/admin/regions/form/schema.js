@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { getAt, isBlank, MONTHS, MONTHS_FR } from './paths';
 import createSchemaEngine from '@/components/admin/schemaForm/engine';
+import { changedTrekMedia, storedTrekMedia } from '@/lib/trekMediaForm';
 
 /**
  * Single source of truth for the Region form.
@@ -123,8 +124,8 @@ export const REGION_TABS = [
     id: 'gallery',
     label: 'Gallery',
     icon: Camera,
-    title: 'Image gallery',
-    description: 'Photos shown in the region gallery. Images are saved together with the region.',
+    title: 'Photo gallery',
+    description: 'Photographs on the region page. The large photo at the top is set under Basics.',
     neutral: true,
     kind: 'gallery',
     sections: [],
@@ -578,7 +579,7 @@ const SELECT_DEFAULTS = {
 
 const engine = createSchemaEngine({
   tabs: REGION_TABS,
-  extras: () => ({ gallery: [], customFields: {} }),
+  extras: () => ({ gallery: [], customFields: {}, mediaDisplay: {}, savedMediaDisplay: {}, liveSlug: '', liveCountryId: '' }),
   defaultFor: (field) => {
     if (field.type === 'select' && field.path in SELECT_DEFAULTS) return SELECT_DEFAULTS[field.path];
     if (field.path === 'visible') return true;
@@ -589,10 +590,22 @@ const engine = createSchemaEngine({
   fromApi: (merged, region) => ({
     ...merged,
     gallery: Array.isArray(region?.gallery) ? region.gallery : [],
+    mediaDisplay: storedTrekMedia(region),
+    savedMediaDisplay: storedTrekMedia(region),
+    // The address that works right now, for the "View" button
+    liveSlug: region?.status === 'PUBLISHED' && region.visible !== false ? region.slug : '',
+    liveCountryId: region?.countryId || region?.country?.id || '',
     countryId: region?.countryId || region?.country?.id || '',
     customFields: region?.customFields && typeof region.customFields === 'object' ? region.customFields : {},
   }),
-  toApi: (payload, formData) => ({ ...payload, gallery: Array.isArray(formData.gallery) ? formData.gallery : [] }),
+  toApi: (payload, formData) => {
+    const mediaDisplay = changedTrekMedia(formData, ['photos']);
+    return {
+      ...payload,
+      ...(mediaDisplay.photos ? { mediaDisplay } : {}),
+      gallery: Array.isArray(formData.gallery) ? formData.gallery : [],
+    };
+  },
 });
 
 export const { tabFields, allFields, buildInitialData, buildFormData, toPayload, tabOfPath, newRow } = engine;

@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Image from '@/components/SiteImage';
 import Link from 'next/link';
 import StickyCtaBar from '@/components/StickyCtaBar';
+import TrekMedia from '@/app/components/TrekMedia';
 import { useTranslatedContent } from '@/hooks/useTranslatedContent';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useLanguage } from '@/app/contexts/LanguageContext';
@@ -46,24 +47,18 @@ function durationLabel(duration, ui) {
     .join(' · ');
 }
 
+/** The photos managed in the admin, in their saved order. Older tours only have a plain list of image links. */
 function galleryImages(tour, tourGallery) {
-  const fromGallery = list(tourGallery?.images).map((image) => ({
-    url: image.url || image,
-    alt: image.alt || image.caption || tour.title,
-    caption: image.caption || '',
-  }));
-  const fromTour = [...list(tour.images), ...list(tour.gallery)].map((image) => ({
-    url: typeof image === 'string' ? image : image?.url,
-    alt: image?.alt || tour.title,
-    caption: image?.caption || '',
-  }));
-  const seen = new Set();
-  return [...fromGallery, ...fromTour].filter((image) => {
-    const url = typeof image.url === 'string' ? image.url : '';
-    if (!url || seen.has(url) || url === tour.heroImage?.url) return false;
-    seen.add(url);
-    return true;
-  });
+  const managed = list(tourGallery?.images).filter((image) => image?.url);
+  if (managed.length) return managed;
+  const seen = new Set([tour.heroImage?.url]);
+  return [...list(tour.images), ...list(tour.gallery)]
+    .map((image) => (typeof image === 'string' ? { url: image } : image))
+    .filter((image) => {
+      if (!image?.url || seen.has(image.url)) return false;
+      seen.add(image.url);
+      return true;
+    });
 }
 
 function ItineraryList({ days, ui }) {
@@ -120,6 +115,7 @@ export default function TourPageClient({
   relatedTours,
   relatedTrek,
   tourGallery,
+  photoSettings,
 }) {
   const { language } = useLanguage();
   const translatedTour = useTranslatedContent(tour, 'tour') || tour;
@@ -546,23 +542,7 @@ export default function TourPageClient({
           <section id="gallery" className="scroll-mt-14 md:scroll-mt-24">
             <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
               <SectionHeader title={ui('tour.detail.gallery')} />
-              <ul className={`grid gap-4 ${photos.length === 1 ? 'max-w-3xl' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
-                {photos.map((image) => (
-                  <li key={image.url} className="overflow-hidden rounded-xl border border-[var(--yh-line)] bg-white">
-                    <div className="relative aspect-[4/3] bg-[var(--yh-mist)]">
-                      <Image
-                        src={mediaPath(image.url)}
-                        alt={photoAlt(image.alt, display.title)}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        className="object-cover"
-                        loading="lazy"
-                      />
-                    </div>
-                    {image.caption && <p className="px-4 py-3 text-sm text-[var(--yh-muted)]">{image.caption}</p>}
-                  </li>
-                ))}
-              </ul>
+              <TrekMedia images={photos} settings={photoSettings} kind="photos" title={display.title} />
             </div>
           </section>
         )}

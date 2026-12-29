@@ -66,7 +66,10 @@ const TREK_FORM = {
   slugField: 'slug',
   maxGalleryImages: 40,
   describeNew: 'Create a trek. Enter the title, then draft each tab from it. Add the day-by-day itinerary next. French text is added with the EN / FR switch.',
-  describeEdit: (name) => `Editing ${name || 'trek'}. Draft a tab from the trek title, then press Update to save.`,
+  editTitle: (data) => data.title,
+  // Same as the Itinerary and More details pages: saving keeps you where you are
+  stay: true,
+  describeEdit: () => 'Changes go live when you press Update trek.',
   emptyHint: 'Fill in the title to get started',
   useRefs: useTrekRefs,
   cascade,

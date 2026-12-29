@@ -58,6 +58,24 @@ describe('region mapper: write', () => {
     expect(data.content.bestMonths).toEqual(['March', 'April', 'October']);
   });
 
+  it('saves how the photos look, keeps it on other edits and rejects unknown settings', () => {
+    const existing = {
+      name: 'Everest Region',
+      slug: 'everest-region',
+      countryId: 'c1',
+      content: { overview: 'Hello', mediaDisplay: { photos: { layout: 'grid', columns: 4 } } },
+    };
+    const data = mapRegionWrite({ mediaDisplay: { photos: { layout: 'masonry' } } }, existing);
+    expect(data.content.overview).toBe('Hello');
+    expect(flattenRegion({ ...existing, ...data }).mediaDisplay.photos).toMatchObject({ layout: 'masonry', columns: 4 });
+    const form = toAdminRegionForm({ ...existing, ...data });
+    expect(form.mediaDisplay.photos.layout).toBe('masonry');
+    expect(form.content.mediaDisplay).toBeUndefined();
+    const other = mapRegionWrite({ area: 5, content: { mediaDisplay: { photos: { layout: 'spiral' } } } }, existing);
+    expect(other.content.mediaDisplay).toEqual(existing.content.mediaDisplay);
+    expect(() => mapRegionWrite({ mediaDisplay: { photos: { layout: 'spiral' } } }, existing)).toThrow(/display setting/);
+  });
+
   it('never persists client-sent stats', () => {
     const data = mapRegionWrite({ ...form, content: { ...form.content, stats: { totalTreks: 99 } } }, null);
     expect(data.content.stats).toBeUndefined();

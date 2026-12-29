@@ -18,6 +18,8 @@ import {
   generateSEODescription
 } from '@/lib/seo';
 import { serializeForClient } from '@/lib/serialization';
+import { getGalleryData } from '@/lib/menuHelper';
+import { normalizeTrekMedia } from '@tourism/shared';
 
 // ISR - Optimized for performance with on-demand revalidation
 // Cache tags provide instant updates when travel styles are modified
@@ -98,6 +100,8 @@ async function loadCriticalData(styleSlug) {
   const translatedStyle = getTranslatedTravelStyle(styleData, language);
   
   return {
+    id: styleData.id,
+    mediaDisplay: styleData.mediaDisplay,
     style: serializeForClient(slimStyle(styleData)),
     translatedStyle: serializeForClient(slimStyle(translatedStyle)),
   };
@@ -168,10 +172,12 @@ export default async function StylePage({ params, searchParams }) {
   
   const { style: styleData, translatedStyle } = criticalData;
   
-  const [secondaryData, relatedStyles] = await Promise.all([
+  const [secondaryData, relatedStyles, galleryRes] = await Promise.all([
     loadSecondaryData(resolvedParams.style, resolvedSearchParams),
     getCachedRelatedStyles(resolvedParams.style, styleData.category || 'Other', 8),
+    getGalleryData({ entityType: 'travelStyle', entityId: criticalData.id }),
   ]);
+  const gallery = galleryRes?.success ? galleryRes.data?.[0] : null;
   
   
   // Generate structured data for SEO
@@ -265,6 +271,8 @@ export default async function StylePage({ params, searchParams }) {
         relatedStyles={relatedStyles}
         heroImage={heroImageFor(styleData, treksData, toursData)}
         resolvedSearchParams={resolvedSearchParams}
+        photos={gallery?.images?.length ? serializeForClient(gallery.images) : []}
+        photoSettings={normalizeTrekMedia('photos', criticalData.mediaDisplay?.photos, gallery?.settings)}
       />
       <Footer />
     </>

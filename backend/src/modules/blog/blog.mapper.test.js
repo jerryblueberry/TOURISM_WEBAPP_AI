@@ -53,6 +53,15 @@ describe('mapBlogWrite (create)', () => {
 describe('mapBlogWrite (update)', () => {
   const existing = { id: 'p1', title: 'T', slug: 't', category: 'gear', status: 'DRAFT', content: { sections: [{ heading: 'A', body: 'Body text here.', bullets: [], image: '', imageAlt: '' }], faqs: [] }, meta: { seoTitle: 'x' }, translations: { fr: { title: 'Titre' } } };
 
+  it('saves how the photos look, keeps it on other edits and rejects unknown settings', () => {
+    const post = { ...existing, content: { ...existing.content, mediaDisplay: { photos: { layout: 'grid', columns: 4 } } } };
+    const data = mapBlogWrite({ mediaDisplay: { photos: { layout: 'masonry' } } }, post, NOW);
+    expect(data.content.sections).toEqual(existing.content.sections);
+    expect(flattenBlog({ ...post, ...data }).mediaDisplay.photos).toMatchObject({ layout: 'masonry', columns: 4 });
+    expect(mapBlogWrite({ faqs: [] }, post, NOW).content.mediaDisplay).toEqual(post.content.mediaDisplay);
+    expect(() => mapBlogWrite({ mediaDisplay: { photos: { layout: 'spiral' } } }, post, NOW)).toThrow();
+  });
+
   it('only returns what was sent', () => {
     expect(mapBlogWrite({ visible: false }, existing, NOW)).toEqual({ visible: false });
     expect(mapBlogWrite({ featured: true }, existing, NOW)).toEqual({ featured: true });

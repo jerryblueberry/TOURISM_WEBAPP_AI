@@ -97,6 +97,13 @@ so it only appears for keyboard users. Never use 3px+ rings or `outline` in admi
 | `Button` | `variant`: primary · secondary · ghost · danger · danger-solid. `size`: md · sm · icon. `loading` shows spinner and disables. |
 | `IconButton` | Icon-only; `label` is required (aria-label + tooltip). |
 | `Switch` | On/off settings (visible, active). Optimistic update. |
+| `ToggleRow` | On/off setting inside a form: label (and short description) left, switch right. The whole row is pressable. |
+| `ChoiceGroup` | One of 2–5 options, all visible (columns, image shape, light / dark). Use a select for longer lists. |
+| `PhotoManager` (own file) | Every photo list: multi-upload with progress and retry, reorder, cover, captions, undo. A `SchemaForm` tab with `kind: 'gallery'` uses it automatically. |
+| `GalleryPanel` (own file) | A whole Gallery tab: `PhotoManager` with loading and error states, then `PhotoDisplaySettings` as children. Used by treks, tours, countries, regions, travel info, travel styles and blog posts. |
+| `MediaDisplaySettings` (own file) | How photos look on the public page (layout, shape, full screen) with a live preview. Use `PhotoDisplaySettings` from the same file on a Gallery tab; saved as `mediaDisplay`. |
+| `FormSaveBar` | Bar at the bottom of a long form: what is unsaved, and the save button. Pair it with `useUnsavedWarning` and `useSaveShortcut` (`hooks/useFormGuards.js`). |
+| `WebsitePreview` (own file) | Shows a public component at desktop or phone width inside the admin, scaled to fit. |
 | `StatusPill` | Read-only status. Tones: neutral · success · warning · danger · accent · info. |
 | `Field` | Label + control + hint/error for forms. Inputs use `.admin-input`. |
 | `EmptyState` | Centered icon, title, description, one action. |
@@ -157,7 +164,7 @@ TabPanel              icon chip + section title + short description, then the fi
   `blue-50` / `yellow-50`.
 - Feedback: `toast.success` / `toast.error` / `toast`. No `alert()`.
 - Loading an existing record: show `AdminPageSkeleton`, not a spinner on a blank page.
-- Unsaved changes: warn before leaving (not built yet).
+- Unsaved changes: `useUnsavedWarning(dirty)`, and a confirm on Cancel.
 
 ### Multilingual fields (EN / FR + AI draft)
 

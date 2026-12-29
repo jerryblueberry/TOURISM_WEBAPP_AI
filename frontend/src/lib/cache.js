@@ -678,6 +678,40 @@ export async function getCachedRegionTreks(countrySlug, regionSlug) {
 }
 
 /**
+ * Cards of the published tours linked to a region
+ */
+export async function getCachedRegionTours(regionId) {
+  const { apiGet, withMongoId, listFromResponse } = await import('@/lib/apiClient');
+  const { serializeBatch } = await import('@/lib/serialization');
+  const { mediaPath } = await import('@/lib/mediaPath');
+
+  if (!regionId) return [];
+  return cachedQuery(
+    async () => {
+      const data = await apiGet('/tours', { regionId, limit: 100, view: 'card' });
+      const tours = withMongoId(listFromResponse(data)).filter((tour) => tour.visible !== false);
+      return serializeBatch(
+        tours.map((tour) => {
+          const card = slimTourCard(tour);
+          return {
+            ...card,
+            shortDescription: undefined, // `description` is the text that has a French version
+            place: undefined, // every card is in this region
+            difficulty: difficultyValue(tour),
+            featuredImage: mediaPath(card.featuredImage || '') || null,
+          };
+        })
+      );
+    },
+    `region-tours-${regionId}`,
+    {
+      revalidate: CACHE_CONFIG.MEDIUM.revalidate,
+      tags: [CACHE_CONFIG.TAGS.TOURS, CACHE_CONFIG.TAGS.REGIONS]
+    }
+  );
+}
+
+/**
  * Cache region gallery data
  */
 export async function getCachedRegionGallery(regionId) {

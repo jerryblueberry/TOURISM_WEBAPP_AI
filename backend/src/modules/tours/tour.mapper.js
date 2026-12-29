@@ -1,3 +1,4 @@
+import { mergeTrekMedia, trekMediaErrors } from '@tourism/shared';
 import { AppError } from '../../lib/errors.js';
 import { normalizeStatus } from '../regions/region.mapper.js';
 
@@ -12,7 +13,7 @@ import { normalizeStatus } from '../regions/region.mapper.js';
  *                   travelStyles, relatedTourIds, status, visible, featured, translations
  *   pricing (JSON)  priceFrom, currency, pricePer, discount
  *   content (JSON)  shortDescription, longDescription, subtitle, difficulty, durationDays,
- *                   durationNights, highlights, included, itinerary, groupSize …
+ *                   durationNights, highlights, included, itinerary, groupSize, mediaDisplay …
  *   meta (JSON)     seoTitle, seoDescription, keywords, ogImage, canonicalUrl
  *   settings (JSON) order, showInMenu
  *
@@ -203,6 +204,7 @@ export function validateTour(body, existing) {
   if (Array.isArray(body.gallery) && body.gallery.length > MAX_GALLERY) {
     errors.gallery = `A tour can have at most ${MAX_GALLERY} gallery images`;
   }
+  if (has(body, 'mediaDisplay')) Object.assign(errors, trekMediaErrors(body.mediaDisplay, ['photos']));
   return errors;
 }
 
@@ -270,6 +272,7 @@ export function mapTourWrite(body = {}, existing = null) {
   if (isObj(body.guide)) setContent('guide', cleanGuide(body.guide));
   if (isObj(body.meals)) setContent('meals', cleanMeals(body.meals));
   if (isObj(body.booking)) setContent('booking', cleanBooking(body.booking));
+  if (has(body, 'mediaDisplay')) setContent('mediaDisplay', mergeTrekMedia(content.mediaDisplay, body.mediaDisplay));
   if (contentTouched || isCreate) {
     if (JSON.stringify(content).length > MAX_CONTENT_BYTES) throw new AppError('This tour has too much content to save.', 413);
     data.content = content;
@@ -376,6 +379,7 @@ export function flattenTour(row) {
     heroImage: { url: row.heroImage || '', alt: row.title },
     images,
     gallery: galleryUrls.length ? galleryUrls : images.map((i) => i.url),
+    ...(isObj(content.mediaDisplay) ? { mediaDisplay: content.mediaDisplay } : {}),
     seo: {
       metaTitle: meta.seoTitle || '',
       metaDescription: meta.seoDescription || '',

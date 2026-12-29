@@ -93,7 +93,7 @@ export const TREK_TABS = [
       },
     ],
   },
-  { id: 'gallery', label: 'Gallery', icon: Camera, title: 'Photo gallery', description: 'Photos shown on the trek page.', kind: 'gallery', neutral: true, sections: [] },
+  { id: 'gallery', label: 'Gallery', icon: Camera, title: 'Photo gallery', description: 'Photographs on the trek page. The large photo at the top is set under Basics.', kind: 'gallery', neutral: true, sections: [] },
   {
     id: 'facts',
     label: 'Trek facts',

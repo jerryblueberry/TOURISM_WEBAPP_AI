@@ -1,3 +1,4 @@
+import { mergeTrekMedia, trekMediaErrors } from '@tourism/shared';
 import { AppError } from '../../lib/errors.js';
 import { normalizeStatus } from '../regions/region.mapper.js';
 
@@ -10,7 +11,8 @@ import { normalizeStatus } from '../regions/region.mapper.js';
  *   columns          name, slug, status, visible, translations
  *   hero (JSON)      { title, subtitle, image: { url, alt }, overlayOpacity }
  *   content (JSON)   { tagline, description, shortDescription, longDescription, features[],
- *                      whyChoose: { title, reasons[] }, faqs[], seo: {...} }
+ *                      whyChoose: { title, reasons[] }, faqs[], seo: {...},
+ *                      mediaDisplay (how the gallery photos look) }
  *   settings (JSON)  { category, icon, featured, showInMenu, order, visible }
  *
  * Writes only touch the keys present in the request (a `{ visible: false }` PATCH leaves the rest
@@ -151,6 +153,7 @@ export function validateTravelStyle(body, existing) {
     errors['whyChoose.reasons'] = `A style can have at most ${MAX_REASONS} reasons`;
   }
   if (Array.isArray(body.faqs) && body.faqs.length > MAX_FAQS) errors.faqs = `A style can have at most ${MAX_FAQS} questions`;
+  if (has(body, 'mediaDisplay')) Object.assign(errors, trekMediaErrors(body.mediaDisplay, ['photos']));
   if (isObj(body.seo)) {
     if (text(body.seo.metaTitle).length > 120) errors['seo.metaTitle'] = 'SEO title must be 120 characters or fewer';
     if (text(body.seo.metaDescription).length > 320) errors['seo.metaDescription'] = 'SEO description must be 320 characters or fewer';
@@ -235,6 +238,7 @@ export function mapTravelStyleWrite(body = {}, existing = null) {
     setContent('whyChoose', next);
   }
   if (has(body, 'faqs')) setContent('faqs', cleanFaqs(body.faqs));
+  if (has(body, 'mediaDisplay')) setContent('mediaDisplay', mergeTrekMedia(content.mediaDisplay, body.mediaDisplay));
   if (isObj(body.seo)) {
     const base = isObj(content.seo) ? content.seo : {};
     setContent('seo', {
@@ -308,6 +312,7 @@ export function flattenTravelStyle(row) {
     features: cleanFeatures(content.features),
     whyChoose: { title: whyChoose.title || '', reasons: cleanReasons(whyChoose.reasons) },
     faqs: cleanFaqs(content.faqs),
+    ...(isObj(content.mediaDisplay) ? { mediaDisplay: content.mediaDisplay } : {}),
     seo: {
       metaTitle: seo.metaTitle || '',
       metaDescription: seo.metaDescription || '',

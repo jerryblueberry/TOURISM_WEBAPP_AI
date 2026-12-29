@@ -9,8 +9,9 @@ import { csrfHeadersAsync } from '@/lib/csrf';
 import { revalidatePublic } from '@/lib/revalidateClient';
 import useAdminData from '@/hooks/useAdminData';
 import { describeApiError } from '@/hooks/useEntityGallery';
-import { Breadcrumb, Button, Field, PageHeader, Surface, Switch } from '@/components/admin/ui';
-import GalleryImagesEditor, { withKey } from './GalleryImagesEditor';
+import { Breadcrumb, Button, Field, PageHeader, Surface, ToggleRow } from '@/components/admin/ui';
+import PhotoManager from '@/components/admin/PhotoManager';
+import { withKey } from '@/lib/photoList';
 import { CATEGORIES, ENTITY_TYPES, LAYOUTS } from './galleryMeta';
 
 const hint = { fontSize: 'var(--admin-text-xs)' };
@@ -150,24 +151,6 @@ function EntityPicker({ type, value, onChange, error }) {
   );
 }
 
-function ToggleRow({ label, description, checked, onChange }) {
-  return (
-    <div className="flex items-start justify-between gap-4 py-1">
-      <div className="min-w-0">
-        <p className="font-medium text-[color:var(--admin-fg)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
-          {label}
-        </p>
-        {description && (
-          <p className="text-[color:var(--admin-fg-muted)]" style={hint}>
-            {description}
-          </p>
-        )}
-      </div>
-      <Switch checked={checked} onChange={onChange} label={label} />
-    </div>
-  );
-}
-
 function SectionTitle({ icon: Icon, children, aside }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
@@ -188,6 +171,7 @@ export default function GalleryForm({ gallery }) {
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const saved = useRef(false);
 
   const set = (patch) => {
@@ -217,6 +201,10 @@ export default function GalleryForm({ gallery }) {
 
   async function save(e) {
     e?.preventDefault?.();
+    if (uploading) {
+      toast.error('Photos are still uploading. Save when they are finished.');
+      return;
+    }
     const found = validate(form);
     setErrors(found);
     if (Object.keys(found).length) {
@@ -320,12 +308,13 @@ export default function GalleryForm({ gallery }) {
 
           <Surface>
             <SectionTitle icon={Images}>Photos</SectionTitle>
-            <GalleryImagesEditor
+            <PhotoManager
               value={form.images}
               onChange={(images) => set({ images })}
               max={Math.min(200, Math.max(1, Number(form.maxImages) || 50))}
               folder={form.entityType === 'main' ? 'gallery' : `gallery/${form.entityType}`}
               error={errors.images}
+              onBusyChange={setUploading}
             />
           </Surface>
         </div>
@@ -378,9 +367,9 @@ export default function GalleryForm({ gallery }) {
 
       <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex items-center justify-between gap-3 border-t border-[color:var(--admin-border)] bg-[color:var(--admin-bg)] px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <p className="min-w-0 truncate text-[color:var(--admin-fg-muted)]" style={{ fontSize: 'var(--admin-text-sm)' }} role="status">
-          {dirty ? 'You have unsaved changes' : isEdit ? 'All changes saved' : 'Add a title and a few photos to get started'}
+          {uploading ? 'Photos are uploading…' : dirty ? 'You have unsaved changes' : isEdit ? 'All changes saved' : 'Add a title and a few photos to get started'}
         </p>
-        <Button type="submit" loading={saving} disabled={!dirty && isEdit}>
+        <Button type="submit" loading={saving} disabled={uploading || (!dirty && isEdit)}>
           {!saving && <Save className="h-4 w-4" aria-hidden />}
           {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create gallery'}
         </Button>

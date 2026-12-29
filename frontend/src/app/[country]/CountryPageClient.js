@@ -14,7 +14,7 @@ import useCountrySections from './useCountrySections';
 import SectionLoader from './SectionLoader';
 
 // Heavy, below-the-fold components load lazily to keep first paint fast
-const GalleryDisplay = lazy(() => import('@/app/components/GalleryDisplay'));
+const TrekMedia = lazy(() => import('@/app/components/TrekMedia'));
 const Footer = lazy(() => import('@/app/components/Footer'));
 
 /* -------------------------------------------------------------------------- */
@@ -96,6 +96,7 @@ export default function CountryPageClient({
   featuredTreks,
   popularTreks,
   countryGallery,
+  photoSettings,
   totalTreks,
   resolvedParams,
 }) {
@@ -649,13 +650,7 @@ export default function CountryPageClient({
       <>
         <SectionHeader title={t('country.sections.photoGallery') || ui('gallery')} />
         <Suspense fallback={<div className="h-72 animate-pulse rounded-xl bg-[var(--yh-mist)]" />}>
-          <GalleryDisplay
-            images={galleryImages}
-            title=""
-            layout={countryGallery?.settings?.layout || 'grid'}
-            showCaptions={countryGallery?.settings?.showCaptions !== false}
-            showThumbnails={countryGallery?.settings?.showThumbnails !== false}
-          />
+          <TrekMedia images={galleryImages} settings={photoSettings} kind="photos" title={c.name} />
         </Suspense>
       </>
     ));

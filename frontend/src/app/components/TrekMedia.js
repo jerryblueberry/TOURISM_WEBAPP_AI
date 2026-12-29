@@ -6,6 +6,7 @@ import {
   ChevronLeft, ChevronRight, Download, ImageOff, Maximize2, Pause, Play, Share2, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
 import { normalizeTrekMedia } from '@tourism/shared';
+import { getImageProps } from 'next/image';
 import Image from '@/components/SiteImage';
 import { mediaPath, photoAlt } from '@/lib/mediaPath';
 import { useLanguage } from '@/app/contexts/LanguageContext';
@@ -63,6 +64,76 @@ const TEXT = {
 const ASPECTS = { landscape: '4 / 3', wide: '16 / 9', square: '1 / 1', portrait: '3 / 4' };
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/**
+ * With few photos the browser fills masonry columns top to bottom and can leave the last one empty.
+ * Returns the photos that open a new column on desktop, so every column has one; larger sets balance by themselves.
+ */
+function masonryColumnStarts(count, columns) {
+  if (count >= columns * 2) return new Set();
+  const doubled = Math.max(0, count - columns);
+  return new Set(Array.from({ length: columns - 1 }, (_, i) => (i < doubled ? (i + 1) * 2 : doubled + i + 1)));
+}
+
+/**
+ * Width of the column when the gallery sits beside a sidebar: on wide screens, on laptops, then the screen width
+ * minus the page margins on tablets (from `tablet` px) and phones.
+ */
+const SIDE_COLUMNS = {
+  card: { wide: 660, laptop: '67vw - 109px', tablet: 666, tabletMargin: 106, phoneMargin: 82 },
+  article: { wide: 784, laptop: '100vw - 368px', tablet: 592, tabletMargin: 48, phoneMargin: 32 },
+};
+
+/**
+ * How wide one image is drawn in each layout (see the container queries in TrekMedia.module.css), so the browser
+ * downloads no more than it shows. Widths are written as calc() because Next drops its smaller files
+ * when it finds a plain `vw` value.
+ */
+function tileSizes({ layout, columns, isMap, count, compact }) {
+  if (compact) {
+    const n = layout === 'slider' || layout === 'stacked' ? 1 : Math.min(columns, count);
+    const { wide, laptop, tablet, tabletMargin, phoneMargin } = SIDE_COLUMNS[compact];
+    const small =
+      layout === 'carousel' && n > 1
+        ? `calc(84vw - ${Math.round(phoneMargin * 0.84)}px)`
+        : n > 1
+          ? `calc(50vw - ${phoneMargin / 2 + 5}px)`
+          : `calc(100vw - ${phoneMargin}px)`;
+    return `(min-width: 1152px) ${Math.ceil(wide / n)}px, (min-width: 1024px) calc((${laptop}) / ${n}), (min-width: ${tablet}px) calc((100vw - ${tabletMargin}px) / ${n}), ${small}`;
+  }
+  if (layout === 'slider' || layout === 'stacked') return '(min-width: 1088px) 1024px, calc(100vw - 32px)';
+  if (count === 1) return '(min-width: 832px) 768px, calc(100vw - 32px)';
+  const wide = layout === 'carousel' && isMap ? 1 : count === 2 ? Math.min(columns, 2) : columns;
+  const medium = layout === 'carousel' && isMap ? 1 : 2;
+  const phone =
+    layout === 'carousel' ? 'calc(84vw - 27px)' : isMap && layout === 'grid' ? 'calc(100vw - 32px)' : 'calc(50vw - 21px)';
+  return `(min-width: 1280px) ${Math.ceil(1216 / wide)}px, (min-width: 808px) calc(100vw / ${wide}), (min-width: 512px) calc(100vw / ${medium}), ${phone}`;
+}
+
+/** Full screen photo: limited by the screen height too, so a tall photo or map does not download a screen-wide file. */
+function previewImage(image, isMap, zoomed = false) {
+  const ratio = image.width && image.height ? image.width / image.height : 0;
+  return {
+    sizes: zoomed ? '2560px' : ratio ? `min(100vw, calc(90vh * ${ratio.toFixed(3)}))` : 'calc(100vw)',
+    // Small labels on maps and zoomed details need the finer file; elsewhere 75 looks the same at half the weight
+    quality: isMap || zoomed ? 90 : 75,
+  };
+}
+
+const requested = new Set();
+
+/** Downloads the preview file of a photo that is likely to be opened next. */
+function preloadPreview(image, isMap) {
+  if (!image || requested.has(image.url) || navigator.connection?.saveData) return;
+  requested.add(image.url);
+  const { props } = getImageProps({ src: image.url, alt: '', fill: true, ...previewImage(image, isMap) });
+  const img = new window.Image();
+  img.fetchPriority = 'low';
+  img.onerror = () => requested.delete(image.url);
+  img.sizes = props.sizes;
+  img.srcset = props.srcSet;
+  img.src = props.src;
+}
+
 export function normalizeMediaImages(images, title, isMap = false) {
   return (Array.isArray(images) ? images : [])
     .map((image, index) => {
@@ -80,10 +151,11 @@ export function normalizeMediaImages(images, title, isMap = false) {
     .filter(Boolean);
 }
 
-function MediaImage({ image, sizes, className, text, onRatio, quality, decorative = false }) {
+function MediaImage({ image, sizes, className, text, onRatio, onReady, quality, eager = false, decorative = false }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [image.url]);
   if (failed) {
+    if (eager && decorative) return null;
     return (
       <span className={styles.unavailable}>
         <ImageOff className="h-6 w-6" aria-hidden="true" />
@@ -98,14 +170,16 @@ function MediaImage({ image, sizes, className, text, onRatio, quality, decorativ
       fill
       sizes={sizes}
       className={`${styles.image} ${className || ''}`}
-      loading={quality ? 'eager' : 'lazy'}
+      loading={eager ? 'eager' : 'lazy'}
+      {...(eager && !decorative ? { fetchPriority: 'high' } : {})}
       {...(quality ? { quality } : {})}
       onError={() => setFailed(true)}
       onLoad={
-        onRatio
+        onRatio || onReady
           ? (event) => {
               const img = event.currentTarget;
-              if (img.naturalWidth && img.naturalHeight) onRatio(img.naturalWidth / img.naturalHeight);
+              if (onRatio && img.naturalWidth && img.naturalHeight) onRatio(img.naturalWidth / img.naturalHeight);
+              onReady?.();
             }
           : undefined
       }
@@ -143,7 +217,7 @@ function Thumbnails({ images, current, onSelect, isMap, text }) {
   );
 }
 
-function PreviewDialog({ images, index, setIndex, onClose, settings, title, isMap, text }) {
+function PreviewDialog({ images, index, setIndex, onClose, settings, title, isMap, text, cardSizes }) {
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
   const stageRef = useRef(null);
@@ -152,8 +226,17 @@ function PreviewDialog({ images, index, setIndex, onClose, settings, title, isMa
   const titleId = useId();
   const [zoom, setZoom] = useState(1);
   const [notice, setNotice] = useState('');
+  const [readyUrl, setReadyUrl] = useState('');
   const image = images[index];
   const multiple = images.length > 1;
+  const ready = readyUrl === image?.url;
+
+  // Once this photo is on screen, get its neighbours so the arrows answer at once
+  useEffect(() => {
+    if (!ready || images.length < 2) return;
+    preloadPreview(images[(index + 1) % images.length], isMap);
+    preloadPreview(images[(index - 1 + images.length) % images.length], isMap);
+  }, [ready, index, images, isMap]);
 
   const move = useCallback(
     (step) => setIndex((current) => (current === null ? null : (current + step + images.length) % images.length)),
@@ -320,13 +403,18 @@ function PreviewDialog({ images, index, setIndex, onClose, settings, title, isMa
           onPointerCancel={() => { drag.current = null; }}
         >
           <div className={styles.stageInner} style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>
+            {/* The card's file is already downloaded: it fills the screen until the sharper one arrives */}
+            {!ready && (
+              <MediaImage key={`card-${image.url}`} image={image} sizes={cardSizes} className={styles.stageImage} text={text} eager decorative />
+            )}
             <MediaImage
               key={image.url}
               image={image}
-              sizes="100vw"
-              quality={90}
+              {...previewImage(image, isMap, zoom > 1)}
               className={styles.stageImage}
               text={text}
+              onReady={() => setReadyUrl(image.url)}
+              eager
             />
           </div>
         </div>
@@ -359,6 +447,8 @@ function PreviewDialog({ images, index, setIndex, onClose, settings, title, isMa
 function Tile({ image, index, total, settings, isMap, text, sizes, onOpen, natural = false }) {
   const initialRatio = image.width && image.height ? image.width / image.height : null;
   const [ratio, setRatio] = useState(initialRatio);
+  const intent = useRef(null);
+  useEffect(() => () => clearTimeout(intent.current), []);
   const style = {};
   if (natural) {
     const value = ratio || 4 / 3;
@@ -390,6 +480,12 @@ function Tile({ image, index, total, settings, isMap, text, sizes, onOpen, natur
           style={style}
           aria-haspopup="dialog"
           aria-label={`${text.open}: ${image.alt || (isMap ? text.map : text.photo)} (${index + 1} ${text.of} ${total})`}
+          // Resting on a photo usually means it is about to be opened
+          onPointerEnter={(event) => {
+            if (event.pointerType === 'mouse') intent.current = setTimeout(() => preloadPreview(image, isMap), 120);
+          }}
+          onPointerLeave={() => clearTimeout(intent.current)}
+          onFocus={() => preloadPreview(image, isMap)}
           onClick={() => onOpen(index)}
         >
           {content}
@@ -402,8 +498,8 @@ function Tile({ image, index, total, settings, isMap, text, sizes, onOpen, natur
   );
 }
 
-/** Photographs or route maps of a trek, rendered with the layout and preview chosen by the admin. */
-export default function TrekMedia({ images, settings: rawSettings, kind = 'photos', title = '' }) {
+/** Photographs of a trek, tour, country, region, travel guide or travel style, or route maps of a trek, rendered with the layout and preview chosen by the admin. */
+export default function TrekMedia({ images, settings: rawSettings, kind = 'photos', title = '', compact = '' }) {
   const { language } = useLanguage();
   const text = language === 'fr' ? TEXT.fr : TEXT.en;
   const isMap = kind === 'routeMaps';
@@ -432,8 +528,7 @@ export default function TrekMedia({ images, settings: rawSettings, kind = 'photo
         const track = trackRef.current;
         const child = track.children[next];
         if (child) {
-          const left = child.getBoundingClientRect().left - track.getBoundingClientRect().left + track.scrollLeft;
-          track.scrollTo({ left, behavior: reducedMotion() ? 'auto' : 'smooth' });
+          track.scrollTo({ left: child.offsetLeft - track.offsetLeft, behavior: reducedMotion() ? 'auto' : 'smooth' });
         }
       }
     },
@@ -471,12 +566,13 @@ export default function TrekMedia({ images, settings: rawSettings, kind = 'photo
   const limit = settings.initialCount;
   const canLimit = (layout === 'grid' || layout === 'masonry') && limit > 0 && count > limit;
   const visible = canLimit && !expanded ? items.slice(0, limit) : items;
-  const sizes = `(max-width: 640px) ${isMap ? '100vw' : '50vw'}, (max-width: 1024px) 50vw, ${Math.ceil(100 / settings.columns)}vw`;
+  const sizes = tileSizes({ layout, columns: settings.columns, isMap, count, compact });
   const single = count === 1;
   const pair = count === 2 && settings.columns > 2;
+  const columnStarts = layout === 'masonry' ? masonryColumnStarts(visible.length, settings.columns) : new Set();
   const fitClass = `${single ? styles.single : ''} ${pair ? styles.pair : ''}`;
 
-  const renderTile = (image, index, natural = false, tileSizes = sizes) => (
+  const renderTile = (image, index, natural = false) => (
     <Tile
       image={image}
       index={index}
@@ -484,7 +580,7 @@ export default function TrekMedia({ images, settings: rawSettings, kind = 'photo
       settings={settings}
       isMap={isMap}
       text={text}
-      sizes={single ? '(max-width: 1024px) 100vw, 768px' : tileSizes}
+      sizes={sizes}
       onOpen={setPreview}
       natural={natural}
     />
@@ -508,10 +604,10 @@ export default function TrekMedia({ images, settings: rawSettings, kind = 'photo
 
   return (
     <div
-      className={`${styles.root} ${isMap ? styles.maps : ''} ${single ? styles.singleRoot : ''}`}
+      className={`${styles.root} ${isMap ? styles.maps : ''} ${single ? styles.singleRoot : ''} ${compact ? styles.compact : ''}`}
       data-layout={layout}
       data-media={kind}
-      style={{ '--tm-aspect': ASPECTS[settings.aspect] }}
+      style={{ '--tm-aspect': ASPECTS[settings.aspect], '--tm-columns': Math.min(settings.columns, count) }}
       onMouseEnter={() => setInteracting(true)}
       onMouseLeave={() => setInteracting(false)}
       onFocusCapture={() => setInteracting(true)}
@@ -535,7 +631,7 @@ export default function TrekMedia({ images, settings: rawSettings, kind = 'photo
               if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) goTo(active + (dx < 0 ? 1 : -1));
             }}
           >
-            {renderTile(items[active], active, false, '(max-width: 1024px) 100vw, 1024px')}
+            {renderTile(items[active], active)}
           </div>
           {count > 1 && settings.showThumbnails && (
             <Thumbnails images={items} current={active} onSelect={goTo} isMap={isMap} text={text} />
@@ -545,7 +641,7 @@ export default function TrekMedia({ images, settings: rawSettings, kind = 'photo
         <ul className={`${styles.list} ${styles.stacked}`}>
           {items.map((image, index) => (
             <li key={`${index}-${image.url}`} className={styles.item}>
-              {renderTile(image, index, true, '(max-width: 1024px) 100vw, 1024px')}
+              {renderTile(image, index, true)}
             </li>
           ))}
         </ul>
@@ -557,7 +653,7 @@ export default function TrekMedia({ images, settings: rawSettings, kind = 'photo
           onScroll={layout === 'carousel' ? onCarouselScroll : undefined}
         >
           {visible.map((image, index) => (
-            <li key={`${index}-${image.url}`} className={styles.item}>
+            <li key={`${index}-${image.url}`} className={`${styles.item} ${columnStarts.has(index) ? styles.columnStart : ''}`}>
               {renderTile(image, index, layout === 'masonry')}
             </li>
           ))}
@@ -608,6 +704,7 @@ export default function TrekMedia({ images, settings: rawSettings, kind = 'photo
           title={title || (isMap ? text.map : text.photo)}
           isMap={isMap}
           text={text}
+          cardSizes={sizes}
         />
       )}
     </div>

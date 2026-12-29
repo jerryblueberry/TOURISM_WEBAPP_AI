@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { 
@@ -9,17 +9,15 @@ import {
   Users, 
   Shield, 
   Mountain, 
-  Camera, 
   FileText, 
   Settings,
   Star,
   Link as LinkIcon,
   Zap,
-  AlertCircle,
+  ExternalLink,
   Languages
 } from 'lucide-react';
 import ImageUpload from '@/app/components/ImageUpload';
-import GalleryUpload from '@/app/components/GalleryUpload';
 import { 
   TextInput, 
   TextArea, 
@@ -31,7 +29,11 @@ import {
 } from '@/app/components/SmartFormFields';
 import toast from 'react-hot-toast';
 import { csrfHeadersAsync } from '@/lib/csrf';
-import { PageHeader, Breadcrumb, Button, FormTabs, TabPanel, AdminPageSkeleton, LanguageSwitch, TranslateActions } from '@/components/admin/ui';
+import { PageHeader, Breadcrumb, Button, FormTabs, TabPanel, AdminPageSkeleton, LanguageSwitch, TranslateActions, FormSaveBar } from '@/components/admin/ui';
+import { useSaveShortcut, useUnsavedWarning } from '@/hooks/useFormGuards';
+import { revalidatePublic } from '@/lib/revalidateClient';
+import useCountryPhotos from '@/app/admin/countries/useCountryPhotos';
+import CountryGalleryTab from '@/app/admin/countries/CountryGalleryTab';
 import { FormLangProvider, LangOnly } from '@/components/admin/FormLang';
 import useCountryTranslation, { countMissing, TRANSLATABLE_TABS } from '@/app/admin/countries/useCountryTranslation';
 import useCountryFill from '@/app/admin/countries/useCountryFill';
@@ -174,8 +176,8 @@ export default function EditCountryPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [originalData, setOriginalData] = useState(null);
-  const [galleryImages, setGalleryImages] = useState([]);
-  const [existingGallery, setExistingGallery] = useState(null);
+  const [snapshot, setSnapshot] = useState(null); // JSON of the form as it was loaded
+  const photos = useCountryPhotos();
   const [activeTab, setActiveTab] = useState('basic');
   const [lang, setLang] = useState('en');
 
@@ -187,7 +189,6 @@ export default function EditCountryPage() {
     description: '',
     shortDescription: '',
     image: '',
-    gallery: [],
     videoUrl: '',
     brochureUrl: '',
     coordinates: { lat: '', lng: '' },
@@ -306,10 +307,12 @@ export default function EditCountryPage() {
     }
   }, [countryId]);
 
-  const fetchCountryData = async () => {
+  const fetchCountryData = async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
-      const response = await fetch(`/api/countries/${countryId}`);
+      if (!silent) setLoading(true);
+      const galleryLoad = photos.gallery.load(countryId);
+      // `admin=true` also returns drafts and hidden countries
+      const response = await fetch(`/api/countries/${countryId}?admin=true`, { credentials: 'include' });
       const result = await response.json();
       
       if (result.success) {
@@ -417,7 +420,6 @@ export default function EditCountryPage() {
           description: country.description || '',
           shortDescription: country.shortDescription || '',
           image: country.image || '',
-          gallery: country.gallery || [],
           videoUrl: country.videoUrl || '',
           brochureUrl: country.brochureUrl || '',
           coordinates: ensureObject(country.coordinates, { lat: '', lng: '' }),
@@ -593,9 +595,9 @@ export default function EditCountryPage() {
         console.log('Seasons in form:', transformedData.seasons);
         
         setFormData(transformedData);
-        
-        // Fetch existing gallery for this country
-        await fetchExistingGallery(countryId);
+        setSnapshot(JSON.stringify(transformedData));
+        photos.loadDisplay(country);
+        await galleryLoad;
       } else {
         toast.error('Could not load country: ' + (result.error || 'unknown error'));
         router.push('/admin/countries');
@@ -819,135 +821,6 @@ export default function EditCountryPage() {
     }
   };
 
-  const fetchExistingGallery = async (countryId) => {
-    try {
-      const response = await fetch(`/api/gallery?entityType=country&entityId=${countryId}`);
-      const result = await response.json();
-      
-      if (result.success && result.data && result.data.length > 0) {
-        const gallery = result.data[0]; // Get the first gallery for this country
-        setExistingGallery(gallery);
-        
-        // Ensure images have all required fields
-        const validImages = (gallery.images || []).map(img => ({
-          url: img.url,
-          publicId: img.publicId,
-          alt: img.alt || '',
-          caption: img.caption || '',
-          width: img.width || 0,
-          height: img.height || 0,
-          format: img.format || '',
-          bytes: img.bytes || 0,
-          folder: img.folder || '',
-          isPrimary: img.isPrimary || false,
-          order: img.order || 0,
-          uploadedAt: img.uploadedAt || new Date()
-        }));
-        
-        setGalleryImages(validImages);
-        console.log('Found existing gallery:', gallery);
-        console.log('Valid images:', validImages);
-      } else {
-        console.log('No existing gallery found for country:', countryId);
-        setExistingGallery(null);
-        setGalleryImages([]);
-      }
-    } catch (error) {
-      console.error('Error fetching gallery:', error);
-      setExistingGallery(null);
-      setGalleryImages([]);
-    }
-  };
-
-  const handleGalleryUpdate = (images) => {
-    setGalleryImages(images);
-    setFormData(prev => ({
-      ...prev,
-      gallery: images.map(img => img.url)
-    }));
-  };
-
-  const handleGalleryOperations = async () => {
-    try {
-      console.log('Gallery operations - existingGallery:', existingGallery);
-      console.log('Gallery operations - galleryImages:', galleryImages);
-      console.log('Gallery operations - countryId:', countryId);
-      
-      // Validate images have required fields
-      // Only a URL is required (locally uploaded images have no publicId)
-      const validImages = galleryImages.filter(img => img.url);
-      
-      if (existingGallery) {
-        // Update existing gallery
-        const galleryResponse = await fetch(`/api/gallery/${existingGallery.id || existingGallery._id}`, {
-          method: 'PUT',
-          credentials: 'include',
-          headers: await csrfHeadersAsync({ 'Content-Type': 'application/json' }),
-          body: JSON.stringify({
-            title: `${formData.name} Gallery`,
-            description: `Gallery for ${formData.name}`,
-            category: 'gallery',
-            entityType: 'country',
-            entityId: countryId,
-            images: validImages
-          }),
-        });
-
-        const galleryResult = await galleryResponse.json();
-        if (!galleryResult.success) {
-          console.error('Error updating gallery:', galleryResult.error);
-          toast.error('Country saved, but the gallery could not be updated: ' + describeApiError(galleryResult));
-          console.error('Gallery response status:', galleryResponse.status);
-          console.error('Gallery request data:', {
-            title: `${formData.name} Gallery`,
-            description: `Gallery for ${formData.name}`,
-            category: 'gallery',
-            entityType: 'country',
-            entityId: countryId,
-            images: validImages
-          });
-        } else {
-          console.log('Gallery updated successfully');
-        }
-      } else {
-        // Create new gallery
-        const galleryResponse = await fetch('/api/gallery', {
-          method: 'POST',
-          credentials: 'include',
-          headers: await csrfHeadersAsync({ 'Content-Type': 'application/json' }),
-          body: JSON.stringify({
-            entityType: 'country',
-            entityId: countryId,
-            title: `${formData.name} Gallery`,
-            description: `Gallery for ${formData.name}`,
-            category: 'gallery',
-            images: validImages
-          }),
-        });
-
-        const galleryResult = await galleryResponse.json();
-        if (!galleryResult.success) {
-          console.error('Error creating gallery:', galleryResult.error);
-          toast.error('Country saved, but the gallery could not be created: ' + describeApiError(galleryResult));
-          console.error('Gallery response status:', galleryResponse.status);
-          console.error('Gallery request data:', {
-            entityType: 'country',
-            entityId: countryId,
-            title: `${formData.name} Gallery`,
-            description: `Gallery for ${formData.name}`,
-            category: 'gallery',
-            images: validImages
-          });
-        } else {
-          console.log('Gallery created successfully');
-        }
-      }
-    } catch (error) {
-      console.error('Error handling gallery operations:', error);
-    }
-  };
-
-  // Specific handlers for ObjectArrayField components
   const handleAttractionsUpdate = (attractions) => {
     setFormData(prev => ({
       ...prev,
@@ -1131,9 +1004,7 @@ export default function EditCountryPage() {
           return item !== null && item !== undefined && item !== '';
         });
         
-        if (cleanedArray.length > 0) {
-          cleanData[key] = cleanedArray;
-        }
+        cleanData[key] = cleanedArray; // an emptied list is a change too
       } else if (typeof value === 'object' && value !== null) {
         const cleanedObj = cleanFormData(value, key);
         // For content object, preserve even if some fields are empty
@@ -1141,11 +1012,7 @@ export default function EditCountryPage() {
           cleanData[key] = cleanedObj;
         }
       } else if (typeof value === 'string') {
-        const trimmed = value.trim();
-        // Preserve content fields even if empty
-        if (trimmed !== '' || isContentField) {
-          cleanData[key] = trimmed;
-        }
+        cleanData[key] = value.trim(); // a cleared field is a change too
       } else if (value !== '' && value !== null && value !== undefined) {
         cleanData[key] = value;
       }
@@ -1154,8 +1021,21 @@ export default function EditCountryPage() {
     return cleanData;
   };
 
+  const fieldsDirty = useMemo(() => snapshot !== null && JSON.stringify(formData) !== snapshot, [formData, snapshot]);
+  const dirty = fieldsDirty || photos.dirty;
+  useUnsavedWarning(dirty);
+
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    e?.preventDefault();
+    if (saving) return;
+    if (!photos.gallery.ready && !photos.gallery.failed) {
+      toast.error('The gallery is still loading. Try again in a moment.');
+      return;
+    }
+    if (photos.uploading) {
+      toast.error('Photos are still uploading. Save when they are finished.');
+      return;
+    }
     setSaving(true);
 
     try {
@@ -1176,10 +1056,10 @@ export default function EditCountryPage() {
       }
 
       // Get only the changed fields with enhanced processing
-      const changedFields = getChangedFields(originalData, formData);
+      const changedFields = fieldsDirty ? getChangedFields(originalData, formData) : {};
       
       // If no changes detected
-      if (Object.keys(changedFields).length === 0) {
+      if (!dirty) {
         toast('No changes to save');
         setSaving(false);
         return;
@@ -1301,7 +1181,8 @@ export default function EditCountryPage() {
       // Combine base fields with cleaned translations
       const finalCleanedFields = {
         ...baseChangedFields,
-        ...(Object.keys(cleanedTranslations).length > 0 && { translations: cleanedTranslations })
+        ...(Object.keys(cleanedTranslations).length > 0 && { translations: cleanedTranslations }),
+        ...photos.payload
       };
       
       console.log('=== DATA PRESERVATION DEBUG ===');
@@ -1324,15 +1205,16 @@ export default function EditCountryPage() {
       if (result.success) {
         console.log('Country updated successfully');
         
-        // Handle gallery operations after successful country update
-        // Also run when a gallery exists, so removing every image persists
-        if (galleryImages.length > 0 || existingGallery) {
-          console.log('Processing gallery operations...');
-          await handleGalleryOperations();
+        const galleryResult = await photos.gallery.save(countryId, formData.name);
+        // After the photos, so the public page is rebuilt with them
+        revalidatePublic({ tags: ['countries', 'menu'], paths: [`/${result.data?.slug || formData.slug}`] });
+        if (!galleryResult.ok) {
+          toast.error(`Country saved, but the gallery could not be saved: ${galleryResult.error}`);
+          return;
         }
-        
         toast.success(`Country "${formData.name}" updated`);
-        router.push('/admin/countries');
+        // Stay here and reload, so what is saved becomes the new starting point
+        await fetchCountryData({ silent: true });
       } else {
         console.error('Country update failed:', result);
         toast.error(`Could not update country: ${describeApiError(result)}`);
@@ -1344,6 +1226,8 @@ export default function EditCountryPage() {
       setSaving(false);
     }
   };
+
+  useSaveShortcut(handleSubmit);
 
   // AI translation (EN -> FR): per-tab and whole-form actions shown when the FR switch is on.
   const translation = useCountryTranslation({ formData, setFormData });
@@ -1363,21 +1247,35 @@ export default function EditCountryPage() {
     return <AdminPageSkeleton />;
   }
 
+  const leave = (e) => {
+    if (dirty && !window.confirm('You have unsaved changes. Leave without saving?')) e.preventDefault();
+  };
+  const isLive = originalData?.status === 'PUBLISHED' && originalData?.visible !== false;
+  const saveLabel = saving ? 'Saving…' : 'Update country';
+
   return (
     <div>
       <PageHeader
         breadcrumb={<Breadcrumb items={[{ label: 'Countries', href: '/admin/countries' }, { label: formData.name || 'Edit' }]} />}
-        title="Edit country"
-        description={`Editing ${formData.name || 'country'}. Draft a tab from the country name, then save the fields you want to keep.`}
+        title={formData.name || 'Edit country'}
+        description="Changes go live when you press Update country."
         actions={
           <>
-            <Link href="/admin/countries" className="admin-btn admin-btn-secondary">
+            {isLive && (
+              <Link href={`/${originalData.slug}`} target="_blank" rel="noreferrer" className="admin-btn admin-btn-ghost">
+                <ExternalLink className="h-4 w-4" aria-hidden /> View
+              </Link>
+            )}
+            <Link href="/admin/countries" onClick={leave} className="admin-btn admin-btn-secondary">
               Cancel
             </Link>
-            <Button onClick={handleSubmit} loading={saving}>
-              {!saving && <Save className="h-4 w-4" aria-hidden />}
-              {saving ? 'Saving…' : 'Update country'}
-            </Button>
+            {/* On phones the bar at the bottom of the screen already has this button */}
+            <span className="hidden sm:contents">
+              <Button onClick={handleSubmit} loading={saving}>
+                {!saving && <Save className="h-4 w-4" aria-hidden />}
+                {saveLabel}
+              </Button>
+            </span>
           </>
         }
       />
@@ -1580,67 +1478,7 @@ export default function EditCountryPage() {
             </div>
           </TabPanel>
 
-           {/* Gallery Section */}
-           <TabPanel
-             title="Image Gallery"
-             icon={Camera}
-             id="gallery"
-            active={activeTab === 'gallery'}
-            description={COUNTRY_TAB_INFO.gallery}
-            languageNeutral
-             badge="Optional"
-           >
-             <div className="mb-4 rounded-lg bg-[color:var(--admin-info-subtle)] p-4">
-               <div className="flex items-center">
-                 <AlertCircle className="w-5 h-5 text-[color:var(--admin-info)] mr-2" />
-                 <div>
-                   <p className="text-sm text-[color:var(--admin-info)] font-medium">
-                     {existingGallery ? 'Edit existing gallery' : 'Create new gallery'}
-                   </p>
-                   <p className="text-xs text-[color:var(--admin-info)] mt-1">
-                     {existingGallery 
-                       ? `Gallery has ${galleryImages.length} images. Add more or modify existing ones.`
-                       : 'Add images to create a gallery for this country. Images will be saved when you click "Update Country".'
-                     }
-                   </p>
-                   <p className="text-xs text-[color:var(--admin-info)] mt-1">
-                     💡 You can also manage gallery images from the <strong>Gallery Management</strong> section in the admin panel.
-                   </p>
-                 </div>
-               </div>
-             </div>
-             
-             {!existingGallery && galleryImages.length === 0 && (
-               <div className="mb-4 rounded-lg bg-[color:var(--admin-warning-subtle)] p-4">
-                 <div className="flex items-center">
-                   <AlertCircle className="w-5 h-5 text-[color:var(--admin-warning)] mr-2" />
-                   <p className="text-sm text-[color:var(--admin-warning)]">
-                     No gallery exists yet. Add at least one image to create a gallery for this country.
-                   </p>
-                 </div>
-               </div>
-             )}
-             
-             <GalleryUpload
-               entityType="country"
-               entityName={formData.name || ''} // Pass country name for dynamic folder path
-               category="gallery"
-               title={existingGallery ? "Edit Country Gallery" : "Create Country Gallery"}
-               maxImages={20}
-               onGalleryUpdate={handleGalleryUpdate}
-               initialImages={galleryImages}
-               className="mt-6"
-               skipDatabaseSave={true}
-             />
-             
-             {galleryImages.length > 0 && (
-               <div className="mt-4 rounded-lg bg-[color:var(--admin-success-subtle)] p-3">
-                 <p className="text-sm text-[color:var(--admin-success)]">
-                   ✅ {galleryImages.length} image{galleryImages.length !== 1 ? 's' : ''} ready to {existingGallery ? 'update' : 'create'} gallery
-                 </p>
-               </div>
-             )}
-           </TabPanel>
+          <CountryGalleryTab active={activeTab === 'gallery'} photos={photos} name={formData.name} slug={formData.slug} countryId={countryId} />
 
           {/* Geographic Information */}
           <TabPanel
@@ -2871,6 +2709,13 @@ export default function EditCountryPage() {
           </TabPanel>
         </form>
       </FormLangProvider>
+
+      <FormSaveBar status={photos.uploading ? 'Photos are uploading…' : dirty ? 'You have unsaved changes' : 'All changes saved'}>
+        <Button onClick={handleSubmit} loading={saving} disabled={photos.uploading || !dirty}>
+          {!saving && <Save className="h-4 w-4" aria-hidden />}
+          {saveLabel}
+        </Button>
+      </FormSaveBar>
     </div>
   );
 }

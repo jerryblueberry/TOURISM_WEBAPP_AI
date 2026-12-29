@@ -1,6 +1,7 @@
 import { BookOpen, Camera, Image as ImageIcon, Sparkles, HelpCircle, Search, Settings } from 'lucide-react';
 import { getAt, isBlank } from '@/components/admin/schemaForm/paths';
 import createSchemaEngine from '@/components/admin/schemaForm/engine';
+import { changedTrekMedia, storedTrekMedia } from '@/lib/trekMediaForm';
 import { STYLE_CATEGORIES, STYLE_ICONS } from '@/lib/travelStyleCategories';
 
 /**
@@ -112,7 +113,7 @@ export const TRAVEL_STYLE_TABS = [
       },
     ],
   },
-  { id: 'gallery', label: 'Gallery', icon: Camera, title: 'Photo gallery', description: 'Optional photos for this style.', kind: 'gallery', neutral: true, sections: [] },
+  { id: 'gallery', label: 'Gallery', icon: Camera, title: 'Photo gallery', description: 'Photographs on the style page. The large photo at the top is set under Page header.', kind: 'gallery', neutral: true, sections: [] },
   {
     id: 'faqs',
     label: 'FAQs',
@@ -198,10 +199,14 @@ const urlOf = (v) => (v && typeof v === 'object' ? v.url || '' : v || '');
 
 const engine = createSchemaEngine({
   tabs: TRAVEL_STYLE_TABS,
-  extras: () => ({ gallery: [] }),
+  extras: () => ({ gallery: [], mediaDisplay: {}, savedMediaDisplay: {}, liveSlug: '' }),
   defaultFor: (field) => (field.path in DEFAULTS ? DEFAULTS[field.path] : undefined),
   fromApi: (merged, doc) => ({
     ...merged,
+    mediaDisplay: storedTrekMedia(doc),
+    savedMediaDisplay: storedTrekMedia(doc),
+    // The address that works right now, for the "View" button
+    liveSlug: doc.status === 'PUBLISHED' && doc.visible !== false ? doc.slug : '',
     hero: { ...merged.hero, image: urlOf(doc.hero?.image) },
     seo: { ...merged.seo, ogImage: urlOf(doc.seo?.ogImage) },
     features: Array.isArray(doc.features) ? doc.features.map((x) => (x && typeof x === 'object' ? x.title || '' : x)) : [],
@@ -213,6 +218,10 @@ const engine = createSchemaEngine({
     featured: Boolean(doc.featured),
     showInMenu: doc.showInMenu !== false,
   }),
+  toApi: (payload, formData) => {
+    const mediaDisplay = changedTrekMedia(formData, ['photos']);
+    return mediaDisplay.photos ? { ...payload, mediaDisplay } : payload;
+  },
 });
 
 export const { tabFields, allFields, buildInitialData, buildFormData, toPayload, tabOfPath } = engine;

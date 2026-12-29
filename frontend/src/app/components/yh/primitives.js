@@ -118,6 +118,7 @@ export function TrekCard({
   fromLabel,
   numberLocale = 'en-US',
   sizes = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw',
+  priority = false,
 }) {
   const price = trek.pricing?.priceFrom || trek.priceFrom;
   const difficulty = trek.difficulty ? String(trek.difficulty).toLowerCase() : '';
@@ -134,7 +135,7 @@ export function TrekCard({
             fill
             sizes={sizes}
             className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-            loading="lazy"
+            priority={priority}
           />
         )}
         {difficulty && (

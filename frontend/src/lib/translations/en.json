@@ -456,6 +456,7 @@
       "nav": {
         "overview": "Overview",
         "treks": "Treks",
+        "tours": "Tours",
         "places": "Places",
         "trekking": "Trekking",
         "climate": "Climate",
@@ -492,6 +493,10 @@
       "treksTitle": "Treks in {region}",
       "treksIntro": "Routes our team runs here, from first-timer friendly to expedition grade.",
       "allTreks": "All treks in {country}",
+      "toursTitle": "Tours in {region}",
+      "toursIntro": "Open a tour to see its photos and full details.",
+      "allTours": "All tours",
+      "day": "day",
       "days": "days",
       "from": "From",
       "trekkingTitle": "Trekking and activities",
@@ -1484,6 +1489,7 @@
     "ctaTitle": "Plan a {name} trip",
     "ctaBody": "Tell us your dates and experience. A local guide in Kathmandu will help you choose the right route.",
     "ctaCall": "Call",
+    "gallery": "Photo gallery",
     "whyTitle": "Why choose {name}",
     "faqTitle": "Questions about {name}"
   },
@@ -2065,6 +2071,7 @@
     "detail": {
       "home": "Home",
       "blog": "Blog",
+      "gallery": "Photo gallery",
       "onThisPage": "In this article",
       "by": "By",
       "published": "Published",

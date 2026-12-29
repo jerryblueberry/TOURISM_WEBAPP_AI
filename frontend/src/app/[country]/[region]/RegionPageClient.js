@@ -6,6 +6,7 @@ import { generateCollectionPageSchema } from '@/lib/seo';
 import { useTranslatedContent } from '@/hooks/useTranslatedContent';
 import { useTranslation } from '@/hooks/useTranslation';
 import { getTranslatedTrek } from '@/lib/translationHelpers/trek';
+import { getTranslatedTour } from '@/lib/translationHelpers/tour';
 import { useLanguage } from '@/app/contexts/LanguageContext';
 import {
   has,
@@ -21,10 +22,11 @@ import {
   TrekCard,
 } from '@/app/components/yh/primitives';
 import useScrollSpy from '@/app/components/yh/useScrollSpy';
+import { normalizeTrekMedia } from '@tourism/shared';
 import { formatMonthRanges, camelKey } from './regionUtils';
 
 // Heavy, below-the-fold components load lazily to keep first paint fast
-const GalleryDisplay = lazy(() => import('@/app/components/GalleryDisplay'));
+const TrekMedia = lazy(() => import('@/app/components/TrekMedia'));
 const Footer = lazy(() => import('@/app/components/Footer'));
 
 const PHONE = '+977 9851134724';
@@ -116,8 +118,8 @@ export default function RegionPageClient({
   const locale = language === 'fr' ? 'fr-FR' : 'en-US';
   const fmt = (n) => (n === undefined || n === null || n === '' || isNaN(Number(n)) ? n : Number(n).toLocaleString(locale));
 
-  // Stream secondary data (treks, gallery) after first paint
-  const [secondary, setSecondary] = useState({ treks: null, regionGallery: undefined });
+  // Stream secondary data (treks, tours, gallery) after first paint
+  const [secondary, setSecondary] = useState({ treks: null, tours: [], regionGallery: undefined });
   useEffect(() => {
     if (!secondaryDataPromise) return undefined;
     let cancelled = false;
@@ -143,6 +145,7 @@ export default function RegionPageClient({
     () => (Array.isArray(secondary.treks) ? secondary.treks.map((tr) => getTranslatedTrek(tr, language) || tr) : []),
     [secondary.treks, language]
   );
+  const tours = useMemo(() => list(secondary.tours).map((tour) => getTranslatedTour(tour, language)), [secondary.tours, language]);
 
   const countrySlug = resolvedParams.country;
   const regionSlug = r.slug || resolvedParams.region;
@@ -215,6 +218,10 @@ export default function RegionPageClient({
     if (Array.isArray(gallery?.images) && gallery.images.length > 0) return gallery.images;
     return list(region?.gallery);
   }, [gallery, region]);
+  const photoSettings = useMemo(
+    () => normalizeTrekMedia('photos', region?.mediaDisplay?.photos, gallery?.settings),
+    [gallery, region]
+  );
 
   const overviewText = content.overview || r.description || r.shortDescription;
   const storyBlocks = [
@@ -373,6 +380,32 @@ export default function RegionPageClient({
             ))}
           </ul>
         )}
+      </>
+    ));
+  }
+
+  // Tours linked to this region in the admin; each card opens the tour page with its photos
+  if (tours.length > 0) {
+    add('tours', ui('nav.tours'), () => (
+      <>
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4 sm:mb-10">
+          <SectionHeader className="!mb-0" title={ui('toursTitle', { region: r.name })} intro={ui('toursIntro')} />
+          <Link href="/tours" className="text-sm font-semibold text-[var(--yh-copper-deep)] underline underline-offset-4">
+            {ui('allTours')}
+          </Link>
+        </div>
+        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {tours.map((tour) => (
+            <li key={tour._id || tour.slug}>
+              <TrekCard
+                trek={tour}
+                href={`/tours/${tour.slug}`}
+                daysLabel={ui(Number(tour.duration) === 1 ? 'day' : 'days')}
+                fromLabel={ui('from')}
+              />
+            </li>
+          ))}
+        </ul>
       </>
     ));
   }
@@ -841,14 +874,7 @@ export default function RegionPageClient({
       <>
         <SectionHeader title={ui('gallery')} />
         <Suspense fallback={<div className="h-72 animate-pulse rounded-xl bg-[var(--yh-mist)]" />}>
-          <GalleryDisplay
-            images={galleryImages}
-            title=""
-            layout={gallery?.settings?.layout || 'grid'}
-            showCaptions={gallery?.settings?.showCaptions !== false}
-            showThumbnails={gallery?.settings?.showThumbnails !== false}
-            autoPlay={gallery?.settings?.autoPlay || false}
-          />
+          <TrekMedia images={galleryImages} settings={photoSettings} kind="photos" title={r.name} />
         </Suspense>
       </>
     ));

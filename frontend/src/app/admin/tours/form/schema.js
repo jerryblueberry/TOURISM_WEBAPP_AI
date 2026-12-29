@@ -1,6 +1,7 @@
 import { Package, Camera, MapPin, DollarSign, ListChecks, CalendarDays, BedDouble, ScrollText, Search, Settings } from 'lucide-react';
 import { getAt, isBlank } from '@/components/admin/schemaForm/paths';
 import createSchemaEngine from '@/components/admin/schemaForm/engine';
+import { changedTrekMedia, storedTrekMedia } from '@/lib/trekMediaForm';
 
 /**
  * Single source of truth for the Tour form (same approach as the Region form).
@@ -84,7 +85,7 @@ export const TOUR_TABS = [
       },
     ],
   },
-  { id: 'gallery', label: 'Gallery', icon: Camera, title: 'Photo gallery', description: 'Photos shown on the tour page.', kind: 'gallery', neutral: true, sections: [] },
+  { id: 'gallery', label: 'Gallery', icon: Camera, title: 'Photo gallery', description: 'Photographs on the tour page. The large photo at the top is set under Basics.', kind: 'gallery', neutral: true, sections: [] },
   {
     id: 'location',
     label: 'Location',
@@ -360,10 +361,14 @@ const urlOf = (v) => (v && typeof v === 'object' ? v.url || '' : v || '');
 
 const engine = createSchemaEngine({
   tabs: TOUR_TABS,
-  extras: () => ({ gallery: [] }),
+  extras: () => ({ gallery: [], mediaDisplay: {}, savedMediaDisplay: {}, liveSlug: '' }),
   defaultFor: (field) => (field.path in DEFAULTS ? DEFAULTS[field.path] : undefined),
   fromApi: (merged, tour) => ({
     ...merged,
+    mediaDisplay: storedTrekMedia(tour),
+    savedMediaDisplay: storedTrekMedia(tour),
+    // The address that works right now, for the "View" button
+    liveSlug: tour.status === 'PUBLISHED' && tour.visible !== false ? tour.slug : '',
     heroImage: urlOf(tour.heroImage),
     seo: { ...merged.seo, ogImage: urlOf(tour.seo?.ogImage) },
     gallery: (Array.isArray(tour.gallery) ? tour.gallery : []).map(urlOf).filter(Boolean),
@@ -375,7 +380,14 @@ const engine = createSchemaEngine({
     visible: tour.visible !== false,
     featured: Boolean(tour.featured),
   }),
-  toApi: (payload, formData) => ({ ...payload, gallery: Array.isArray(formData.gallery) ? formData.gallery : [] }),
+  toApi: (payload, formData) => {
+    const mediaDisplay = changedTrekMedia(formData, ['photos']);
+    return {
+      ...payload,
+      ...(mediaDisplay.photos ? { mediaDisplay } : {}),
+      gallery: Array.isArray(formData.gallery) ? formData.gallery : [],
+    };
+  },
 });
 
 export const { tabFields, allFields, buildInitialData, buildFormData, toPayload, tabOfPath } = engine;

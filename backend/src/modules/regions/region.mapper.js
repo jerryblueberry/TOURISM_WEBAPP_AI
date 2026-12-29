@@ -1,3 +1,4 @@
+import { mergeTrekMedia, trekMediaErrors } from '@tourism/shared';
 import { AppError } from '../../lib/errors.js';
 
 /**
@@ -10,6 +11,7 @@ import { AppError } from '../../lib/errors.js';
  *                      featured, meta, translations
  *   content (JSON)     the long-form copy the public page reads (`overview`, `history`, `tips` …)
  *                      + a few flat keys other modules read directly (see FLAT_KEYS)
+ *                      + `content.mediaDisplay` = how the gallery photos look on the public page
  *                      + `content.details` = every other form field (see DETAIL_KEYS)
  *
  * `flattenRegion` reverses this so the admin form and the public pages see one flat document.
@@ -261,7 +263,15 @@ export function mapRegionWrite(body = {}, existing = null) {
   const isUpdate = Boolean(existing);
 
   // ---- JSON: content (long-form copy + flat keys + details)
-  let content = deepMerge(asObject(existing?.content), asObject(body.content));
+  const storedContent = asObject(existing?.content);
+  // mediaDisplay is written only through the validated top-level field
+  const { mediaDisplay: _ignored, ...incomingContent } = asObject(body.content);
+  let content = deepMerge(storedContent, incomingContent);
+  if (body.mediaDisplay !== undefined) {
+    const mediaErrors = trekMediaErrors(body.mediaDisplay, ['photos']);
+    if (Object.keys(mediaErrors).length) throw fail(mediaErrors);
+    content.mediaDisplay = mergeTrekMedia(storedContent.mediaDisplay, body.mediaDisplay);
+  }
 
   // Pull any legacy top-level keys into details so there is only ever one copy of each value.
   const details = { ...asObject(content.details) };
@@ -360,6 +370,7 @@ export function flattenRegion(region) {
     ...region,
     ...legacy,
     ...details,
+    ...(isPlainObject(content.mediaDisplay) ? { mediaDisplay: content.mediaDisplay } : {}),
     shortDescription: content.shortDescription || '',
     description: content.description || '',
     accessibility: content.accessibility || 'moderate',
@@ -396,7 +407,7 @@ export function toAdminRegionForm(region) {
   const content = asObject(flat.content);
   const copy = {};
   for (const [key, value] of Object.entries(content)) {
-    if (key === 'details' || key === 'stats' || FLAT_KEYS.includes(key) || LEGACY_TOP_LEVEL.includes(key)) continue;
+    if (key === 'details' || key === 'stats' || key === 'mediaDisplay' || FLAT_KEYS.includes(key) || LEGACY_TOP_LEVEL.includes(key)) continue;
     copy[key] = value;
   }
   const {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import Image from '@/components/SiteImage';
 import Link from 'next/link';
 import { useLanguage } from '@/app/contexts/LanguageContext';
@@ -10,6 +10,9 @@ import { getTranslatedTrek } from '@/lib/translationHelpers/trek';
 import { getTranslatedTour } from '@/lib/translationHelpers/tour';
 import { SectionHeader, TrekCard } from '@/app/components/yh/primitives';
 import StyleFilters from './StyleFilters';
+
+// Below the fold, so it loads separately from the rest of the page
+const TrekMedia = lazy(() => import('@/app/components/TrekMedia'));
 
 const PHONE = '+977 9851134724';
 
@@ -136,6 +139,8 @@ export default function StylePageContentClient({
   relatedStyles,
   heroImage,
   resolvedSearchParams,
+  photos = [],
+  photoSettings,
 }) {
   const { language } = useLanguage();
   const { t } = useTranslation();
@@ -393,6 +398,17 @@ export default function StylePageContentClient({
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+      )}
+
+      {photos.length > 0 && (
+        <section id="gallery" className="scroll-mt-24 border-t border-[var(--yh-line)] bg-white">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8">
+            <SectionHeader title={ui('gallery')} />
+            <Suspense fallback={<div className="h-72 animate-pulse rounded-xl bg-[var(--yh-mist)]" />}>
+              <TrekMedia images={photos} settings={photoSettings} kind="photos" title={translatedStyle.name} />
+            </Suspense>
           </div>
         </section>
       )}

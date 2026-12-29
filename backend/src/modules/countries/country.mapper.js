@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { mergeTrekMedia, trekMediaErrors } from '@tourism/shared';
 import { AppError } from '../../lib/errors.js';
 
 /**
@@ -10,6 +11,7 @@ import { AppError } from '../../lib/errors.js';
  *   columns            name, slug, code, image, gallery, status, visible, featured, meta, stats, translations
  *   content (JSON)     flat marketing fields the public site reads (flag, description, currency, …)
  *                      + the long-form `content.*` copy (overview, history, attractions, faqs, …)
+ *                      + `content.mediaDisplay` = how the gallery photos look on the public page
  *                      + `content.details` = every other form field (see DETAIL_KEYS)
  *
  * `flattenCountry` reverses this so the admin form and public pages see one flat document.
@@ -157,7 +159,14 @@ export function mapCountryWrite(body = {}, existing = null) {
 
   // ---- JSON: content (legacy flat keys + long-form copy + details)
   const baseContent = asObject(existing?.content);
-  let content = deepMerge(baseContent, asObject(body.content));
+  // mediaDisplay is written only through the validated top-level field
+  const { mediaDisplay: _ignored, ...incomingContent } = asObject(body.content);
+  let content = deepMerge(baseContent, incomingContent);
+  if (body.mediaDisplay !== undefined) {
+    const fields = trekMediaErrors(body.mediaDisplay, ['photos']);
+    if (Object.keys(fields).length) throw new AppError(Object.values(fields).join('. '), 400, { fields });
+    content.mediaDisplay = mergeTrekMedia(baseContent.mediaDisplay, body.mediaDisplay);
+  }
 
   for (const key of CONTENT_KEYS) {
     if (body[key] !== undefined) content[key] = body[key];
@@ -212,6 +221,7 @@ export function flattenCountry(country) {
     // every admin-form field stored under content.details
     ...details,
     _id: country._id || country.id,
+    ...(isPlainObject(content.mediaDisplay) ? { mediaDisplay: content.mediaDisplay } : {}),
     flag: content.flag || country.flag || '',
     shortDescription: content.shortDescription || country.shortDescription || '',
     description: content.description || country.description || '',

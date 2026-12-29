@@ -1,6 +1,6 @@
 import { AppError } from '../../lib/errors.js';
 import { normalizeStatus } from '../regions/region.mapper.js';
-import { BLOG_CATEGORIES, blogSlug, effectiveSeo, postWordCount, readingMinutes } from '@tourism/shared';
+import { BLOG_CATEGORIES, blogSlug, effectiveSeo, mergeTrekMedia, postWordCount, readingMinutes, trekMediaErrors } from '@tourism/shared';
 
 /**
  * Blog <-> database mapping.
@@ -10,7 +10,8 @@ import { BLOG_CATEGORIES, blogSlug, effectiveSeo, postWordCount, readingMinutes 
  *
  *   columns          title, slug, category, tags, excerpt, authorName, readingMinutes, featured, publishedAt,
  *                    featuredImage, related*Ids, status, visible, translations
- *   content (JSON)   sections[{ heading, body, bullets, image, imageAlt }], faqs[{ question, answer }], featuredImageAlt
+ *   content (JSON)   sections[{ heading, body, bullets, image, imageAlt }], faqs[{ question, answer }], featuredImageAlt,
+ *                    mediaDisplay (how the gallery photos look)
  *   meta (JSON)      seoTitle, seoDescription, keywords, ogImage, canonicalUrl, noindex   (only what the editor typed)
  *
  * Writes only touch the keys present in the request (a `{ visible: false }` PATCH leaves the rest alone) and
@@ -116,6 +117,8 @@ export function validateBlog(body, existing, now = new Date()) {
   }
   if (Array.isArray(body.faqs) && body.faqs.length > MAX_FAQS) errors.faqs = `A post can have at most ${MAX_FAQS} questions`;
 
+  if (has(body, 'mediaDisplay')) Object.assign(errors, trekMediaErrors(body.mediaDisplay, ['photos']));
+
   for (const key of ['relatedTrekIds', 'relatedRegionIds', 'relatedCountryIds']) {
     if (has(body, key) && Array.isArray(body[key]) && body[key].length > MAX_RELATED) errors[key] = `Choose at most ${MAX_RELATED}`;
   }
@@ -181,6 +184,7 @@ export function mapBlogWrite(body = {}, existing = null, now = new Date()) {
   if (has(body, 'sections')) setContent('sections', cleanSections(body.sections));
   if (has(body, 'faqs')) setContent('faqs', cleanFaqs(body.faqs));
   if (has(body, 'featuredImageAlt')) setContent('featuredImageAlt', text(body.featuredImageAlt, 200));
+  if (has(body, 'mediaDisplay')) setContent('mediaDisplay', mergeTrekMedia(content.mediaDisplay, body.mediaDisplay));
   if (contentTouched || isCreate) {
     if (JSON.stringify(content).length > MAX_BYTES) throw new AppError('This post has too much content to save.', 413);
     data.content = content;
@@ -244,6 +248,7 @@ export function flattenBlog(row) {
     featuredImageAlt: content.featuredImageAlt || '',
     sections: cleanSections(content.sections),
     faqs: cleanFaqs(content.faqs),
+    ...(isObj(content.mediaDisplay) ? { mediaDisplay: content.mediaDisplay } : {}),
     relatedTrekIds: row.relatedTrekIds || [],
     relatedRegionIds: row.relatedRegionIds || [],
     relatedCountryIds: row.relatedCountryIds || [],

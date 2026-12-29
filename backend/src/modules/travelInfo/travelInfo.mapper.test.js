@@ -39,6 +39,15 @@ const thrown = (fn) => {
 };
 
 describe('travel info mapper: write', () => {
+  it('saves how the photos look, keeps it on other edits and rejects unknown settings', () => {
+    const existing = { id: 'g1', title: 'Visa', slug: 'visa', category: 'visa', content: { description: 'Hello', mediaDisplay: { photos: { layout: 'grid', columns: 4 } } } };
+    const data = mapTravelInfoWrite({ mediaDisplay: { photos: { layout: 'masonry' } } }, existing);
+    expect(data.content.description).toBe('Hello');
+    expect(flattenTravelInfo({ ...existing, ...data }).mediaDisplay.photos).toMatchObject({ layout: 'masonry', columns: 4 });
+    expect(mapTravelInfoWrite({ description: 'New' }, existing).content.mediaDisplay).toEqual(existing.content.mediaDisplay);
+    expect(thrown(() => mapTravelInfoWrite({ mediaDisplay: { photos: { layout: 'spiral' } } }, existing)).status).toBe(400);
+  });
+
   it('splits the flat document into columns and JSON buckets', () => {
     const d = mapTravelInfoWrite(form);
     expect(d).toMatchObject({

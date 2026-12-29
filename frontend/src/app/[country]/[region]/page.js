@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { apiGet, withMongoId, itemFromResponse, listFromResponse } from '@/lib/apiClient';
-import { getCachedRegionTreks, getCachedRegionGallery } from '@/lib/cache';
+import { getCachedRegionTreks, getCachedRegionTours, getCachedRegionGallery } from '@/lib/cache';
 import { getTranslatedCountry } from '@/lib/translationHelpers/country';
 import { getTranslatedRegion } from '@/lib/translationHelpers/region';
 import { getTranslatedTrek } from '@/lib/translationHelpers/trek';
+import { getTranslatedTour } from '@/lib/translationHelpers/tour';
 import { getLanguageFromCookies } from '@/lib/translationHelpers';
 import {
   generateMetadata as generateSEOMetadata,
@@ -109,8 +110,9 @@ export async function generateMetadata({ params }) {
 }
 
 async function loadSecondaryData(countrySlug, regionSlug, regionId, language) {
-  const [treks, regionGallery] = await Promise.all([
+  const [treks, tours, regionGallery] = await Promise.all([
     getCachedRegionTreks(countrySlug, regionSlug),
+    getCachedRegionTours(regionId),
     getCachedRegionGallery(regionId),
   ]);
 
@@ -118,6 +120,7 @@ async function loadSecondaryData(countrySlug, regionSlug, regionId, language) {
 
   return {
     treks: serializeForClient(translatedTreks.map(toCardFields)),
+    tours: serializeForClient(tours.map((tour) => toCardFields(getTranslatedTour(tour, language)))),
     regionGallery: regionGallery ? serializeForClient(regionGallery) : null,
   };
 }

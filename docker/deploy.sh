@@ -103,6 +103,9 @@ else
 
   echo "==> Warming the new pages while $CURRENT stays live"
   warm frontend_next
+  # Trek galleries load while scrolling, so their photos are not in the page code that `warm` reads.
+  # Every public gallery is prepared in all its sizes here.
+  dc_next "$TAG" exec -T backend_next node scripts/warm-gallery-photos.js || true
 
   echo "==> Sending visitors to the new version"
   write_upstreams backend-next:4000 frontend-next:3000

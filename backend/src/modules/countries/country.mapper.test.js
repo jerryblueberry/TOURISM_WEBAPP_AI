@@ -37,6 +37,16 @@ describe('country mapper', () => {
     expect(flat._id).toBe('c1');
   });
 
+  it('saves how the photos look, keeps it on other edits and rejects unknown settings', () => {
+    const existing = { id: 'c1', name: 'India', slug: 'india', code: 'IND', content: { overview: 'Hello', mediaDisplay: { photos: { layout: 'grid', columns: 4 } } } };
+    const data = mapCountryWrite({ mediaDisplay: { photos: { layout: 'masonry' } } }, existing);
+    expect(data.content.overview).toBe('Hello');
+    expect(flattenCountry({ ...existing, ...data }).mediaDisplay.photos).toMatchObject({ layout: 'masonry', columns: 4 });
+    const other = mapCountryWrite({ capital: 'Delhi', content: { mediaDisplay: { photos: { layout: 'spiral' } } } }, existing);
+    expect(other.content.mediaDisplay).toEqual(existing.content.mediaDisplay);
+    expect(() => mapCountryWrite({ mediaDisplay: { photos: { layout: 'spiral' } } }, existing)).toThrow(/display setting/);
+  });
+
   it('merges partial updates instead of wiping existing JSON', () => {
     const existing = { id: 'c1', name: 'India', slug: 'india', code: 'IND', ...mapCountryWrite(form, null) };
     const patch = mapCountryWrite(

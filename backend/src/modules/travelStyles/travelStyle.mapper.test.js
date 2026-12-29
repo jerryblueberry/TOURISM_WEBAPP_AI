@@ -31,6 +31,15 @@ const thrown = (fn) => {
 };
 
 describe('travel style mapper: write', () => {
+  it('saves how the photos look, keeps it on other edits and rejects unknown settings', () => {
+    const existing = { id: 's1', name: 'Peak', slug: 'peak', settings: { category: 'Adventure' }, content: { tagline: 'Hello', mediaDisplay: { photos: { layout: 'grid', columns: 4 } } } };
+    const data = mapTravelStyleWrite({ mediaDisplay: { photos: { layout: 'masonry' } } }, existing);
+    expect(data.content.tagline).toBe('Hello');
+    expect(flattenTravelStyle({ ...existing, ...data }).mediaDisplay.photos).toMatchObject({ layout: 'masonry', columns: 4 });
+    expect(mapTravelStyleWrite({ tagline: 'New' }, existing).content.mediaDisplay).toEqual(existing.content.mediaDisplay);
+    expect(thrown(() => mapTravelStyleWrite({ mediaDisplay: { photos: { layout: 'spiral' } } }, existing)).status).toBe(400);
+  });
+
   it('splits the flat document into columns and JSON buckets', () => {
     const d = mapTravelStyleWrite(form);
     expect(d).toMatchObject({ name: 'Peak Climbing', slug: 'peak-climbing', status: 'PUBLISHED', visible: true });

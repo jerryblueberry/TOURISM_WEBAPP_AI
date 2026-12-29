@@ -18,7 +18,7 @@ export const COUNTRY_TABS = [
 
 export const COUNTRY_TAB_INFO = {
   basic: 'Name, URL, code, descriptions and the hero image. Name and code are required.',
-  gallery: 'Photos shown in the country gallery.',
+  gallery: 'Photographs on the country page. The large photo at the top is set under Basics.',
   geographic: 'Capital, size, coordinates, topography and neighbours.',
   travel: 'Currency, time zone, languages, visas and vaccinations.',
   climate: 'General climate, best months and seasons.',

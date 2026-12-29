@@ -6,11 +6,12 @@ import { ShowcaseCarouselSection } from './ShowcaseCarousel';
 
 const DIFFICULTIES = ['easy', 'moderate', 'challenging', 'strenuous'];
 
-function tourCard(tour, sizes, t, language) {
+function tourCard(tour, sizes, t, language, priority = false) {
   return (
     <TrekCard
       href={tour.href}
       sizes={sizes}
+      priority={priority}
       daysLabel={t(tour.duration === 1 ? 'navbar.day' : 'navbar.days')}
       trek={{
         title: tour.title[language],
@@ -41,7 +42,8 @@ export default function HomeFeaturedTours({ tours, full = false }) {
         title={t('home.showcaseTours.allHeading')}
         intro={t('home.showcaseTours.description')}
         items={tours}
-        renderCard={renderCard}
+        // The first photos are on screen when /tours opens
+        renderCard={(tour, sizes, index) => tourCard(tour, sizes, t, language, index < 2)}
       />
     );
   }

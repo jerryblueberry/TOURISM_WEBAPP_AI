@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
+import Link from 'next/link';
+import { ExternalLink } from 'lucide-react';
+import { PhotoDisplaySettings } from '@/components/admin/MediaDisplaySettings';
 import SchemaForm from '@/components/admin/schemaForm/SchemaForm';
 import { TRAVEL_STYLE_ENGINE, validateTravelStyle } from './schema';
 import { STYLE_SUGGESTIONS, styleCategoryLabel } from '@/lib/travelStyleCategories';
@@ -29,19 +32,32 @@ function useTravelStyleRefs({ search, isEdit, setFormData }) {
   return { refs: {} };
 }
 
+function viewOnWebsite(formData) {
+  if (!formData.liveSlug) return null;
+  return (
+    <Link href={`/styles/${formData.liveSlug}`} target="_blank" rel="noreferrer" className="admin-btn admin-btn-ghost">
+      <ExternalLink className="h-4 w-4" aria-hidden /> View
+    </Link>
+  );
+}
+
 const TRAVEL_STYLE_FORM = {
   singular: 'style',
   plural: 'Styles',
   apiPath: '/api/travel-styles',
   listHref: '/admin/styles',
   galleryEntity: 'travelStyle',
+  GallerySettings: PhotoDisplaySettings,
   engine: TRAVEL_STYLE_ENGINE,
   validate: validateTravelStyle,
   nameField: 'name',
   slugField: 'slug',
-  maxGalleryImages: 20,
+  maxGalleryImages: 40,
   describeNew: 'Create a travel style, a way of grouping treks and tours such as "Peak Climbing". Enter the name, then draft each tab from it. French text is added with the EN / FR switch.',
-  describeEdit: (name) => `Editing ${name || 'style'}. Draft a tab from the style name, then press Update to save.`,
+  editTitle: (data) => data.name,
+  stay: true,
+  describeEdit: () => 'Changes go live when you press Update style.',
+  extraActions: viewOnWebsite,
   emptyHint: 'Fill in the name to get started',
   useRefs: useTravelStyleRefs,
   translationContext: (data) =>

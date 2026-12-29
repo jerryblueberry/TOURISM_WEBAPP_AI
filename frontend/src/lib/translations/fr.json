@@ -456,6 +456,7 @@
       "nav": {
         "overview": "Aperçu",
         "treks": "Treks",
+        "tours": "Circuits",
         "places": "Lieux",
         "trekking": "Trekking",
         "climate": "Climat",
@@ -492,6 +493,10 @@
       "treksTitle": "Treks en {region}",
       "treksIntro": "Les itinéraires que notre équipe propose ici, des plus accessibles aux plus engagés.",
       "allTreks": "Tous les treks en {country}",
+      "toursTitle": "Circuits : {region}",
+      "toursIntro": "Ouvrez un circuit pour voir ses photos et tous les détails.",
+      "allTours": "Tous les circuits",
+      "day": "jour",
       "days": "jours",
       "from": "À partir de",
       "trekkingTitle": "Trekking et activités",
@@ -1484,6 +1489,7 @@
     "ctaTitle": "Planifier un voyage {name}",
     "ctaBody": "Indiquez vos dates et votre expérience. Un guide local à Katmandou vous aidera à choisir le bon itinéraire.",
     "ctaCall": "Appeler",
+    "gallery": "Galerie photo",
     "whyTitle": "Pourquoi choisir {name}",
     "faqTitle": "Questions sur {name}"
   },
@@ -2065,6 +2071,7 @@
     "detail": {
       "home": "Accueil",
       "blog": "Blog",
+      "gallery": "Galerie photo",
       "onThisPage": "Dans cet article",
       "by": "Par",
       "published": "Publié le",
