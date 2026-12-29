@@ -3,9 +3,15 @@ import { prisma } from '../../../lib/prisma.js';
 import { getChatbotConfig } from '../config.js';
 import { embedBatch } from '../embeddings.js';
 import { getVectorStore } from '../stores/index.js';
+import { groupPages } from '../stores/types.js';
+import { flagAnswers } from '../knowledge/checks.js';
 import { clearAnswerCache } from '../cache.js';
 import { createId, hashText } from '../utils/id.js';
-import { loadAllSourceDocs, entryToDoc } from './loaders.js';
+import { ALL_ENTITY_TYPES, loadAllSourceDocs, entryToDoc } from './loaders.js';
+import { clearPlaces } from '../retrieval/places.js';
+
+/** Raise this when a release changes what is read or how it is written down. The website is then re-read once. */
+export const KNOWLEDGE_VERSION = 2;
 
 const TYPE_LABEL = {
   trek: 'Trek',
@@ -13,6 +19,7 @@ const TYPE_LABEL = {
   country: 'Country',
   region: 'Region',
   company: 'Company',
+  page: 'Company page',
   blog: 'Blog post',
   travelInfo: 'Travel info',
   style: 'Travel style',
@@ -27,8 +34,8 @@ function withContextHeader(doc) {
   return `${header}\n${doc.pageContent}`;
 }
 
-/** Split documents into chunks, embed them and write them to the vector store. */
-export async function indexDocs(docs, { store = getVectorStore() } = {}) {
+/** Split documents into the pieces that are stored, without embedding them yet. */
+export async function prepareChunks(docs) {
   const cfg = getChatbotConfig();
   const splitter = new RecursiveCharacterTextSplitter({
     chunkSize: cfg.chunkSize,
@@ -57,38 +64,40 @@ export async function indexDocs(docs, { store = getVectorStore() } = {}) {
           href: doc.href,
           trekSlug: doc.entityType === 'trek' ? doc.slug : undefined,
         },
-        _raw: content,
       });
     }
   }
+  return prepared;
+}
 
+async function storeChunks(prepared, store) {
   const vectors = await embedBatch(
-    prepared.map((p) => p._raw),
+    prepared.map((p) => p.content),
     32
   );
-  const chunks = prepared.map((p, i) => {
-    const { _raw, ...rest } = p;
-    return { ...rest, embedding: vectors[i] };
-  });
+  const chunks = prepared.map((p, i) => ({ ...p, embedding: vectors[i] }));
   const summary = await store.upsertChunks(chunks);
   return { chunks: chunks.length, ...summary };
 }
 
-/**
- * Remove chunks of kinds we just reloaded whose item no longer exists (deleted, hidden or unpublished),
- * so the assistant stops answering from content that is no longer on the website.
- */
-export async function pruneMissing(docs, types, { store = getVectorStore() } = {}) {
-  const keep = new Set(docs.map((d) => `${d.entityType}:${d.entityId}`));
-  const existing = await store.entityIds(types);
-  let removed = 0;
-  for (const { entityType, entityId } of existing) {
-    if (!keep.has(`${entityType}:${entityId}`)) {
-      await store.deleteByEntity(entityType, entityId);
-      removed += 1;
-    }
+/** Embed documents and write them to the vector store. */
+export async function indexDocs(docs, { store = getVectorStore() } = {}) {
+  return storeChunks(await prepareChunks(docs), store);
+}
+
+/** What is on the website now against what is stored: [{ entityType, entityId, title, href, change }]. */
+export async function comparePages(prepared, types, { store = getVectorStore() } = {}) {
+  const site = new Map(groupPages(prepared).map((p) => [`${p.entityType}:${p.entityId}`, p]));
+  const stored = new Map((await store.pages(types)).map((p) => [`${p.entityType}:${p.entityId}`, p]));
+  const out = [];
+  const add = (p, change) => out.push({ entityType: p.entityType, entityId: p.entityId, title: p.title, slug: p.slug, href: p.href, change });
+  for (const [key, p] of site) {
+    const before = stored.get(key);
+    if (!before) add(p, 'new');
+    else if (before.hashes.join() !== p.hashes.join()) add(p, 'edited');
   }
-  return removed;
+  for (const [key, p] of stored) if (!site.has(key)) add(p, 'removed');
+  return out;
 }
 
 /** Remember when each kind of content was last read, so the admin page can say what has changed since. */
@@ -100,18 +109,46 @@ export async function recordSync(types, db = prisma, now = () => new Date()) {
   const stamp = now().toISOString();
   for (const t of types) sync[t] = stamp;
   features.chatbotSync = sync;
+  if (ALL_ENTITY_TYPES.every((t) => types.includes(t))) features.chatbotKnowledgeVersion = KNOWLEDGE_VERSION;
   await db.companySettings.update({ where: { id: 'company' }, data: { features } });
 }
 
-export async function ingestKnowledge({ entityTypes } = {}) {
-  const { docs, types } = await loadAllSourceDocs({ entityTypes });
-  const summary = await indexDocs(docs);
-  const removed = await pruneMissing(docs, types);
-  await recordSync(types);
-  clearAnswerCache();
-  const result = { ...summary, deleted: (summary.deleted || 0) + removed, types };
-  console.log('[ingest]', result);
+/** True after a release that changed what the assistant reads, until the website has been read again. */
+export async function knowledgeOutdated(db = prisma) {
+  const company = await db.companySettings.findUnique({ where: { id: 'company' }, select: { features: true } });
+  return Boolean(company) && company.features?.chatbotKnowledgeVersion !== KNOWLEDGE_VERSION;
+}
+
+/** `entityId` limits the read to one page. Only pages that changed are learned again. */
+export async function ingestKnowledge({ entityTypes, entityId } = {}) {
+  const store = getVectorStore();
+  const loaded = await loadAllSourceDocs({ entityTypes });
+  const { types } = loaded;
+  const docs = entityId ? loaded.docs.filter((d) => d.entityId === entityId) : loaded.docs;
+  // After a release everything can look different, although nobody edited a page.
+  const newFormat = await knowledgeOutdated().catch(() => false);
+
+  const prepared = await prepareChunks(docs);
+  const changes = (await comparePages(prepared, types, { store })).filter((c) => !entityId || c.entityId === entityId);
+  const changed = new Set(changes.map((c) => `${c.entityType}:${c.entityId}`));
+  const summary = await storeChunks(prepared.filter((p) => changed.has(`${p.entityType}:${p.entityId}`)), store);
+  for (const c of changes) if (c.change === 'removed') await store.deleteByEntity(c.entityType, c.entityId);
+
+  if (!entityId) await recordSync(types);
+  if (!newFormat) await flagAnswers(changes).catch((err) => console.error('[ingest] could not mark answers to check:', err.message));
+  if (changes.length) {
+    clearAnswerCache();
+    clearPlaces();
+  }
+  const result = { ...summary, chunks: prepared.length, types, changes: changes.filter((c) => c.entityType !== 'custom') };
+  console.log('[ingest]', { chunks: result.chunks, types: types.length, changed: changes.map((c) => `${c.change} ${c.entityType}: ${c.title}`) });
   return result;
+}
+
+/** What an update would change, without changing anything. */
+export async function pendingChanges({ entityTypes } = {}) {
+  const { docs, types } = await loadAllSourceDocs({ entityTypes: entityTypes || ALL_ENTITY_TYPES.filter((t) => t !== 'custom') });
+  return comparePages(await prepareChunks(docs), types);
 }
 
 /** Make one team answer searchable right away (or stop using it when it is switched off). */

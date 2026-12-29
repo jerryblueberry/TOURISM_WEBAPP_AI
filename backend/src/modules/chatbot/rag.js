@@ -17,6 +17,7 @@ import {
 import { continuesFlow, currentFlow, resumeLabel, splitTurns } from './agent/flow.js';
 import { buildSmalltalkReply, looksLikeSmalltalk } from './generation/smalltalk.js';
 import { parsePagePath } from './generation/pageContext.js';
+import { clarifyAnswer, understand } from './retrieval/understand.js';
 
 /**
  * Public ask entry — RAG or agent mode from config.
@@ -78,15 +79,24 @@ export async function askTrekBot({
   const withResume = (result) =>
     resume ? { ...result, suggestedFollowUps: [resume, ...(result.suggestedFollowUps || [])].slice(0, 3) } : result;
 
+  const asked = await understand({ question, history: chat, page, trekSlug: slug });
+  if (asked.clarify) {
+    const { topic, question: about, options } = asked.clarify;
+    // Kept on the message, so the traveller's reply is joined to the question it answers.
+    return withResume({ answer: clarifyAnswer(asked.clarify), sources: [], pages: [], suggestedFollowUps: [], choices: options, clarify: { topic, question: about } });
+  }
+
   if (cfg.mode === 'agent') {
-    const result = await runAgent({ question, trekSlug: slug, page, history, chatSessionId });
+    const result = await runAgent({ question: asked.question, asked, trekSlug: slug, page, history, chatSessionId });
     if (!debug) delete result.debug;
     return withResume(result);
   }
 
-  const retrieval = await retrieve({ question, trekSlug: slug, k: k || cfg.topK, history: chat, page });
+  const retrieval = await retrieve({ question: asked.question, asked, trekSlug: slug, k: k || cfg.topK, history: chat, page });
   const generated = await generateAnswer({
-    question,
+    question: asked.question,
+    asked,
+    facts: retrieval.facts,
     chunks: retrieval.chunks,
     empty: retrieval.empty,
     page,
@@ -95,6 +105,6 @@ export async function askTrekBot({
 
   return withResume({
     ...generated,
-    ...(debug ? { debug: retrieval.debug } : {}),
+    ...(debug ? { debug: { ...retrieval.debug, asked, chunks: retrieval.chunks } } : {}),
   });
 }

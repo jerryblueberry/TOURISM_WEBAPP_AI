@@ -16,9 +16,9 @@ export async function getOrCreateSession({ anonymousId, trekSlug } = {}) {
 }
 
 export async function appendMessage(sessionId, { role, content, sources = [], meta = {} }) {
-  return prisma.chatMessage.create({
-    data: { sessionId, role, content, sources, meta },
-  });
+  const message = await prisma.chatMessage.create({ data: { sessionId, role, content, sources, meta } });
+  await prisma.chatSession.update({ where: { id: sessionId }, data: { lastMessageAt: message.createdAt } });
+  return message;
 }
 
 export async function getRecentMessages(sessionId, limit) {

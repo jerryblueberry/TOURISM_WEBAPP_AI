@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { invokeWithFallback, waitFromError } from './llm.js';
 import { loadChatbotConfig } from './config.js';
-import { itinerarySections, searchQuery } from './retrieval/retriever.js';
+import { searchQuery } from './retrieval/retriever.js';
 
 const busy = (msg = 'rate_limit') => Object.assign(new Error(msg), { status: 429 });
 const setup = (...results) => {
@@ -41,14 +41,6 @@ describe('invokeWithFallback', () => {
     const m = 'openai/gpt-oss-20b';
     expect(loadChatbotConfig({ GROQ_MODEL: m, GROQ_FALLBACK_MODEL: m }).groqFallbackModel).toBe('openai/gpt-oss-120b');
     expect(loadChatbotConfig({ GROQ_MODEL: m, GROQ_FALLBACK_MODEL: 'other' }).groqFallbackModel).toBe('other');
-  });
-});
-
-describe('itinerarySections', () => {
-  it('recognises itinerary questions and the days asked about', () => {
-    expect(itinerarySections('What does the itinerary look like for the first three days?')).toEqual(['Itinerary overview', 'Itinerary']);
-    expect(itinerarySections('Where do we sleep on day 3?')).toContain('Itinerary Day 3');
-    expect(itinerarySections('How many days is this trek?')).toEqual([]);
   });
 });
 

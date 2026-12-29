@@ -37,7 +37,9 @@ export async function updateEntry(id, body, { db = prisma, index = defaultIndex 
     const dupe = await db.knowledgeEntry.findFirst({ where: { question: { equals: value.question, mode: 'insensitive' }, NOT: { id } } });
     if (dupe) fail({ question: 'You already have an answer for this question. Edit that one instead.' });
   }
-  const entry = await db.knowledgeEntry.update({ where: { id }, data: value });
+  // Editing the text counts as having checked it. Switching it on or off does not.
+  const edited = value.question !== undefined || value.answer !== undefined;
+  const entry = await db.knowledgeEntry.update({ where: { id }, data: { ...value, ...(edited || body.checked === true ? { checkReason: null } : {}) } });
   await index.sync(entry);
   return entry;
 }

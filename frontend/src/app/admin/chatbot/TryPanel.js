@@ -3,16 +3,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { Send } from 'lucide-react';
 import { SAMPLE_QUESTIONS, sourceLabel } from '@tourism/shared';
-import { Button, Callout, ErrorState, StatusPill, Surface } from '@/components/admin/ui';
+import useAdminData from '@/hooks/useAdminData';
+import { Button, Callout, ErrorState, FilterSelect, StatusPill, Surface } from '@/components/admin/ui';
 import ChatMarkdown from '@/components/chat/ChatMarkdown';
-import { send } from './api';
+import { BASE, send } from './api';
 
 const CONFIDENCE = { high: { label: 'Confident', tone: 'success' }, medium: { label: 'Fairly sure', tone: 'info' }, low: { label: 'Not sure', tone: 'warning' } };
+
+/** Kinds of page where a question like "how long is it?" means that page. */
+const PAGE_TYPES = ['trek', 'tour', 'region', 'country'];
 
 /** Ask the real assistant a question and see what it answers and why. Nothing is saved to conversations. */
 export default function TryPanel({ seed, onWriteAnswer }) {
   const [question, setQuestion] = useState(seed?.question || '');
   const [state, setState] = useState({ busy: false, result: null, error: null, asked: '' });
+  const [pagePath, setPagePath] = useState('');
+  const { data: known } = useAdminData(`${BASE}/knowledge/pages`);
   const lastSeed = useRef(null);
 
   async function ask(text = question) {
@@ -21,7 +27,7 @@ export default function TryPanel({ seed, onWriteAnswer }) {
     setQuestion(q);
     setState({ busy: true, result: null, error: null, asked: q });
     try {
-      const result = await send('POST', '/test', { question: q }, 'The assistant could not answer');
+      const result = await send('POST', '/test', { question: q, ...(pagePath ? { pagePath } : {}) }, 'The assistant could not answer');
       setState({ busy: false, result, error: null, asked: q });
     } catch (e) {
       setState({ busy: false, result: null, error: e.message, asked: q });
@@ -80,6 +86,25 @@ export default function TryPanel({ seed, onWriteAnswer }) {
               </button>
             ))}
           </div>
+          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+            <span className="shrink-0 text-[color:var(--admin-fg-secondary)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
+              Asked from
+            </span>
+            <FilterSelect value={pagePath} onChange={setPagePath} label="The page the traveller is on" className="sm:w-80">
+              <option value="">The home page</option>
+              {PAGE_TYPES.map((type) => (
+                <optgroup key={type} label={sourceLabel(type)}>
+                  {(known?.pages || [])
+                    .filter((p) => p.entityType === type && p.href)
+                    .map((p) => (
+                      <option key={p.entityId} value={p.href}>
+                        {p.title}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </FilterSelect>
+          </div>
           <p className="text-[color:var(--admin-fg-muted)]" style={{ fontSize: 'var(--admin-text-xs)' }}>
             This is the real assistant. Tests are not saved as conversations.
           </p>
@@ -119,6 +144,11 @@ export default function TryPanel({ seed, onWriteAnswer }) {
             <div className="text-[color:var(--admin-fg)]" style={{ fontSize: 'var(--admin-text-sm)', lineHeight: 1.6 }}>
               <ChatMarkdown text={r.answer} />
             </div>
+            {r.choices?.length > 0 && (
+              <p className="mt-3 text-[color:var(--admin-fg-muted)]" style={{ fontSize: 'var(--admin-text-xs)' }}>
+                Travellers can tap one of these: {r.choices.join(' · ')}
+              </p>
+            )}
             {r.pages?.length > 0 && (
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <span className="text-[color:var(--admin-fg-muted)]" style={{ fontSize: 'var(--admin-text-xs)' }}>

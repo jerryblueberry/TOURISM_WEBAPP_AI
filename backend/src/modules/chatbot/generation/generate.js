@@ -3,10 +3,12 @@ import { invokeWithFallback } from '../llm.js';
 import { wrapUntrustedContext, sanitizeOutput } from '../guardrails.js';
 import { getChatbotSettings } from '../settings.js';
 import { ChatbotError } from '../errors.js';
-import { CONTACT_INTENT, busyAnswer, contactContext, emptyAnswer, enforceKnownContacts } from './contact.js';
+import { CONTACT_INTENT, busyAnswer, contactContext, contactLines, emptyAnswer, enforceKnownContacts } from './contact.js';
 import { ASSISTANT_VOICE, STRUCTURED_REPLY_HINT } from './voice.js';
 import { travelerFollowUps } from './followUps.js';
 import { pageFollowUps, pageHint } from './pageContext.js';
+import { suggest } from './suggestions.js';
+import { completeItinerary, dropUnsupported } from './verify.js';
 import { cleanReplyText, keepKnownLinks, pagesFor, parseReply, replyFormat } from './reply.js';
 
 const SYSTEM = `${ASSISTANT_VOICE}
@@ -32,22 +34,16 @@ function mapSources(chunks) {
   return out;
 }
 
-const DEFAULT_FOLLOW_UPS = [
-  'Where is your Kathmandu office?',
-  'Which trek is best for beginners?',
-  'How do I book with you?',
-];
-
 /** The last few turns, so "how long is it?" is understood. Booking turns hold personal details and are left out. */
 function recentTurns(history = []) {
   return splitTurns(history)
-    .chat.filter((m) => ['user', 'assistant'].includes(m.role))
+    .chat.filter((m) => ['user', 'assistant', 'team'].includes(m.role))
     .slice(-4)
-    .map((m) => ({ role: m.role, content: cleanReplyText(m.content).slice(0, 500) }))
+    .map((m) => ({ role: m.role === 'team' ? 'assistant' : m.role, content: cleanReplyText(m.content).slice(0, 500) }))
     .filter((m) => m.content);
 }
 
-export async function buildMessages({ system = SYSTEM, question, chunks = [], page, history }) {
+async function buildMessages({ question, chunks = [], page, history }) {
   const { notes } = await getChatbotSettings();
   const hint = pageHint(page);
   const context = [
@@ -56,7 +52,7 @@ export async function buildMessages({ system = SYSTEM, question, chunks = [], pa
     hint,
   ].filter(Boolean);
   return [
-    { role: 'system', content: `${system}\n\nCONTEXT:\n${context.join('\n\n')}` },
+    { role: 'system', content: `${SYSTEM}\n\nCONTEXT:\n${context.join('\n\n')}` },
     ...recentTurns(history),
     { role: 'user', content: question },
   ];
@@ -76,19 +72,19 @@ async function askModel(messages) {
   }, { reasoningEffort: 'low' });
 }
 
-export async function generateAnswer({ question, chunks = [], empty, page, history }) {
+/** Honest reply when we do not have the detail: one sentence, how to reach us, and questions we can answer. */
+async function notCovered({ sentence, asked, chunks }) {
+  const { contact } = await getChatbotSettings();
+  const { questions, pages } = await suggest({ asked, chunks });
+  const hasContact = contact.email && sentence?.includes(contact.email);
+  const answer = !sentence ? await emptyAnswer() : hasContact ? sentence : `${sentence}\n\n${contactLines(contact, ['phone', 'whatsapp', 'email']).join('\n')}`;
+  return { answer, sources: mapSources(chunks).slice(0, 6), pages, status: 'not_covered', confidence: 'low', suggestedFollowUps: travelerFollowUps(questions) };
+}
+
+/** `asked` is what understand() made of the question; `facts` are the live details of the treks it names. */
+export async function generateAnswer({ question, asked, facts = [], chunks = [], empty, page, history }) {
   const notes = empty ? [] : chunks;
   const settings = await getChatbotSettings();
-  const nothingKnown = {
-    sources: [],
-    pages: [],
-    confidence: 'low',
-    suggestedFollowUps: travelerFollowUps(pageFollowUps(page), DEFAULT_FOLLOW_UPS),
-  };
-  // Contact details and team notes are always known, even when the search found nothing.
-  if (!notes.length && !settings.notes && !CONTACT_INTENT.test(question)) {
-    return { ...nothingKnown, answer: await emptyAnswer() };
-  }
 
   let raw;
   try {
@@ -100,18 +96,47 @@ export async function generateAnswer({ question, chunks = [], empty, page, histo
   }
 
   const reply = parseReply(raw);
-  if (!reply.answer) return { ...nothingKnown, answer: await emptyAnswer() };
+  const known = [settings.notes, ...notes.map((c) => c.content)].join('\n');
+
+  if (reply.status === 'unrelated' && !asked?.topic && !asked?.places?.length) {
+    const { questions } = await suggest();
+    const answer = await enforceKnownContacts(sanitizeOutput(reply.answer), known);
+    return { answer, sources: [], pages: [], status: 'unrelated', confidence: 'high', suggestedFollowUps: travelerFollowUps(questions) };
+  }
+
+  let { answer, confidence } = reply;
+  // With nothing found, only our contact details and team notes can back up an answer.
+  if (!notes.length && !settings.notes && !CONTACT_INTENT.test(question)) return notCovered({ asked, chunks: [] });
+  const isItinerary = asked?.topic === 'itinerary' && facts.length === 1;
+  if (isItinerary) {
+    const checked = completeItinerary(answer, facts, asked.days);
+    if (!checked.complete && confidence === 'high') confidence = 'medium';
+    answer = checked.answer;
+  } else if (!answer || reply.status === 'not_covered') {
+    const sentence = answer && (await enforceKnownContacts(sanitizeOutput(dropUnsupported(answer, known).answer), known));
+    return notCovered({ sentence, asked, chunks: notes });
+  }
+
+  // Numbers the traveller mentioned may be repeated back to them.
+  const basis = [known, question, ...recentTurns(history).filter((m) => m.role === 'user').map((m) => m.content)].join('\n');
+  const checked = dropUnsupported(answer, basis);
+  if (checked.dropped) {
+    console.warn('[chatbot] removed facts that are not in our content');
+    if (!checked.answer) return notCovered({ asked, chunks: notes });
+    answer = checked.answer;
+    confidence = 'low';
+  }
 
   const picked = (reply.usedSources || []).map((n) => notes[n - 1]).filter(Boolean);
-  const pages = reply.confidence === 'low' ? [] : pagesFor(reply.usedSources ? picked : notes.slice(0, 1), page);
-  const known = [settings.notes, ...notes.map((c) => c.content)].join('\n');
-  const answer = await enforceKnownContacts(sanitizeOutput(reply.answer), known);
+  const pages = confidence === 'low' ? [] : pagesFor(isItinerary || !reply.usedSources ? notes.slice(0, 1) : picked, page);
+  answer = await enforceKnownContacts(sanitizeOutput(answer), known);
 
   return {
     answer: keepKnownLinks(answer, notes.length ? pagesFor(notes, null) : []),
     sources: mapSources(picked.length ? picked : notes).slice(0, 6),
     pages,
-    confidence: reply.confidence,
+    status: 'answered',
+    confidence,
     suggestedFollowUps: travelerFollowUps(reply.suggestedFollowUps, pageFollowUps(page)),
   };
 }

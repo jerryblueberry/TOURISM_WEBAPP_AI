@@ -1,5 +1,6 @@
 import { prisma } from '../../../lib/prisma.js';
 import { resolveSettings } from '../settings.js';
+import { loadPageDocs } from './companyPages.js';
 
 function flattenJson(value, prefix = '') {
   if (value == null) return [];
@@ -61,7 +62,6 @@ export async function loadTrekDocs() {
       faqs: { orderBy: { sortOrder: 'asc' } },
       country: { select: { name: true, slug: true } },
       region: { select: { name: true, slug: true } },
-      departures: { where: { status: { in: ['OPEN', 'LIMITED'] } }, take: 8, orderBy: { startDate: 'asc' } },
     },
   });
 
@@ -128,19 +128,6 @@ export async function loadTrekDocs() {
         ...baseMeta,
         section: 'FAQ',
         pageContent: trek.faqs.map((f) => `Q: ${f.question}\nA: ${f.answer}`).join('\n\n'),
-      });
-    }
-
-    if (trek.departures?.length) {
-      docs.push({
-        ...baseMeta,
-        section: 'Departures',
-        pageContent: trek.departures
-          .map(
-            (d) =>
-              `Departure ${d.startDate.toISOString().slice(0, 10)}: ${d.seatsLeft}/${d.seats} seats, ${d.currency} ${d.price ?? 'TBD'} (${d.status})`
-          )
-          .join('\n'),
       });
     }
   }
@@ -451,7 +438,7 @@ export async function loadCustomDocs() {
   return rows.map(entryToDoc);
 }
 
-export const ALL_ENTITY_TYPES = ['trek', 'country', 'region', 'tour', 'blog', 'travelInfo', 'style', 'gear', 'company', 'custom'];
+export const ALL_ENTITY_TYPES = ['trek', 'country', 'region', 'tour', 'blog', 'travelInfo', 'style', 'gear', 'company', 'page', 'custom'];
 
 const LOADERS = {
   trek: loadTrekDocs,
@@ -463,13 +450,24 @@ const LOADERS = {
   style: loadTravelStyleDocs,
   gear: loadGearDocs,
   company: loadCompanyDocs,
+  page: loadPageDocs,
   custom: loadCustomDocs,
 };
 
 /** Returns { docs, types } so the caller knows which kinds were really read (used to remove stale chunks). */
 export async function loadAllSourceDocs({ entityTypes } = {}) {
-  const types = (entityTypes?.length ? entityTypes : ALL_ENTITY_TYPES).filter((t) => LOADERS[t]);
+  const wanted = (entityTypes?.length ? entityTypes : ALL_ENTITY_TYPES).filter((t) => LOADERS[t]);
   const docs = [];
-  for (const type of types) docs.push(...(await LOADERS[type]()));
+  const types = [];
+  for (const type of wanted) {
+    try {
+      docs.push(...(await LOADERS[type]()));
+      types.push(type);
+    } catch (err) {
+      // The website may be restarting. Keep what we know about these pages until the next read.
+      if (type !== 'page') throw err;
+      console.warn('[ingest] company pages skipped:', err.message);
+    }
+  }
   return { docs, types };
 }

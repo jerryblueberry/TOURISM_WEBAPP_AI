@@ -50,6 +50,7 @@ const NAV_GROUPS = [
       { href: '/admin/inquiries', label: 'Inquiries', icon: MessageSquare },
       { href: '/admin/appointments', label: 'Appointments', icon: CalendarClock },
       { href: '/admin/rentals', label: 'Rental requests', icon: Package },
+      { href: '/admin/chatbot', label: 'Chatbot', icon: Bot, badgeKey: 'waitingChats' },
     ],
   },
   {
@@ -77,7 +78,6 @@ const NAV_GROUPS = [
     items: [
       { href: '/admin/menu', label: 'Menu', icon: LayoutList },
       { href: '/admin/theme', label: 'Theme', icon: Palette },
-      { href: '/admin/chatbot', label: 'Chatbot', icon: Bot },
       { href: '/admin/seo-checklist', label: 'SEO checklist', icon: CheckSquare },
       { href: '/admin/change-password', label: 'Change password', icon: KeyRound },
     ],
@@ -123,7 +123,11 @@ export default function AdminShell({ children, admin = null }) {
     refreshInterval: 60_000,
     revalidateOnFocus: true,
   });
-  const badges = { unreadMessages: unread?.count || 0 };
+  const { data: chats } = useAdminData(authPages ? null : '/api/chatbot/admin/conversations/waiting-count', {
+    refreshInterval: 30_000,
+    revalidateOnFocus: true,
+  });
+  const badges = { unreadMessages: unread?.count || 0, waitingChats: chats?.count || 0 };
 
   useEffect(() => {
     setOpen(false);
@@ -271,7 +275,7 @@ export default function AdminShell({ children, admin = null }) {
                                 active ? 'bg-[color:var(--admin-bg-sidebar)] text-white' : 'bg-[color:var(--admin-bg-sidebar-active)] text-[color:var(--admin-fg-sidebar-active)]'
                               }`}
                               style={{ fontSize: '0.6875rem' }}
-                              aria-label={`${count} unread`}
+                              aria-label={`${count} waiting`}
                             >
                               {count > 99 ? '99+' : count}
                             </span>

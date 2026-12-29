@@ -826,6 +826,8 @@ model KnowledgeEntry {
   /// Optional page the assistant can point travellers to (shown as a source link)
   href      String?
   active    Boolean  @default(true)
+  /// Set when the page this answer is about changes, until someone confirms or edits the answer
+  checkReason String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -838,6 +840,17 @@ model ChatSession {
   summary      String?       @db.Text
   trekSlug     String?
   expiresAt    DateTime?
+  /// BOT (the assistant answers), WAITING (asked for the team) or TEAM (someone from the team is replying)
+  status       String        @default("BOT")
+  visitorName  String?
+  visitorEmail String?
+  teamName     String?
+  /// The visitor wrote something the team has not opened yet
+  unread       Boolean       @default(false)
+  requestedAt  DateTime?
+  lastMessageAt DateTime?
+  visitorSeenAt DateTime?
+  repliesEmailedAt DateTime?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   messages     ChatMessage[]
@@ -845,6 +858,8 @@ model ChatSession {
   logs         ChatLog[]
 
   @@index([expiresAt])
+  @@index([status, unread])
+  @@index([lastMessageAt])
 }
 
 model ChatMessage {

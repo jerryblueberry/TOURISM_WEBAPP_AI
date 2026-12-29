@@ -19,6 +19,9 @@ const LEAKED = `Our team will send a personalized quote.
 - "How long does the trek to Kyanjin Gompa take?"`;
 
 describe('parseReply', () => {
+  it('uses plain spaces and hyphens', () => {
+    expect(parseReply('Day\u00a04 of a 10\u2011day trek').answer).toBe('Day 4 of a 10-day trek');
+  });
   it('never shows internal fields when the model replies in plain text', () => {
     const { answer, usedSources } = parseReply(LEAKED);
     expect(answer).not.toMatch(/usedSources|confidence|suggestedFollowUps|ck_|not provided|---/i);
@@ -28,10 +31,10 @@ describe('parseReply', () => {
   });
   it('reads a JSON reply, and cleans the answer inside it too', () => {
     const r = parseReply(JSON.stringify({ answer: `Go in October [1].\n\nconfidence: high`, usedSources: [2, '1'], confidence: 'high', suggestedFollowUps: ['How long?'] }));
-    expect(r).toEqual({ answer: 'Go in October.', usedSources: [2, 1], confidence: 'high', suggestedFollowUps: ['How long?'] });
+    expect(r).toEqual({ answer: 'Go in October.', usedSources: [2, 1], status: 'answered', confidence: 'high', suggestedFollowUps: ['How long?'] });
   });
   it('keeps a good answer when another field is wrong', () => {
-    expect(parseReply('{"answer":"Yes.","usedSources":"none","confidence":"very"}')).toEqual({ answer: 'Yes.', usedSources: [], confidence: 'medium', suggestedFollowUps: [] });
+    expect(parseReply('{"answer":"Yes.","usedSources":"none","confidence":"very"}')).toEqual({ answer: 'Yes.', usedSources: [], status: 'answered', confidence: 'medium', suggestedFollowUps: [] });
   });
   it('saves the answer from JSON that was cut off, and shows nothing when there is none', () => {
     expect(parseReply('{"answer":"Ten days.\\nVia Kyanjin","usedSou').answer).toBe('Ten days.\nVia Kyanjin');

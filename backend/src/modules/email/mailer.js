@@ -174,3 +174,30 @@ export function contactAutoReply({ name, companyName, subject }) {
     text: `Hi ${name}, thanks for contacting ${companyName}. We received your message about "${subject}" and will reply soon.`,
   };
 }
+
+/** Alert to the team when a chat visitor asks for a person. */
+export function chatRequestEmail({ companyName, name, email, message, adminUrl }) {
+  const e = escapeHtml;
+  return {
+    subject: `[${companyName}] ${name} is waiting in the chat`.slice(0, 200),
+    replyTo: email,
+    html: `<p><strong>${e(name)}</strong> (${e(email)}) asked to talk to the team in the website chat:</p>
+      <p style="white-space:pre-wrap">${e(message)}</p>
+      ${adminUrl ? `<p><a href="${e(adminUrl)}">Open the chat and reply</a></p>` : ''}`,
+    text: `${name} <${email}> asked to talk to the team in the website chat:\n\n${message}${adminUrl ? `\n\nReply: ${adminUrl}` : ''}`,
+  };
+}
+
+/** Our chat replies, for a visitor who left before reading them. */
+export function chatReplyEmail({ companyName, name, replies, siteUrl }) {
+  const e = escapeHtml;
+  const how = 'You can answer this email, or continue in the chat on our website in the same browser.';
+  return {
+    subject: `${companyName} replied to your message`,
+    html: `<p>Hi ${e(name || 'there')},</p>
+      ${replies.map((r) => `<p style="white-space:pre-wrap">${e(r)}</p>`).join('\n      ')}
+      <p>${how}${siteUrl ? ` <a href="${e(siteUrl)}">${e(siteUrl.replace(/^https?:\/\//, ''))}</a>` : ''}</p>
+      <p>${e(companyName)}</p>`,
+    text: `Hi ${name || 'there'},\n\n${replies.join('\n\n')}\n\n${how}${siteUrl ? ` ${siteUrl}` : ''}\n\n${companyName}`,
+  };
+}

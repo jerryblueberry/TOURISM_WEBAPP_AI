@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -13,15 +13,15 @@ import {
   Sparkles,
   CalendarClock,
   ArrowRight,
+  Headset,
 } from 'lucide-react';
 import LOGO from '@/app/assets/brand/logo.webp';
 import { SITE_CONTACT } from '@/lib/siteContact';
 import ChatLauncher from './ChatLauncher';
 import ChatMarkdown from './ChatMarkdown';
+import { SESSION_KEY, TEAM_KEY, TeamForm, TeamText, addNew, teamActive, withPeople } from './TeamChat';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/$/, '');
-// v2: sessions saved before could be shared between visitors, so everyone starts a fresh one.
-const SESSION_KEY = 'yh_chat_session_v2';
 const APPOINTMENT_PROMPT = 'I would like to book an office appointment';
 const MANAGE_APPOINTMENT_PROMPT = 'I need to cancel or reschedule my appointment';
 const RENTAL_PROMPT = 'I would like to rent trek gear';
@@ -203,13 +203,13 @@ function TypingDots() {
   );
 }
 
-/** Mounted by ChatWidget on the first click, so it starts open. */
-export default function ChatAssistant() {
+/** Mounted by ChatWidget on the first click, or closed when a chat with the team is still going on. */
+export default function ChatAssistant({ startOpen = true }) {
   const pathname = usePathname();
   const page = useMemo(() => pageFromPath(pathname), [pathname]);
   const trekSlug = page.trekSlug;
   const starters = useMemo(() => startersFor(page), [page]);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(startOpen);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -219,6 +219,12 @@ export default function ChatAssistant() {
   const [bookingActive, setBookingActive] = useState(false);
   const [validationError, setValidationError] = useState('');
   const [rated, setRated] = useState(0);
+  const [team, setTeam] = useState(null); // { status, teamName }
+  const [teamForm, setTeamForm] = useState(false);
+  const [unread, setUnread] = useState(false);
+  const [confirmNew, setConfirmNew] = useState(false);
+  const busyRef = useRef(false);
+  const cursorRef = useRef(''); // time of the newest message received by checking for news
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -229,19 +235,92 @@ export default function ChatAssistant() {
     return -1;
   }, [messages]);
 
-  const latestAgent = lastAssistantIdx >= 0 ? messages[lastAssistantIdx]?.agent : null;
+  const people = withPeople(team);
+  const latestAgent = !people && lastAssistantIdx >= 0 ? messages[lastAssistantIdx]?.agent : null;
   const expectingField = latestAgent?.expecting || latestAgent?.missing?.[0] || null;
   const suppressFollowUps = Boolean(
-    latestAgent?.slots?.length ||
+    people ||
+      latestAgent?.slots?.length ||
       (latestAgent?.candidates?.length && latestAgent?.stage === 'manage_pick') ||
       latestAgent?.needsConfirmation ||
       latestAgent?.stage === 'manage_action'
   );
 
-  useEffect(() => {
-    const existing = localStorage.getItem(SESSION_KEY);
-    if (existing) setSessionId(existing);
+  const updateTeam = useCallback((next) => {
+    if (!next) return;
+    setTeam(next);
+    try {
+      if (teamActive(next)) localStorage.setItem(TEAM_KEY, '1');
+      else localStorage.removeItem(TEAM_KEY);
+    } catch {
+      /* private mode */
+    }
   }, []);
+
+  /** Loads the chat after a reload and picks up what the team wrote. */
+  const checkNews = useCallback(
+    async (id) => {
+      if (!id || busyRef.current) return;
+      const seen = open && document.visibilityState === 'visible';
+      const first = !cursorRef.current;
+      const query = new URLSearchParams({ ...(first ? {} : { after: cursorRef.current }), ...(seen ? { seen: '1' } : {}) });
+      try {
+        const res = await fetch(`${API}/chatbot/thread?${query}`, { headers: { 'x-chat-session': id }, cache: 'no-store' });
+        if (res.status === 404) {
+          localStorage.removeItem(SESSION_KEY);
+          localStorage.removeItem(TEAM_KEY);
+          setSessionId('');
+          setTeam(null);
+          return;
+        }
+        // A message sent meanwhile comes back with its own reply. Look again next time.
+        if (!res.ok || busyRef.current) return;
+        const data = await res.json();
+        if (busyRef.current) return;
+        if (data.messages.length) {
+          cursorRef.current = data.messages[data.messages.length - 1].at;
+          setMessages((m) => addNew(m, data.messages));
+          if (!seen && data.messages[data.messages.length - 1].role === 'team') setUnread(true);
+          const lastReply = data.messages.filter((m) => m.role === 'assistant').pop();
+          if (first && lastReply?.agent) {
+            const done = ['booked', 'cancelled', 'rescheduled', 'requested'].includes(lastReply.agent.stage);
+            setBookingActive(['appointment', 'rental'].includes(lastReply.agent.intent) && !done);
+          }
+        }
+        updateTeam({ status: data.status, teamName: data.teamName });
+      } catch {
+        /* offline: the next check tries again */
+      }
+    },
+    [open, updateTeam]
+  );
+
+  useEffect(() => {
+    try {
+      setSessionId(localStorage.getItem(SESSION_KEY) || '');
+    } catch {
+      /* private mode */
+    }
+  }, []);
+
+  const active = teamActive(team);
+  useEffect(() => {
+    if (!sessionId) return undefined;
+    checkNews(sessionId);
+    // Someone from our team can also join a chat that did not ask for them, so an open chat always checks.
+    if (!open && !active) return undefined;
+    const timer = setInterval(() => document.visibilityState === 'visible' && checkNews(sessionId), open && active ? 4000 : 15000);
+    const onVisible = () => document.visibilityState === 'visible' && checkNews(sessionId);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [sessionId, open, active, checkNews]);
+
+  useEffect(() => {
+    if (open) setUnread(false);
+  }, [open, messages]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -255,9 +334,9 @@ export default function ChatAssistant() {
 
   async function send(text, { fromUserInput = false } = {}) {
     const message = (text || input).trim();
-    if (!message || busy) return;
+    if (!message || busyRef.current) return;
 
-    if (fromUserInput) {
+    if (fromUserInput && !people) {
       const isControlOrQuestion =
         /\?$/.test(message) ||
         /^(cancel|reschedule|restart|reset|help|book|stop|back|hi|hello|namaste)\b/i.test(message);
@@ -287,7 +366,9 @@ export default function ChatAssistant() {
     setFollowUps([]);
     setRated(0);
     setBusy(true);
-    setMessages((m) => [...m, { role: 'user', content: message }]);
+    busyRef.current = true;
+    const mine = { role: 'user', content: message };
+    setMessages((m) => [...m, mine]);
 
     try {
       const jsonRes = await fetch(`${API}/chatbot/ask`, {
@@ -310,6 +391,14 @@ export default function ChatAssistant() {
         setSessionId(data.sessionId);
         localStorage.setItem(SESSION_KEY, data.sessionId);
       }
+      const [askedId, replyId] = data.ids || [];
+      if (askedId) setMessages((m) => m.map((x) => (x === mine ? { ...x, id: askedId } : x)));
+      updateTeam(data.team);
+      // Our team is in the chat: the message went to them.
+      if (data.answer === null) {
+        setBookingActive(false);
+        return;
+      }
       const agent = data.agent || null;
       if (agent?.intent === 'appointment') {
         setBookingActive(!['booked', 'cancelled', 'rescheduled'].includes(agent.stage));
@@ -321,9 +410,11 @@ export default function ChatAssistant() {
       setMessages((m) => [
         ...m,
         {
+          id: replyId,
           role: 'assistant',
           content: data.answer,
           pages: data.pages || [],
+          choices: data.choices || [],
           agent,
         },
       ]);
@@ -339,7 +430,33 @@ export default function ChatAssistant() {
         },
       ]);
     } finally {
+      busyRef.current = false;
       setBusy(false);
+    }
+  }
+
+  async function askTeam(form) {
+    busyRef.current = true;
+    try {
+      const res = await fetch(`${API}/chatbot/team`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...form, sessionId: sessionId || undefined, pagePath: page.path || undefined }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || data.message || 'Your message could not be sent. Please try again.');
+      if (data.sessionId) {
+        setSessionId(data.sessionId);
+        localStorage.setItem(SESSION_KEY, data.sessionId);
+      }
+      setMessages((m) => addNew(m, data.messages || []));
+      updateTeam({ status: data.status, teamName: data.teamName });
+      setBookingActive(false);
+      setFollowUps([]);
+      setError('');
+      setTeamForm(false);
+    } finally {
+      busyRef.current = false;
     }
   }
 
@@ -373,6 +490,11 @@ export default function ChatAssistant() {
 
   function resetChat() {
     localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(TEAM_KEY);
+    cursorRef.current = '';
+    setTeam(null);
+    setTeamForm(false);
+    setConfirmNew(false);
     setSessionId('');
     setMessages([]);
     setFollowUps([]);
@@ -381,6 +503,14 @@ export default function ChatAssistant() {
     setBookingActive(false);
     setRated(0);
   }
+
+  const lastQuestion = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
+  const teamButton = (className) => (
+    <button type="button" disabled={busy} onClick={() => setTeamForm(true)} className={className}>
+      <Headset className="h-3.5 w-3.5 text-[color:var(--yh-copper,#B85C38)]" aria-hidden />
+      Talk to our team
+    </button>
+  );
 
   return (
     <div className="yh-chat-anchor fixed bottom-4 right-4 z-[60] flex flex-col items-end" style={{ fontFamily: 'var(--yh-font-ui)' }}>
@@ -408,7 +538,7 @@ export default function ChatAssistant() {
                   <p className="truncate text-[15px] font-semibold tracking-tight">Yatra Himalaya</p>
                   <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-white/70">
                     <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                    Trek and tour assistant
+                    {people ? `${team.teamName || 'Our team'} is replying` : 'Trek and tour assistant'}
                   </p>
                 </div>
               </div>
@@ -416,7 +546,7 @@ export default function ChatAssistant() {
                 <button
                   type="button"
                   className="rounded-lg p-2 text-white/70 transition hover:bg-white/10 hover:text-white"
-                  onClick={resetChat}
+                  onClick={() => (active ? setConfirmNew(true) : resetChat())}
                   aria-label="New chat"
                 >
                   <RotateCcw className="h-4 w-4" />
@@ -433,6 +563,22 @@ export default function ChatAssistant() {
             </div>
           </div>
 
+          {confirmNew && (
+            <div role="alertdialog" aria-label="Start a new chat?" className="flex flex-wrap items-center gap-2 border-b border-[color:var(--yh-mist-deep,#c5d3e0)] bg-white px-4 py-2.5 text-[12.5px] text-[color:var(--yh-ink,#0B1220)]">
+              <p className="min-w-0 flex-1 basis-44">Start a new chat? Our team will reply to you by email.</p>
+              <button type="button" onClick={() => setConfirmNew(false)} className="min-h-9 rounded-lg px-2.5 font-medium hover:bg-[color:var(--yh-snow,#F4F7FA)]">
+                Keep this chat
+              </button>
+              <button type="button" onClick={resetChat} className="min-h-9 rounded-lg bg-[color:var(--yh-slate,#0B1220)] px-3 font-semibold text-white">
+                New chat
+              </button>
+            </div>
+          )}
+
+          {teamForm ? (
+            <TeamForm question={lastQuestion} onSend={askTeam} onClose={() => setTeamForm(false)} />
+          ) : (
+            <>
           {/* Messages */}
           <div className="flex-1 space-y-3.5 overflow-y-auto px-3.5 py-4" aria-live="polite">
             {!messages.length && (
@@ -496,11 +642,18 @@ export default function ChatAssistant() {
                     </button>
                   </div>
                 </div>
+                {teamButton(
+                  'inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-white px-3 text-[12.5px] font-semibold text-[color:var(--yh-ink,#0B1220)] shadow-sm transition hover:border-[color:var(--yh-copper,#B85C38)] disabled:opacity-50'
+                )}
               </div>
             )}
 
-            {messages.length > 0 && !bookingActive && !busy && (
+            {messages.length > 0 && !bookingActive && !busy && !people && (
               <div className="flex flex-wrap gap-1.5">
+                {!active &&
+                  teamButton(
+                    'inline-flex items-center gap-1.5 rounded-full border border-[color:var(--yh-copper,#B85C38)]/35 bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[color:var(--yh-ink,#0B1220)] transition hover:border-[color:var(--yh-copper,#B85C38)] hover:text-[color:var(--yh-copper,#B85C38)]'
+                  )}
                 <button
                   type="button"
                   onClick={startAppointment}
@@ -527,7 +680,14 @@ export default function ChatAssistant() {
             )}
 
             {messages.map((m, i) => {
-              const isLatestAssistant = i === lastAssistantIdx;
+              if (m.role === 'notice') {
+                return (
+                  <p key={m.id || i} className="px-4 text-center text-[11.5px] leading-relaxed text-[color:var(--yh-ink-muted,#3d4f66)]">
+                    {m.content}
+                  </p>
+                );
+              }
+              const isLatestAssistant = i === lastAssistantIdx && !people;
               const hasSlots = m.role === 'assistant' && m.agent?.slots?.length > 0;
               const hasCandidates =
                 m.role === 'assistant' &&
@@ -536,8 +696,14 @@ export default function ChatAssistant() {
               const displayText = hasSlots ? stripRawSlotLines(m.content) : m.content;
 
               return (
-                <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div key={m.id || i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                   <div className={`max-w-[92%] ${m.role === 'user' ? '' : 'space-y-1.5'}`}>
+                    {m.role === 'team' && (
+                      <p className="flex items-center gap-1.5 px-1 text-[11px] font-semibold text-[color:var(--yh-copper,#B85C38)]">
+                        <Headset className="h-3 w-3" aria-hidden />
+                        {m.by || 'Our team'}
+                      </p>
+                    )}
                     <div
                       className={
                         m.role === 'user'
@@ -545,7 +711,7 @@ export default function ChatAssistant() {
                           : 'rounded-2xl rounded-bl-md border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-white px-3.5 py-3 text-[color:var(--yh-ink,#0B1220)] shadow-sm'
                       }
                     >
-                      {m.role === 'user' ? m.content : <ChatMarkdown text={displayText} className="text-[13.5px] leading-relaxed tracking-[0.01em]" />}
+                      {m.role === 'user' ? <span className="whitespace-pre-wrap break-words">{m.content}</span> : m.role === 'team' ? <TeamText text={m.content} /> : <ChatMarkdown text={displayText} className="text-[13.5px] leading-relaxed tracking-[0.01em]" />}
 
                       {hasSlots && (
                         <SlotPickerCard
@@ -640,6 +806,22 @@ export default function ChatAssistant() {
                         </div>
                       )}
                     </div>
+                    {m.choices?.length > 0 && (
+                      <div className="flex flex-col gap-1.5" role="group" aria-label="Choose one">
+                        {m.choices.map((c) => (
+                          <button
+                            key={c}
+                            type="button"
+                            disabled={busy || !isLatestAssistant}
+                            onClick={() => send(c)}
+                            className="flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-white px-3 py-2 text-left text-[12.5px] font-medium text-[color:var(--yh-ink,#0B1220)] transition hover:border-[color:var(--yh-copper,#B85C38)] hover:text-[color:var(--yh-copper,#B85C38)] disabled:opacity-55"
+                          >
+                            <span>{c}</span>
+                            <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {m.role === 'assistant' && m.pages?.length > 0 && (
                       <div className="flex flex-wrap gap-1.5">
                         {m.pages.map((p) => {
@@ -663,7 +845,7 @@ export default function ChatAssistant() {
               );
             })}
 
-            {busy && (
+            {busy && !people && (
               <div className="flex justify-start">
                 <div className="rounded-2xl rounded-bl-md border border-[color:var(--yh-mist-deep,#c5d3e0)] bg-white px-3.5 py-3 shadow-sm">
                   <TypingDots />
@@ -699,7 +881,7 @@ export default function ChatAssistant() {
 
           {/* Composer */}
           <div className="border-t border-[color:var(--yh-mist-deep,#c5d3e0)] bg-white px-2.5 py-2.5">
-            <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+            <div className={`mb-1.5 items-center justify-between gap-2 px-1 ${people ? 'hidden' : 'flex'}`}>
               <div className="flex items-center gap-0.5">
                 <button
                   type="button"
@@ -770,7 +952,9 @@ export default function ChatAssistant() {
                     : 'border-[color:var(--yh-mist-deep,#c5d3e0)] focus:border-[color:var(--yh-copper,#B85C38)]'
                 }`}
                 placeholder={
-                  expectingField === 'email' || expectingField === 'manage_email'
+                  people
+                    ? `Write to ${team.teamName || 'our team'}…`
+                    : expectingField === 'email' || expectingField === 'manage_email'
                     ? 'Enter your email (e.g. name@example.com)…'
                     : expectingField === 'phone'
                       ? 'Nepali phone (e.g. 09851134724)…'
@@ -799,10 +983,12 @@ export default function ChatAssistant() {
               </button>
             </div>
           </div>
+            </>
+          )}
         </div>
       )}
 
-      <ChatLauncher open={open} onClick={() => setOpen((v) => !v)} />
+      <ChatLauncher open={open} unread={unread} onClick={() => setOpen((v) => !v)} />
     </div>
   );
 }

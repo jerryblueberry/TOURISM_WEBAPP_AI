@@ -26,7 +26,7 @@ const shell =
   'ml-auto flex shrink-0 items-center rounded-full text-white shadow-[0_10px_22px_-14px_rgba(11,18,32,0.55)] ring-1 ring-white/20 transition-[width,background-color,box-shadow,opacity] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--yh-copper,#B85C38)] focus-visible:ring-offset-2 motion-reduce:transition-none';
 
 /** Shared floating control for the public assistant, before and after the panel mounts. */
-export default function ChatLauncher({ open = false, className = '', ...props }) {
+export default function ChatLauncher({ open = false, unread = false, className = '', ...props }) {
   if (open) {
     return (
       <button
@@ -41,11 +41,11 @@ export default function ChatLauncher({ open = false, className = '', ...props })
     );
   }
 
-  return (
+  const button = (
     <button
       type="button"
       className={`${shell} group relative h-12 w-12 justify-center overflow-hidden bg-[color-mix(in_srgb,var(--yh-slate,#0B1220)_72%,transparent)] backdrop-blur-md hover:bg-[color:var(--yh-slate,#0B1220)] hover:shadow-[0_14px_28px_-14px_rgba(11,18,32,0.7)] aria-busy:animate-pulse sm:hover:w-[9.75rem] sm:hover:justify-start sm:hover:gap-2 sm:hover:pl-1 sm:hover:pr-3 sm:focus-visible:w-[9.75rem] sm:focus-visible:justify-start sm:focus-visible:gap-2 sm:focus-visible:pl-1 sm:focus-visible:pr-3 ${className}`}
-      aria-label="Open trek assistant"
+      aria-label={unread ? 'Open chat: our team replied' : 'Open trek assistant'}
       aria-expanded="false"
       {...props}
     >
@@ -63,5 +63,12 @@ export default function ChatLauncher({ open = false, className = '', ...props })
         <ChatMark className="h-2.5 w-2.5" />
       </span>
     </button>
+  );
+  if (!unread) return button;
+  return (
+    <span className="relative ml-auto block">
+      {button}
+      <span aria-hidden="true" className="pointer-events-none absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full bg-red-600 ring-2 ring-white" />
+    </span>
   );
 }

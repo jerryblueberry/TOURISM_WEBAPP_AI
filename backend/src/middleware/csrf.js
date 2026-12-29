@@ -18,6 +18,7 @@ const SAFE_EXACT = new Set([
   '/api/chatbot/ask',
   '/api/chatbot/ask/stream',
   '/api/chatbot/feedback',
+  '/api/chatbot/team',
 ]);
 
 function isSafePath(path) {

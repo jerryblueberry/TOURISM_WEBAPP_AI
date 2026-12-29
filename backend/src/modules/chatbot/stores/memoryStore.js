@@ -1,6 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { getChatbotConfig } from '../config.js';
+import { groupPages } from './types.js';
 
 function cosine(a, b) {
   let dot = 0;
@@ -83,6 +84,16 @@ export function createMemoryStore() {
       return [...seen.values()];
     },
 
+    async pages(entityTypes) {
+      const rows = await loadAll();
+      return groupPages(rows.filter((r) => !entityTypes?.length || entityTypes.includes(r.entityType)).sort((a, b) => a.chunkIndex - b.chunkIndex));
+    },
+
+    async pageChunks(entityType, entityId) {
+      const rows = await loadAll();
+      return rows.filter((r) => r.entityType === entityType && r.entityId === entityId).sort((a, b) => a.chunkIndex - b.chunkIndex);
+    },
+
     async deleteByEntity(entityType, entityId) {
       const rows = await loadAll();
       const next = rows.filter((r) => !(r.entityType === entityType && r.entityId === entityId));
@@ -115,14 +126,6 @@ export function createMemoryStore() {
         .filter((r) => r.score > 0)
         .sort((a, b) => b.score - a.score)
         .slice(0, k);
-    },
-
-    async sectionChunks(slug, sections, limit = 6) {
-      const rows = await loadAll();
-      return rows
-        .filter((r) => r.slug === slug && sections.includes(r.metadata?.section))
-        .sort((a, b) => a.chunkIndex - b.chunkIndex)
-        .slice(0, limit);
     },
 
     async stats() {

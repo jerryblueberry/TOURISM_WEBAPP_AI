@@ -19,7 +19,7 @@ const MAX_STEPS = 4;
  * Lightweight LangGraph-style agent loop (StateGraph-compatible shape).
  * askTrekBot has already handled open forms and clear booking or rental requests.
  */
-export async function runAgent({ question, trekSlug, page, history = [], chatSessionId } = {}) {
+export async function runAgent({ question, asked, trekSlug, page, history = [], chatSessionId } = {}) {
   if (looksLikeSmalltalk(question)) {
     return buildSmalltalkReply(question, page);
   }
@@ -124,12 +124,15 @@ Return JSON: {"intent":"...","slugA":null,"slugB":null,"month":null}`,
 
   const retrieval = await retrieve({
     question: `${question}\n${toolContext}`,
+    asked,
     trekSlug: slugA || trekSlug,
     history,
     page,
   });
   const generated = await generateAnswer({
     question,
+    asked,
+    facts: retrieval.facts,
     chunks: retrieval.chunks,
     empty: retrieval.empty,
     page,

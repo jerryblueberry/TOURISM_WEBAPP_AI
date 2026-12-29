@@ -21,7 +21,7 @@ export function jsonSafe(value) {
 export function publicCompany(company) {
   if (!company) return null;
   // Notes for the chatbot and when it last read the site are for the team (Admin > Chatbot).
-  const { chatbot, chatbotSync, ...features } = company.features || {};
+  const { chatbot, chatbotSync, chatbotKnowledgeVersion, ...features } = company.features || {};
   return {
     id: company.id,
     name: company.name,

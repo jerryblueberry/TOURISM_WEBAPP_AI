@@ -1,5 +1,6 @@
 import { prisma } from '../../../lib/prisma.js';
 import { createId } from '../utils/id.js';
+import { groupPages } from './types.js';
 
 function toVectorLiteral(embedding) {
   return `[${embedding.join(',')}]`;
@@ -92,6 +93,20 @@ export function createPgvectorStore() {
       return rows.map((r) => ({ entityType: r.entityType, entityId: r.entityId }));
     },
 
+    /** One row per page: which pieces it has, to compare with the website and to list what is known. */
+    async pages(entityTypes) {
+      const rows = await prisma.knowledgeChunk.findMany({
+        where: entityTypes?.length ? { entityType: { in: entityTypes } } : undefined,
+        select: { entityType: true, entityId: true, title: true, slug: true, contentHash: true, metadata: true, updatedAt: true },
+        orderBy: [{ entityType: 'asc' }, { entityId: 'asc' }, { chunkIndex: 'asc' }],
+      });
+      return groupPages(rows);
+    },
+
+    async pageChunks(entityType, entityId) {
+      return prisma.knowledgeChunk.findMany({ where: { entityType, entityId }, select: { id: true, title: true, content: true, metadata: true }, orderBy: { chunkIndex: 'asc' } });
+    },
+
     async deleteByEntity(entityType, entityId) {
       const res = await prisma.knowledgeChunk.deleteMany({ where: { entityType, entityId } });
       return res.count;
@@ -153,16 +168,6 @@ export function createPgvectorStore() {
         metadata: typeof r.metadata === 'string' ? JSON.parse(r.metadata) : r.metadata || {},
         score: Number(r.score),
       }));
-    },
-
-    /** Named parts of one page, such as its itinerary, in reading order. */
-    async sectionChunks(slug, sections, limit = 6) {
-      return prisma.knowledgeChunk.findMany({
-        where: { slug, OR: sections.map((s) => ({ metadata: { path: ['section'], equals: s } })) },
-        select: { id: true, entityType: true, entityId: true, slug: true, title: true, content: true, chunkIndex: true, metadata: true },
-        orderBy: { chunkIndex: 'asc' },
-        take: limit,
-      });
     },
 
     async stats() {

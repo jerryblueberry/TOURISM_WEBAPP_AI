@@ -3,11 +3,18 @@ import { env } from '../../config/env.js';
 
 const PgBoss = PgBossModule?.default || PgBossModule;
 
-let boss;
+export const QUEUES = {
+  PROCESS_IMAGE: 'media.process-image',
+  SEND_EMAIL: 'email.send',
+  CHATBOT_INGEST: 'chatbot.ingest',
+  CHAT_REPLY_EMAIL: 'chat.reply-email',
+  PUBLISH_SCHEDULED: 'content.publish-scheduled',
+};
 
-export async function getBoss() {
-  if (boss) return boss;
-  boss = new PgBoss({
+let starting;
+
+async function start() {
+  const boss = new PgBoss({
     connectionString: env.databaseUrl,
     retryLimit: 3,
     retryDelay: 5,
@@ -15,14 +22,18 @@ export async function getBoss() {
   });
   boss.on('error', (err) => console.error('[pg-boss]', err));
   await boss.start();
+  // pg-boss drops jobs for a queue that does not exist, without an error. Creating one that exists does nothing.
+  for (const name of Object.values(QUEUES)) await boss.createQueue(name);
   return boss;
 }
 
-export const QUEUES = {
-  PROCESS_IMAGE: 'media.process-image',
-  SEND_EMAIL: 'email.send',
-  CHATBOT_INGEST: 'chatbot.ingest',
-};
+export function getBoss() {
+  starting ||= start().catch((err) => {
+    starting = undefined;
+    throw err;
+  });
+  return starting;
+}
 
 export async function enqueue(queue, data, options = {}) {
   const b = await getBoss();

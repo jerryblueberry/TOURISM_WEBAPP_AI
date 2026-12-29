@@ -8,6 +8,7 @@ import { z } from 'zod';
 const replySchema = z.object({
   answer: z.string().min(1),
   usedSources: z.array(z.coerce.number()).catch([]),
+  status: z.enum(['answered', 'not_covered', 'unrelated']).catch('answered'),
   confidence: z.enum(['high', 'medium', 'low']).catch('medium'),
   suggestedFollowUps: z.array(z.string()).catch([]),
 });
@@ -25,10 +26,11 @@ export function replyFormat(model) {
         properties: {
           answer: { type: 'string' },
           usedSources: { type: 'array', items: { type: 'integer' } },
+          status: { type: 'string', enum: ['answered', 'not_covered', 'unrelated'] },
           confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
           suggestedFollowUps: { type: 'array', items: { type: 'string' } },
         },
-        required: ['answer', 'usedSources', 'confidence', 'suggestedFollowUps'],
+        required: ['answer', 'usedSources', 'status', 'confidence', 'suggestedFollowUps'],
         additionalProperties: false,
       },
     },
@@ -56,6 +58,8 @@ export function cleanReplyText(text) {
   return (internalAt === -1 ? lines : lines.slice(0, internalAt))
     .filter((l) => !(CONTACT_LABEL.test(l) && NOT_PROVIDED.test(l)) && !/contact details not provided/i.test(l))
     .join('\n')
+    .replace(/[\u00a0\u202f]/g, ' ') // models like non-breaking spaces and hyphens; plain ones are easier to check
+    .replace(/[\u2010\u2011]/g, '-')
     .replace(/【[^】]*】/g, '') // citation marks some models add
     .replace(/[ \t]*[[(](?:id\s*=\s*)?ck_[a-z0-9]+(?:\s*,\s*(?:id\s*=\s*)?ck_[a-z0-9]+)*[\])]/gi, '')
     .replace(/\bck_[a-z0-9]{6,}\b/gi, '')
@@ -77,7 +81,7 @@ function answerFromBrokenJson(raw) {
   }
 }
 
-/** Always returns a clean { answer, usedSources, confidence, suggestedFollowUps }. usedSources is null when unknown. */
+/** Always returns a clean { answer, usedSources, status, confidence, suggestedFollowUps }. usedSources is null when unknown. */
 export function parseReply(raw) {
   const text = String(raw || '').trim();
   const json = text.match(/\{[\s\S]*\}/);
@@ -90,7 +94,7 @@ export function parseReply(raw) {
     }
   }
   const answer = /^(?:```(?:json)?\s*)?\{/.test(text) ? answerFromBrokenJson(text) : text;
-  return { answer: cleanReplyText(answer), usedSources: null, confidence: 'medium', suggestedFollowUps: [] };
+  return { answer: cleanReplyText(answer), usedSources: null, status: 'answered', confidence: 'medium', suggestedFollowUps: [] };
 }
 
 /** Up to two pages worth opening for more detail, from the notes the answer really used. */

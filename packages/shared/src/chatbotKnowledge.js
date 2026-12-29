@@ -24,7 +24,7 @@ export const KNOWLEDGE_LIMITS = {
 
 /** Content the assistant reads from the website. `id` is the entityType stored on each indexed chunk. */
 export const KNOWLEDGE_SOURCES = [
-  { id: 'trek', label: 'Treks', description: 'Overview, day-by-day itinerary, FAQs and open departures', admin: '/admin/treks' },
+  { id: 'trek', label: 'Treks', description: 'Overview, day-by-day itinerary and FAQs. Departure dates are always read live', admin: '/admin/treks' },
   { id: 'region', label: 'Regions', description: 'Region guides', admin: '/admin/regions' },
   { id: 'country', label: 'Countries', description: 'Country guides', admin: '/admin/countries' },
   { id: 'tour', label: 'Tours', description: 'Tour programmes and pricing', admin: '/admin/tours' },
@@ -33,6 +33,7 @@ export const KNOWLEDGE_SOURCES = [
   { id: 'style', label: 'Travel styles', description: 'Trekking, cultural, family and other styles', admin: '/admin/styles' },
   { id: 'gear', label: 'Rental gear', description: 'Gear you can rent, with daily rates and deposits', admin: '/admin/gear' },
   { id: 'company', label: 'Company details', description: 'Office address, phone, email and opening hours', admin: null },
+  { id: 'page', label: 'Company pages', description: 'Our team, safety, booking terms and legal documents', admin: null },
 ];
 
 export const KNOWLEDGE_SOURCE_IDS = KNOWLEDGE_SOURCES.map((s) => s.id);

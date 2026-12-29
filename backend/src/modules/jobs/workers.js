@@ -8,6 +8,8 @@ import { assertPixelBudget } from '../media/uploadSafety.js';
 import { sendEmail } from '../email/mailer.js';
 import { bumpStorageUsed } from '../../lib/entitlements.js';
 import { ingestKnowledge } from '../chatbot/ingest.js';
+import { emailUnseenReplies } from '../chatbot/team/teamChat.js';
+import { knowledgeOutdated } from '../chatbot/ingest/pipeline.js';
 
 const WIDTHS = [480, 768, 1280, 1920];
 
@@ -93,7 +95,7 @@ async function sendEmailJob(data) {
 /** Publish SCHEDULED content whose publishedAt <= now */
 async function publishScheduled() {
   const now = new Date();
-  const models = ['trek', 'tour', 'page', 'blog'];
+  const models = ['trek', 'page', 'blog']; // tours have no publish date
   for (const model of models) {
     if (!prisma[model]) continue;
     const updated = await prisma[model].updateMany({
@@ -120,8 +122,14 @@ export async function startWorkers() {
     await sendEmailJob(job.data);
   });
 
+  await boss.work(QUEUES.CHAT_REPLY_EMAIL, async ([job]) => {
+    await emailUnseenReplies(job.data);
+  });
+
   await boss.work(QUEUES.CHATBOT_INGEST, { teamConcurrency: 1 }, async ([job]) => {
-    const { full, entityTypes } = job.data || {};
+    const { full, entityTypes, onlyIfOutdated } = job.data || {};
+    // Several restarts can each ask for this; the first one does the work.
+    if (onlyIfOutdated && !(await knowledgeOutdated())) return;
     const result = await ingestKnowledge({
       full: Boolean(full),
       entityTypes: entityTypes || undefined,
@@ -132,11 +140,16 @@ export async function startWorkers() {
   // from Admin > Chatbot).
   await boss.schedule(QUEUES.CHATBOT_INGEST, '0 3 * * *', { entityTypes: null }, { tz: 'Asia/Kathmandu' }).catch(() => {});
 
+  // After a release that changes what the assistant reads: read everything once, when the new website is up.
+  if (await knowledgeOutdated().catch(() => false)) {
+    await boss.send(QUEUES.CHATBOT_INGEST, { onlyIfOutdated: true }, { startAfter: 180 }).catch(() => {});
+  }
+
   // Schedule every 5 minutes
-  await boss.schedule('content.publish-scheduled', '*/5 * * * *', null, {
+  await boss.schedule(QUEUES.PUBLISH_SCHEDULED, '*/5 * * * *', null, {
     tz: 'UTC',
   }).catch(() => {});
-  await boss.work('content.publish-scheduled', async () => {
+  await boss.work(QUEUES.PUBLISH_SCHEDULED, async () => {
     await publishScheduled();
   });
 

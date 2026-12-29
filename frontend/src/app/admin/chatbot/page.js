@@ -1,120 +1,109 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { Suspense, useCallback, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useSWRConfig } from 'swr';
 import toast from 'react-hot-toast';
-import { AlertTriangle, ArrowRight, CheckCircle2, Inbox, Loader2, Plus, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Plus } from 'lucide-react';
 import useAdminData from '@/hooks/useAdminData';
-import { PageHeader, Button, Callout, ConfirmDialog, SegmentedControl, Surface } from '@/components/admin/ui';
+import { PageHeader, Button, Callout, ConfirmDialog, SegmentedControl } from '@/components/admin/ui';
 import { send } from './api';
 import AnswerDialog from './AnswerDialog';
 import AnswersPanel from './AnswersPanel';
 import ContactPanel from './ContactPanel';
-import KnowledgePanel from './KnowledgePanel';
+import ConversationsPanel from './ConversationsPanel';
+import HomePanel from './HomePanel';
 import ReviewPanel from './ReviewPanel';
 import TryPanel from './TryPanel';
+import WebsitePanel from './WebsitePanel';
 
 const BASE = '/api/chatbot';
+const WAITING_URL = `${BASE}/admin/conversations/waiting-count`;
+const TABS = ['home', 'conversations', 'train', 'test'];
+const SECTIONS = ['answers', 'teach', 'website', 'contact'];
+const FILTERS = ['team', 'unhelpful', 'all'];
+const oneOf = (value, list) => (list.includes(value) ? value : list[0]);
+const LEARNED = { new: 'learned', edited: 'updated', removed: 'removed' };
 
-/** One calm place that says what, if anything, needs attention. */
-function NextSteps({ ready, overview, reviewCount, syncing, onSync, onReview }) {
-  if (!overview || reviewCount === undefined || ready === null) {
-    return <div className="mb-5 h-14 animate-pulse rounded-xl bg-[color:var(--admin-bg-muted)]" aria-busy="true" />;
-  }
-  const learning = overview.learning?.pending?.length || overview.learning?.running;
-  const stale = overview.sources.filter((s) => s.onSite && (s.changed > 0 || !s.lastSyncAt));
-  const never = overview.totalChunks === 0;
-  const items = [];
-  if (never || stale.length) {
-    items.push({
-      key: 'sync',
-      text: never
-        ? 'The assistant has not read your website yet.'
-        : `${stale.length} ${stale.length === 1 ? 'part of your website has' : 'parts of your website have'} changed since the assistant last read ${stale.length === 1 ? 'it' : 'them'}.`,
-      action: (
-        <Button size="sm" loading={syncing} onClick={onSync}>
-          {!syncing && <RefreshCw className="h-3.5 w-3.5" aria-hidden />}
-          Update now
-        </Button>
-      ),
-    });
-  }
-  if (reviewCount > 0) {
-    items.push({
-      key: 'review',
-      text: `${reviewCount} ${reviewCount === 1 ? 'question' : 'questions'} travellers asked that the assistant could not answer well.`,
-      action: (
-        <Button size="sm" variant={items.length ? 'secondary' : 'primary'} onClick={onReview}>
-          Review
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-        </Button>
-      ),
-    });
-  }
-
-  if (!items.length) {
-    return (
-      <div className="mb-5 flex items-center gap-3 rounded-xl bg-[color:var(--admin-success-subtle)] px-4 py-3 text-[color:var(--admin-success)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
-        {learning ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden /> : <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />}
-        <p>
-          <span className="font-semibold">{learning ? 'Learning your latest changes…' : 'All good.'}</span>{' '}
-          {learning
-            ? 'It picks up website edits by itself within a minute.'
-            : `The assistant is up to date and knows ${overview.totalChunks} things. Nothing needs your attention.`}
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <Surface className="mb-5">
-      <p className="mb-2 font-semibold text-[color:var(--admin-fg)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
-        Needs your attention
-      </p>
-      <ul className="divide-y divide-[color:var(--admin-border)]">
-        {items.map((it) => (
-          <li key={it.key} className="flex flex-col gap-2 py-2.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[color:var(--admin-fg-secondary)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
-              {it.text}
-            </p>
-            {it.action}
-          </li>
-        ))}
-      </ul>
-    </Surface>
-  );
+/** "Everest Classic Trek updated." or "2 learned, 3 updated." */
+function syncMessage(changes) {
+  if (!changes.length) return 'Already up to date with your website.';
+  if (changes.length === 1) return `${changes[0].title} ${LEARNED[changes[0].change]}.`;
+  return `${Object.entries(LEARNED)
+    .map(([change, word]) => [changes.filter((c) => c.change === change).length, word])
+    .filter(([n]) => n)
+    .map(([n, word]) => `${n} ${word}`)
+    .join(', ')}.`;
 }
 
-export default function AdminChatbotPage() {
-  const [tab, setTab] = useState('knowledge');
+function ChatbotAdmin() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const { mutate: mutateAny } = useSWRConfig();
+  const tab = oneOf(params.get('tab'), TABS);
+  const section = oneOf(params.get('section'), SECTIONS);
+  const openId = params.get('open');
+  // A link from an email opens one chat, which may not be waiting any more.
+  const filter = oneOf(params.get('filter'), FILTERS);
+
+  const go = useCallback(
+    (nextTab, extra = {}) => {
+      const query = new URLSearchParams();
+      if (nextTab !== 'home') query.set('tab', nextTab);
+      Object.entries(extra).forEach(([k, v]) => v && query.set(k, v));
+      router.replace(`/admin/chatbot${query.size ? `?${query}` : ''}`, { scroll: false });
+    },
+    [router],
+  );
+
   const { data: status } = useAdminData(`${BASE}/status`, { revalidateOnFocus: true });
   const { data: overview, mutate: mutateOverview } = useAdminData(`${BASE}/admin/knowledge/overview`, { revalidateOnFocus: true });
-  const { data: answersData, mutate: mutateAnswers } = useAdminData(`${BASE}/admin/knowledge/answers`);
+  const { data: answersData, mutate: mutateAnswers } = useAdminData(`${BASE}/admin/knowledge/answers`, { revalidateOnFocus: true });
   const { data: reviewData, error: reviewError, mutate: mutateReview, refresh: refreshReview } = useAdminData(`${BASE}/admin/review`, { revalidateOnFocus: true });
+  const { data: changesData, error: changesError, mutate: mutateChanges } = useAdminData(`${BASE}/admin/knowledge/changes`, { revalidateOnFocus: true, revalidateOnMount: true });
+  const { data: waitingData } = useAdminData(WAITING_URL, { refreshInterval: 15_000, revalidateOnFocus: true });
+  const { data: gapsData } = useAdminData(tab === 'home' ? `${BASE}/admin/gaps` : null);
 
   const [dialog, setDialog] = useState(null); // { entry } | { prefill }
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
-  const [syncing, setSyncing] = useState(null); // source id | 'all'
+  const [syncing, setSyncing] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [busyKey, setBusyKey] = useState(null);
   const [trySeed, setTrySeed] = useState(null);
 
   const answers = answersData?.answers;
   const review = reviewData?.items;
-  const refreshAll = useCallback(() => Promise.all([mutateOverview(), mutateAnswers(), mutateReview()]), [mutateOverview, mutateAnswers, mutateReview]);
+  const refreshAll = useCallback(() => Promise.all([mutateOverview(), mutateAnswers(), mutateReview(), mutateChanges()]), [mutateOverview, mutateAnswers, mutateReview, mutateChanges]);
+  const refreshWaiting = useCallback(() => mutateAny(WAITING_URL), [mutateAny]);
 
-  async function sync(types) {
-    const key = types?.length === 1 ? types[0] : 'all';
-    setSyncing(key);
+  async function runSync(path, body) {
     try {
-      const out = await send('POST', '/knowledge/sync', types ? { types } : {}, 'Could not update the assistant');
-      const changed = (out.added || 0) + (out.updated || 0);
-      toast.success(changed || out.deleted ? `Updated. ${changed} pieces learned or changed, ${out.deleted || 0} removed.` : 'Already up to date.');
-      await mutateOverview();
+      const out = await send('POST', path, body, 'Could not sync');
+      toast.success(syncMessage(out.changes || []));
+      await refreshAll();
+    } catch (e) {
+      toast.error(e.message);
+    }
+  }
+
+  async function sync() {
+    setSyncing(true);
+    await runSync('/knowledge/sync', {});
+    setSyncing(false);
+  }
+
+  const syncPage = (page) => runSync('/knowledge/page/sync', { type: page.entityType, id: page.entityId });
+
+  async function confirmAnswer(a) {
+    setBusyId(a.id);
+    try {
+      await send('PATCH', `/knowledge/answers/${a.id}`, { checked: true }, 'Could not save');
+      await mutateAnswers();
     } catch (e) {
       toast.error(e.message);
     } finally {
-      setSyncing(null);
+      setBusyId(null);
     }
   }
 
@@ -162,34 +151,46 @@ export default function AdminChatbotPage() {
     refreshAll();
     if (tryIt) {
       setTrySeed({ question: answer.question, nonce: Date.now() });
-      setTab('try');
-    } else if (tab !== 'answers' && tab !== 'review') {
-      setTab('answers');
+      go('test');
+    } else if (tab === 'home' || tab === 'test') {
+      go('train');
     }
   }
 
+  function tryAnswer(a) {
+    setTrySeed({ question: a.question, nonce: Date.now() });
+    go('test');
+  }
+
   const reviewCount = review?.length;
-  const ready = status ? status.groqConfigured && (status.index?.total ?? 0) > 0 : null;
+  const toCheck = answers?.filter((a) => a.active && a.checkReason).length;
+  const waiting = waitingData?.count;
+  const changes = changesData?.changes;
   const tabs = useMemo(
     () => [
-      { value: 'knowledge', label: 'Knowledge' },
-      { value: 'answers', label: 'Team answers', count: overview?.teamAnswers?.total },
-      { value: 'contact', label: 'Contact & notes' },
-      { value: 'review', label: 'To review', count: reviewCount },
-      { value: 'try', label: 'Try it' },
+      { value: 'home', label: 'Home' },
+      { value: 'conversations', label: 'Conversations', count: waiting || undefined },
+      { value: 'train', label: 'Train', count: (reviewCount || 0) + (toCheck || 0) || undefined },
+      { value: 'test', label: 'Test' },
     ],
-    [overview, reviewCount],
+    [waiting, reviewCount, toCheck],
   );
+  const sections = [
+    { value: 'answers', label: 'Questions & answers', count: answers?.length },
+    { value: 'teach', label: 'To teach', count: reviewCount },
+    { value: 'website', label: 'Website', count: changes?.length || undefined },
+    { value: 'contact', label: 'Contact & notes' },
+  ];
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Chatbot"
-        description="The assistant travellers chat with on your website. See what it knows, teach it your own answers, and fix the questions it could not answer."
+        description="Reply to visitors, teach the assistant, and keep it in step with your website."
         actions={
           <Button onClick={() => setDialog({ prefill: {} })}>
             <Plus className="h-4 w-4" aria-hidden />
-            Write an answer
+            Add a question
           </Button>
         }
       />
@@ -200,49 +201,70 @@ export default function AdminChatbotPage() {
         </Callout>
       )}
 
-      <NextSteps
-        ready={ready}
-        overview={overview}
-        reviewCount={reviewError ? 0 : reviewCount}
-        syncing={syncing === 'all'}
-        onSync={() => sync(undefined)}
-        onReview={() => setTab('review')}
-      />
-
       <div className="mb-5 flex">
-        <SegmentedControl options={tabs} value={tab} onChange={setTab} label="Chatbot sections" />
+        <SegmentedControl options={tabs} value={tab} onChange={(v) => go(v)} label="Chatbot sections" />
       </div>
 
       <div role="tabpanel">
-        {tab === 'knowledge' && (
-          <KnowledgePanel overview={overview} status={status} syncing={syncing} onSync={sync} onOpenAnswers={() => setTab('answers')} onOpenContact={() => setTab('contact')} />
-        )}
-        {tab === 'answers' && (
-          <AnswersPanel
-            answers={answers}
-            busyId={busyId}
-            onAdd={(prefill) => setDialog({ prefill: prefill || {} })}
-            onEdit={(entry) => setDialog({ entry })}
-            onDelete={setToDelete}
-            onToggle={toggleAnswer}
-            onTry={(a) => {
-              setTrySeed({ question: a.question, nonce: Date.now() });
-              setTab('try');
-            }}
+        {tab === 'home' && (
+          <HomePanel
+            waiting={waiting}
+            review={reviewError ? 0 : reviewCount}
+            toCheck={toCheck}
+            changes={changes}
+            changesError={changesError}
+            overview={overview}
+            gaps={gapsData?.itineraries}
+            syncing={syncing}
+            onSync={sync}
+            onRetryChanges={() => mutateChanges()}
+            onOpen={go}
           />
         )}
-        {tab === 'contact' && <ContactPanel />}
-        {tab === 'review' && (
-          <ReviewPanel
-            items={review}
-            error={reviewError}
-            onRetry={refreshReview}
-            busyKey={busyKey}
-            onWrite={(it) => setDialog({ prefill: { question: it.question, resolves: it.messageIds } })}
-            onDismiss={dismiss}
+        {tab === 'conversations' && (
+          <ConversationsPanel
+            openId={openId}
+            filter={filter}
+            onSelect={(id) => go('conversations', { filter, open: id })}
+            onFilter={(f) => go('conversations', { filter: f })}
+            onChanged={refreshWaiting}
+            onTeach={(question) => setDialog({ prefill: { question } })}
           />
         )}
-        {tab === 'try' && <TryPanel seed={trySeed} onWriteAnswer={(question) => setDialog({ prefill: { question } })} />}
+        {tab === 'train' && (
+          <>
+            <div className="mb-4 flex">
+              <SegmentedControl options={sections} value={section} onChange={(v) => go('train', { section: v })} label="Ways to train" />
+            </div>
+            {section === 'answers' && (
+              <AnswersPanel
+                answers={answers}
+                busyId={busyId}
+                onAdd={(prefill) => setDialog({ prefill: prefill || {} })}
+                onEdit={(entry) => setDialog({ entry })}
+                onDelete={setToDelete}
+                onToggle={toggleAnswer}
+                onConfirm={confirmAnswer}
+                onTry={tryAnswer}
+              />
+            )}
+            {section === 'teach' && (
+              <ReviewPanel
+                items={review}
+                error={reviewError}
+                onRetry={refreshReview}
+                busyKey={busyKey}
+                onWrite={(it) => setDialog({ prefill: { question: it.question, resolves: it.messageIds } })}
+                onDismiss={dismiss}
+              />
+            )}
+            {section === 'website' && (
+              <WebsitePanel overview={overview} status={status} changes={changes} syncing={syncing} onSync={sync} onSyncPage={syncPage} onOpenContact={() => go('train', { section: 'contact' })} />
+            )}
+            {section === 'contact' && <ContactPanel />}
+          </>
+        )}
+        {tab === 'test' && <TryPanel seed={trySeed} onWriteAnswer={(question) => setDialog({ prefill: { question } })} />}
       </div>
 
       {dialog && (
@@ -267,5 +289,14 @@ export default function AdminChatbotPage() {
         onCancel={() => setToDelete(null)}
       />
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary
+export default function AdminChatbotPage() {
+  return (
+    <Suspense fallback={null}>
+      <ChatbotAdmin />
+    </Suspense>
   );
 }

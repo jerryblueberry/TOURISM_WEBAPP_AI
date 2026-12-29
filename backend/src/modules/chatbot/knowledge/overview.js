@@ -1,6 +1,7 @@
 import { KNOWLEDGE_SOURCES } from '@tourism/shared';
 import { prisma } from '../../../lib/prisma.js';
 import { getVectorStore } from '../stores/index.js';
+import { COMPANY_PAGES } from '../ingest/companyPages.js';
 
 /** What can be read per kind of content: a Prisma delegate name and the filter for "live on the website". */
 const SOURCE_QUERIES = {
@@ -37,6 +38,10 @@ export async function getKnowledgeOverview({ db = prisma, store = getVectorStore
       changed = lastSyncAt
         ? await db[q.model].count({ where: { ...q.where, updatedAt: { gt: new Date(lastSyncAt) } } })
         : onSite;
+    } else if (src.id === 'page') {
+      // These only change with a new release, which reads them again by itself.
+      onSite = COMPANY_PAGES.length;
+      changed = lastSyncAt ? 0 : onSite;
     } else if (src.id === 'company') {
       onSite = company ? 1 : 0;
       // Company settings also change when unrelated settings are saved (and when a sync is recorded), so

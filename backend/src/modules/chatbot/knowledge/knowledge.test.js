@@ -3,8 +3,10 @@ import { validateKnowledgeEntry, KNOWLEDGE_SOURCES, UNANSWERED_PREFIX } from '@t
 import { createEntry, updateEntry, deleteEntry } from './entries.js';
 import { groupReviewRows, listReviewQuestions, normaliseQuestion, resolveReview } from './review.js';
 import { getKnowledgeOverview } from './overview.js';
-import { flattenText, entryToDoc } from '../ingest/loaders.js';
-import { pruneMissing, recordSync } from '../ingest/pipeline.js';
+import { ALL_ENTITY_TYPES, flattenText, entryToDoc } from '../ingest/loaders.js';
+import { comparePages, knowledgeOutdated, recordSync } from '../ingest/pipeline.js';
+import { flagAnswers } from './checks.js';
+import { groupPages } from '../stores/types.js';
 
 describe('validateKnowledgeEntry', () => {
   it('accepts a good answer and tidies it', () => {
@@ -190,18 +192,50 @@ describe('knowledge overview', () => {
 });
 
 describe('keeping the index in step with the website', () => {
-  it('removes chunks of items that are gone', async () => {
+  it('asks for one full read after a release that changes what is read', async () => {
+    const db = { companySettings: { findUnique: vi.fn(async () => ({ features: {} })), update: vi.fn(async () => ({})) } };
+    expect(await knowledgeOutdated(db)).toBe(true);
+    await recordSync(['trek'], db);
+    expect(db.companySettings.update.mock.calls[0][0].data.features.chatbotKnowledgeVersion).toBeUndefined();
+    await recordSync(ALL_ENTITY_TYPES, db);
+    const { features } = db.companySettings.update.mock.calls[1][0].data;
+    db.companySettings.findUnique = vi.fn(async () => ({ features }));
+    expect(await knowledgeOutdated(db)).toBe(false);
+  });
+
+  it('names the pages that are new, edited or removed, and skips the rest', async () => {
+    const piece = (entityId, contentHash, title = entityId) => ({ entityType: 'trek', entityId, title, contentHash, metadata: { href: `/treks/${entityId}` } });
     const store = {
-      entityIds: vi.fn(async () => [
-        { entityType: 'trek', entityId: 't1' },
-        { entityType: 'trek', entityId: 'gone' },
+      pages: vi.fn(async () => [
+        { entityType: 'trek', entityId: 'same', title: 'same', hashes: ['a', 'b'] },
+        { entityType: 'trek', entityId: 'edited', title: 'edited', hashes: ['a'] },
+        { entityType: 'trek', entityId: 'gone', title: 'gone', hashes: ['a'] },
       ]),
-      deleteByEntity: vi.fn(async () => 1),
     };
-    const removed = await pruneMissing([{ entityType: 'trek', entityId: 't1' }], ['trek'], { store });
-    expect(store.entityIds).toHaveBeenCalledWith(['trek']);
-    expect(removed).toBe(1);
-    expect(store.deleteByEntity).toHaveBeenCalledWith('trek', 'gone');
+    const changes = await comparePages([piece('same', 'a'), piece('same', 'b'), piece('edited', 'z'), piece('fresh', 'a')], ['trek'], { store });
+    expect(store.pages).toHaveBeenCalledWith(['trek']);
+    expect(changes.map((c) => [c.entityId, c.change])).toEqual([['edited', 'edited'], ['fresh', 'new'], ['gone', 'removed']]);
+    expect(changes[1].href).toBe('/treks/fresh');
+  });
+
+  it('keeps the pieces of a page in order when their titles differ', () => {
+    const rows = [{ title: 'Yatra Himalaya: contact', contentHash: '1' }, { title: 'About', contentHash: '2' }].map((r) => ({ ...r, entityType: 'company', entityId: 'company' }));
+    expect(groupPages(rows)).toEqual([expect.objectContaining({ title: 'Yatra Himalaya: contact', hashes: ['1', '2'] })]);
+  });
+
+  it('marks only the team answers about a page that changed', async () => {
+    const langtang = { entityType: 'trek', entityId: 't1', slug: 'langtang-valley-trek', title: 'Langtang Valley Trek', href: '/treks/langtang-valley-trek', change: 'edited' };
+    const entries = [
+      { id: 'named', question: 'Is the Langtang Valley Trek hard?', answer: 'It is moderate.', href: null },
+      { id: 'linked', question: 'How cold is it?', answer: 'Very cold at night.', href: '/treks/langtang-valley-trek' },
+      { id: 'other', question: 'Do you rent sleeping bags?', answer: 'Yes, in Kathmandu.', href: null },
+    ];
+    const update = vi.fn(async () => ({}));
+    const db = { knowledgeEntry: { findMany: vi.fn(async () => entries), update } };
+    expect(await flagAnswers([langtang], db)).toBe(2);
+    expect(update.mock.calls.map(([a]) => a.where.id)).toEqual(['named', 'linked']);
+    expect(update.mock.calls[0][0].data.checkReason).toContain('was changed');
+    expect(await flagAnswers([{ ...langtang, change: 'new' }], db)).toBe(0);
   });
 
   it('records when each kind was read and keeps other features', async () => {

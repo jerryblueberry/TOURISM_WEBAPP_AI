@@ -1,11 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ExternalLink, Pencil, Play, Plus, Trash2, MessageSquareText } from 'lucide-react';
+import { AlertTriangle, ExternalLink, Pencil, Play, Plus, Trash2, MessageSquareText } from 'lucide-react';
 import { ANSWER_IDEAS, KNOWLEDGE_CATEGORIES } from '@tourism/shared';
-import { EmptyState, FilterSelect, IconButton, SearchInput, Skeleton, StatusPill, Surface, Switch } from '@/components/admin/ui';
+import { Button, EmptyState, FilterSelect, IconButton, SearchInput, Skeleton, StatusPill, Surface, Switch } from '@/components/admin/ui';
 
-export default function AnswersPanel({ answers, busyId, onAdd, onEdit, onDelete, onToggle, onTry }) {
+export default function AnswersPanel({ answers, busyId, onAdd, onEdit, onDelete, onToggle, onTry, onConfirm }) {
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
 
@@ -13,7 +13,7 @@ export default function AnswersPanel({ answers, busyId, onAdd, onEdit, onDelete,
     const needle = q.trim().toLowerCase();
     return (answers || []).filter(
       (a) => (!category || a.category === category) && (!needle || `${a.question} ${a.answer}`.toLowerCase().includes(needle)),
-    );
+    ).sort((a, b) => Boolean(b.checkReason) - Boolean(a.checkReason));
   }, [answers, q, category]);
 
   if (!answers) {
@@ -100,6 +100,18 @@ export default function AnswersPanel({ answers, busyId, onAdd, onEdit, onDelete,
                     <p className="line-clamp-3 whitespace-pre-line text-[color:var(--admin-fg-secondary)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
                       {a.answer}
                     </p>
+                    {a.checkReason && (
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-[color:var(--admin-warning-subtle)] px-3 py-2 text-[color:var(--admin-warning)]" style={{ fontSize: 'var(--admin-text-sm)' }}>
+                        <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
+                        <span className="min-w-0 flex-1 basis-44">{a.checkReason} Is this answer still right?</span>
+                        <Button size="sm" variant="secondary" loading={busyId === a.id} onClick={() => onConfirm(a)}>
+                          Still right
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => onEdit(a)}>
+                          Edit
+                        </Button>
+                      </div>
+                    )}
                     {a.href && (
                       <a href={a.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[color:var(--admin-accent)] hover:underline" style={{ fontSize: 'var(--admin-text-xs)' }}>
                         {a.href} <ExternalLink className="h-3 w-3" aria-hidden />
